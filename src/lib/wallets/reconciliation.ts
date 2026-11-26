@@ -13,7 +13,7 @@ import {
   type ParentWalletBalanceSummary,
   walletHasChildren,
 } from "@/lib/wallets/hierarchy";
-import { isInvestmentWallet } from "@/lib/wallets/investment-link";
+import { getOperationalWallets, isInvestmentWallet } from "@/lib/wallets/investment-link";
 import { getWalletParentId, normalizeWallets } from "@/lib/wallets/normalize";
 
 export function getRecordedBalanceLabel(wallet: Wallet) {
@@ -72,7 +72,7 @@ export function buildInventoryDisplayRows(wallets: Wallet[], focusWalletId: stri
 
   const seenIds = new Set(rows.map((row) => row.wallet.id));
 
-  for (const wallet of wallets) {
+  for (const wallet of getOperationalWallets(wallets)) {
     if (seenIds.has(wallet.id) || (allowedIds && !allowedIds.has(wallet.id))) {
       continue;
     }
@@ -141,7 +141,7 @@ export function summarizePortfolioWealth(
   let investmentTotal = 0;
   let parentOwnBalance = 0;
 
-  for (const wallet of normalizeWallets(wallets)) {
+  for (const wallet of getOperationalWallets(normalizeWallets(wallets))) {
     const parentId = getWalletParentId(wallet);
 
     if (parentId && walletHasChildren(parentId, wallets)) {
@@ -167,14 +167,7 @@ export function summarizePortfolioWealth(
       continue;
     }
 
-    const balance = calculateWalletBalance(wallet, transactions, investments);
-
-    if (isInvestmentWallet(wallet)) {
-      investmentTotal += balance;
-      continue;
-    }
-
-    liquidTotal += balance;
+    liquidTotal += calculateWalletBalance(wallet, transactions, investments);
   }
 
   const creditTotal = creditNotes.reduce((total, note) => total + note.owed, 0);

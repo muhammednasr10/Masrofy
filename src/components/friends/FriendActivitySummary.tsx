@@ -14,7 +14,7 @@ export default function FriendActivitySummary({ activity, currency }: FriendActi
       <h3 className="text-lg font-semibold text-slate-900">ملخص الشهر</h3>
       <p className="mt-1 text-sm text-slate-500">
         {activity.full_name ?? "مستخدم"} •{" "}
-        {getRelationshipLabel(activity.relationship_type, true)}
+        {getRelationshipLabel(activity.relationship_type)}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <StatCard

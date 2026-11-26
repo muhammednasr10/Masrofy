@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
+import type { PlanAutoSaveStatus } from "@/components/plan/PlanAutoSaveHint";
 import {
   buildPlanComparison,
   categoryPlansFromItems,
   categoryPlansFromTemplateItems,
   emptyCategoryPlans,
+  parsePlannedIncome,
   persistHorizonPlan,
   persistMonthlyPlan,
   rollCategoryPlansToParents,
@@ -16,10 +18,17 @@ import { useAnnualPlanForm } from "@/hooks/useAnnualPlanForm";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
 import { useMonthPeriod } from "@/hooks/useMonthPeriod";
+import { getCategoryDescendantIds, getParentCategories } from "@/lib/categories/hierarchy";
+import { isExpenseCategory } from "@/lib/categories/flow";
 import { normalizeMonthStartDay } from "@/lib/calendar";
 import { emptyHorizonLine, type HorizonLineDraft } from "@/lib/plan/horizon";
 import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
-import { buildHorizonMonthPlan, horizonMonthPlanRecords } from "@/lib/plan/month-from-horizon";
+import { buildHorizonMonthPlan } from "@/lib/plan/month-from-horizon";
+import {
+  buildMonthPlanOverrides,
+  mergeHorizonCategoryAmounts,
+  resolveEffectiveMonthPlan,
+} from "@/lib/plan/month-overrides";
 import { buildPlanPageWealthForecast } from "@/lib/plan/plan-page-forecast";
 import type {
   AnnualPlanTemplate,
@@ -65,6 +74,14 @@ export function usePlanPage() {
   const [horizonSaving, setHorizonSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [monthSaveStatus, setMonthSaveStatus] = useState<PlanAutoSaveStatus>("idle");
+  const [horizonSaveStatus, setHorizonSaveStatus] = useState<PlanAutoSaveStatus>("idle");
+  const monthAutosaveReadyRef = useRef(false);
+  const horizonAutosaveReadyRef = useRef(false);
+  const monthSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const horizonSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const monthSavedHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const horizonSavedHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -155,12 +172,51 @@ export function usePlanPage() {
     setHorizonItems(typedHorizonItems);
     setHorizonLines(horizonLinesForMonth);
 
-    function applyMonthDrafts(income: string, plans: Record<string, string>, noteText: string) {
+    function plansFromHorizonAmounts(plannedByCategory: Map<string, number>) {
+      const next = emptyCategoryPlans(typedCategories);
+
+      for (const [categoryId, amount] of plannedByCategory) {
+        next[categoryId] = String(amount);
+      }
+
+      const rolled = rollCategoryPlansToParents(typedCategories, plannedByCategory);
+
+      for (const [categoryId, amount] of Object.entries(rolled)) {
+        if (!plannedByCategory.has(categoryId)) {
+          next[categoryId] = amount;
+        }
+      }
+
+      return next;
+    }
+
+    function applyMonthDrafts(
+      income: string,
+      plans: Record<string, string>,
+      noteText: string,
+      monthItems: PlanItem[] | null,
+    ) {
+      if (monthItems && horizonMonth.usesHorizon) {
+        const merged = mergeHorizonCategoryAmounts(
+          horizonMonth.plannedByCategory,
+          monthItems,
+        );
+        setPlannedIncome(income);
+        setCategoryPlans(plansFromHorizonAmounts(merged));
+        setNotes(noteText);
+        return;
+      }
+
+      if (monthItems) {
+        setPlannedIncome(income);
+        setCategoryPlans(plans);
+        setNotes(noteText);
+        return;
+      }
+
       if (horizonMonth.usesHorizon) {
         setPlannedIncome(horizonMonth.plannedIncome > 0 ? String(horizonMonth.plannedIncome) : "");
-        setCategoryPlans(
-          rollCategoryPlansToParents(typedCategories, horizonMonth.plannedByCategory),
-        );
+        setCategoryPlans(plansFromHorizonAmounts(horizonMonth.plannedByCategory));
         setNotes(noteText);
         return;
       }
@@ -190,7 +246,7 @@ export function usePlanPage() {
       setError(planError.message);
       setPlan(null);
       setPlanItems([]);
-      applyMonthDrafts("", emptyCategoryPlans(typedCategories), "");
+      applyMonthDrafts("", emptyCategoryPlans(typedCategories), "", null);
       setLoading(false);
       return;
     }
@@ -205,9 +261,10 @@ export function usePlanPage() {
           String(typedAnnualTemplate.planned_income),
           categoryPlansFromTemplateItems(typedCategories, typedAnnualItems),
           typedAnnualTemplate.notes ?? "",
+          null,
         );
       } else {
-        applyMonthDrafts("", emptyCategoryPlans(typedCategories), "");
+        applyMonthDrafts("", emptyCategoryPlans(typedCategories), "", null);
       }
       setLoading(false);
       return;
@@ -225,14 +282,19 @@ export function usePlanPage() {
     if (itemsError) {
       setError(itemsError.message);
       setPlanItems([]);
-      applyMonthDrafts(savedIncome, emptyCategoryPlans(typedCategories), savedNotes);
+      applyMonthDrafts(savedIncome, emptyCategoryPlans(typedCategories), savedNotes, []);
       setLoading(false);
       return;
     }
 
     const typedItems = (itemRows ?? []) as PlanItem[];
     setPlanItems(typedItems);
-    applyMonthDrafts(savedIncome, categoryPlansFromItems(typedCategories, typedItems), savedNotes);
+    applyMonthDrafts(
+      savedIncome,
+      categoryPlansFromItems(typedCategories, typedItems),
+      savedNotes,
+      typedItems,
+    );
     setLoading(false);
   }, [clearFeedback, month.end, month.start, planYear, setError]);
 
@@ -243,17 +305,19 @@ export function usePlanPage() {
   useSyncCompleteListener(loadData);
 
   const comparison = useMemo(() => {
-    const horizonMonth = buildHorizonMonthPlan(categories, horizonLines, month.start, month.end);
-    const horizonRecords = horizonMonth.usesHorizon
-      ? horizonMonth.hasAmount
-        ? horizonMonthPlanRecords(horizonMonth.plannedIncome, horizonMonth.plannedByCategory, month.start)
-        : { plan: null, planItems: [] as PlanItem[] }
-      : null;
+    const resolved = resolveEffectiveMonthPlan(
+      categories,
+      horizonLines,
+      month.start,
+      month.end,
+      plan,
+      planItems,
+    );
 
     return buildPlanComparison({
       categories,
-      plan: horizonRecords ? horizonRecords.plan : plan,
-      planItems: horizonRecords ? horizonRecords.planItems : planItems,
+      plan: resolved.plan,
+      planItems: resolved.planItems,
       transactions,
       referenceDate,
       monthStartDay,
@@ -271,6 +335,90 @@ export function usePlanPage() {
     referenceDate,
     transactions,
   ]);
+
+  const monthOverrides = useMemo(
+    () =>
+      buildMonthPlanOverrides(
+        categories,
+        horizonLines,
+        month.start,
+        month.end,
+        plan,
+        planItems,
+      ),
+    [categories, horizonLines, month.end, month.start, plan, planItems],
+  );
+
+  const horizonMonthLive = useMemo(
+    () => buildHorizonMonthPlan(categories, horizonLines, month.start, month.end),
+    [categories, horizonLines, month.end, month.start],
+  );
+
+  const effectiveCategoryPlans = useMemo(() => {
+    if (!horizonMonthLive.usesHorizon) {
+      return categoryPlans;
+    }
+
+    const next = emptyCategoryPlans(categories);
+
+    for (const [categoryId, amount] of horizonMonthLive.plannedByCategory) {
+      next[categoryId] = amount > 0 ? String(amount) : "0";
+    }
+
+    const parentBaseline = rollCategoryPlansToParents(
+      categories,
+      horizonMonthLive.plannedByCategory,
+    );
+
+    for (const [categoryId, amount] of Object.entries(parentBaseline)) {
+      if (!next[categoryId]) {
+        next[categoryId] = amount;
+      }
+    }
+
+    const explicitById = new Map(
+      planItems.map((item) => [item.category_id, Number(item.planned_amount) || 0]),
+    );
+
+    for (const [categoryId, value] of Object.entries(categoryPlans)) {
+      if (explicitById.has(categoryId)) {
+        if (value !== "") {
+          next[categoryId] = value;
+        } else {
+          next[categoryId] = String(explicitById.get(categoryId) ?? 0);
+        }
+        continue;
+      }
+
+      if (value !== "" && value !== (next[categoryId] ?? "")) {
+        next[categoryId] = value;
+      }
+    }
+
+    for (const parent of getParentCategories(categories)) {
+      if (!isExpenseCategory(parent)) {
+        continue;
+      }
+
+      const descendantIds = [...getCategoryDescendantIds(parent.id, categories)];
+
+      if (descendantIds.length === 0) {
+        continue;
+      }
+
+      if (horizonMonthLive.plannedByCategory.has(parent.id)) {
+        continue;
+      }
+
+      const childTotal = descendantIds.reduce(
+        (total, categoryId) => total + (Number(next[categoryId]) || 0),
+        0,
+      );
+      next[parent.id] = childTotal > 0 ? String(childTotal) : "0";
+    }
+
+    return next;
+  }, [categories, categoryPlans, horizonMonthLive, planItems]);
 
   const wealthForecast = useMemo(
     () =>
@@ -346,26 +494,37 @@ export function usePlanPage() {
     }));
   }
 
-  async function handleSaveHorizonPlan() {
+  const saveHorizonPlan = useCallback(async () => {
     setHorizonSaving(true);
-    clearFeedback();
+    setHorizonSaveStatus("saving");
 
     try {
       const supabase = createClient();
       const saved = await persistHorizonPlan(supabase, categories, horizonLines);
       setHorizonPlan(saved.plan);
       setHorizonItems(saved.items);
-      setMessage("تم حفظ الخطة الكاملة.");
+      setHorizonSaveStatus("saved");
+      if (horizonSavedHintTimerRef.current) {
+        clearTimeout(horizonSavedHintTimerRef.current);
+      }
+      horizonSavedHintTimerRef.current = setTimeout(() => {
+        setHorizonSaveStatus((current) => (current === "saved" ? "idle" : current));
+      }, 1800);
     } catch (saveError) {
+      setHorizonSaveStatus("error");
       setError(saveError instanceof Error ? saveError.message : "تعذر حفظ الخطة الكاملة.");
     } finally {
       setHorizonSaving(false);
     }
-  }
+  }, [categories, horizonLines, setError]);
 
-  async function handleSavePlan() {
+  const saveMonthPlan = useCallback(async () => {
+    if (parsePlannedIncome(plannedIncome) === null) {
+      return;
+    }
+
     setSaving(true);
-    clearFeedback();
+    setMonthSaveStatus("saving");
 
     try {
       const supabase = createClient();
@@ -375,7 +534,8 @@ export function usePlanPage() {
         month.start,
         plannedIncome,
         notes,
-        categoryPlans,
+        effectiveCategoryPlans,
+        horizonMonthLive.usesHorizon ? horizonMonthLive.plannedByCategory : undefined,
       );
 
       const { data: itemRows, error: itemsError } = await supabase
@@ -390,17 +550,105 @@ export function usePlanPage() {
 
       setPlan(savedPlan);
       setPlanItems((itemRows ?? []) as PlanItem[]);
-      setMessage("تم حفظ الخطة بنجاح.");
+      setMonthSaveStatus("saved");
+      if (monthSavedHintTimerRef.current) {
+        clearTimeout(monthSavedHintTimerRef.current);
+      }
+      monthSavedHintTimerRef.current = setTimeout(() => {
+        setMonthSaveStatus((current) => (current === "saved" ? "idle" : current));
+      }, 1800);
     } catch (saveError) {
+      setMonthSaveStatus("error");
       setError(saveError instanceof Error ? saveError.message : "تعذر حفظ الخطة.");
     } finally {
       setSaving(false);
     }
-  }
+  }, [
+    categories,
+    effectiveCategoryPlans,
+    horizonMonthLive.plannedByCategory,
+    horizonMonthLive.usesHorizon,
+    month.start,
+    notes,
+    plannedIncome,
+    setError,
+  ]);
+
+  const saveMonthPlanRef = useRef(saveMonthPlan);
+  const saveHorizonPlanRef = useRef(saveHorizonPlan);
+  saveMonthPlanRef.current = saveMonthPlan;
+  saveHorizonPlanRef.current = saveHorizonPlan;
+
+  useEffect(() => {
+    if (loading) {
+      monthAutosaveReadyRef.current = false;
+      horizonAutosaveReadyRef.current = false;
+      return;
+    }
+
+    const readyTimer = setTimeout(() => {
+      monthAutosaveReadyRef.current = true;
+      horizonAutosaveReadyRef.current = true;
+    }, 400);
+
+    return () => clearTimeout(readyTimer);
+  }, [loading, month.start]);
+
+  useEffect(() => {
+    if (!monthAutosaveReadyRef.current || loading) {
+      return;
+    }
+
+    if (monthSaveTimerRef.current) {
+      clearTimeout(monthSaveTimerRef.current);
+    }
+
+    monthSaveTimerRef.current = setTimeout(() => {
+      void saveMonthPlanRef.current();
+    }, 900);
+
+    return () => {
+      if (monthSaveTimerRef.current) {
+        clearTimeout(monthSaveTimerRef.current);
+      }
+    };
+  }, [categoryPlans, loading, notes, plannedIncome]);
+
+  useEffect(() => {
+    if (!horizonAutosaveReadyRef.current || loading) {
+      return;
+    }
+
+    if (horizonSaveTimerRef.current) {
+      clearTimeout(horizonSaveTimerRef.current);
+    }
+
+    horizonSaveTimerRef.current = setTimeout(() => {
+      void saveHorizonPlanRef.current();
+    }, 900);
+
+    return () => {
+      if (horizonSaveTimerRef.current) {
+        clearTimeout(horizonSaveTimerRef.current);
+      }
+    };
+  }, [horizonLines, loading]);
+
+  useEffect(() => {
+    return () => {
+      if (monthSavedHintTimerRef.current) {
+        clearTimeout(monthSavedHintTimerRef.current);
+      }
+      if (horizonSavedHintTimerRef.current) {
+        clearTimeout(horizonSavedHintTimerRef.current);
+      }
+    };
+  }, []);
 
   return {
     loading,
     saving,
+    monthSaveStatus,
     error,
     message,
     currency,
@@ -410,9 +658,11 @@ export function usePlanPage() {
     monthStart: month.start,
     monthEnd: month.end,
     comparison,
+    monthOverrides,
     wealthForecast,
     horizonLines,
     horizonSaving,
+    horizonSaveStatus,
     hasHorizonPlan: Boolean(horizonPlan),
     setHorizonLine: (categoryId: string, patch: Partial<HorizonLineDraft>) => {
       setHorizonLines((current) => {
@@ -424,11 +674,10 @@ export function usePlanPage() {
         };
       });
     },
-    handleSaveHorizonPlan,
     wallets,
     categories,
     plannedIncome,
-    categoryPlans,
+    categoryPlans: effectiveCategoryPlans,
     notes,
     hasAnnualTemplate: Boolean(annualTemplate),
     monthStartDay,
@@ -436,7 +685,6 @@ export function usePlanPage() {
     setPlannedIncome,
     handleCategoryPlanChange,
     setNotes,
-    handleSavePlan,
     categoryForm,
     ...annual,
   };

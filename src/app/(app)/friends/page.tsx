@@ -3,8 +3,7 @@
 import FriendActivitySummary from "@/components/friends/FriendActivitySummary";
 import FriendInviteForm from "@/components/friends/FriendInviteForm";
 import FriendTransferForm from "@/components/friends/FriendTransferForm";
-import FriendsList from "@/components/friends/FriendsList";
-import IncomingRequestsList from "@/components/friends/IncomingRequestsList";
+import FriendsTable from "@/components/friends/FriendsTable";
 import RecentTransfersList from "@/components/friends/RecentTransfersList";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import PageLoading from "@/components/ui/PageLoading";
@@ -19,35 +18,43 @@ export default function FriendsPage() {
 
   return (
     <div className="space-y-6">
-      <FriendInviteForm
-        inviteEmail={friends.inviteEmail}
-        relationshipType={friends.relationshipType}
-        shareMyActivity={friends.shareMyActivity}
-        makeDependent={friends.makeDependent}
-        submitting={friends.submitting}
-        onInviteEmailChange={friends.setInviteEmail}
-        onRelationshipTypeChange={friends.setRelationshipType}
-        onShareMyActivityChange={friends.setShareMyActivity}
-        onMakeDependentChange={friends.setMakeDependent}
-        onSubmit={friends.handleInvite}
-      />
+      <FeedbackBanner error={friends.error} message={friends.message} />
 
-      <IncomingRequestsList requests={friends.incomingRequests} onRespond={friends.handleRespond} />
+      <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-900">العلاقات</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              نوع العلاقة للتصنيف فقط. مشاركة الملخص والمصروفات والمعاملات من التشيك بوكس.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={friends.openInvite}
+            className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700"
+          >
+            + إضافة علاقة جديدة
+          </button>
+        </div>
 
-      <section className="grid gap-6 xl:grid-cols-2">
-        <FriendsList
-          friendships={friends.acceptedFriends}
-          currentUserId={friends.currentUserId}
-          selectedFriendId={friends.selectedFriendId}
-          currency={friends.currency}
-          dependentWallets={friends.dependentWallets}
-          onSelectFriend={friends.handleSelectFriend}
-          onViewActivity={friends.handleViewActivity}
-          onRelationshipChange={friends.handleRelationshipChange}
-          onDependentChange={friends.handleDependentChange}
-        />
+        <div className="mt-5">
+          <FriendsTable
+            friendships={friends.tableFriendships}
+            currentUserId={friends.currentUserId}
+            selectedFriendId={friends.selectedFriendId}
+            pendingShareBack={friends.pendingShareBack}
+            onSelectFriend={friends.handleSelectFriend}
+            onViewActivity={friends.handleViewActivity}
+            onRelationshipChange={friends.handleRelationshipChange}
+            onShareChange={friends.handleShareChange}
+            onPendingShareBackChange={friends.handlePendingShareBackChange}
+            onRespond={friends.handleRespond}
+          />
+        </div>
+      </section>
 
-        <div className="space-y-6">
+      {(friends.selectedFriendId || friends.friendActivity) && (
+        <section className="grid gap-6 xl:grid-cols-2">
           {friends.selectedFriendId ? (
             <FriendTransferForm
               myWallets={friends.myWallets}
@@ -68,8 +75,8 @@ export default function FriendsPage() {
           {friends.friendActivity ? (
             <FriendActivitySummary activity={friends.friendActivity} currency={friends.currency} />
           ) : null}
-        </div>
-      </section>
+        </section>
+      )}
 
       <RecentTransfersList
         transfers={friends.transfers}
@@ -77,7 +84,18 @@ export default function FriendsPage() {
         currency={friends.currency}
       />
 
-      <FeedbackBanner error={friends.error} message={friends.message} />
+      <FriendInviteForm
+        open={friends.inviteOpen}
+        inviteEmail={friends.inviteEmail}
+        relationshipType={friends.relationshipType}
+        shareMyActivity={friends.shareMyActivity}
+        submitting={friends.submitting}
+        onInviteEmailChange={friends.setInviteEmail}
+        onRelationshipTypeChange={friends.setRelationshipType}
+        onShareMyActivityChange={friends.setShareMyActivity}
+        onSubmit={friends.handleInvite}
+        onClose={friends.closeInvite}
+      />
     </div>
   );
 }

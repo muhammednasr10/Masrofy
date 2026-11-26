@@ -1,10 +1,14 @@
 import { loadMonthPlanComparison } from "@/lib/plan/load-month-comparison";
 import { summarizeInvestments } from "@/lib/investments/utils";
 import { summarizeSavingsGoals } from "@/lib/savings/utils";
+import { summarizeDebtHub, type DebtDirection } from "@/lib/debts/balance";
 import type { Locale } from "@/i18n/config";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   Category,
+  Debt,
+  DebtPayment,
+  DefaultCategory,
   Investment,
   PlanComparison,
   Profile,
@@ -12,9 +16,12 @@ import type {
   Transaction,
   Wallet,
 } from "@/lib/types/database";
-import { getMonthRange, normalizeMonthStartDay } from "@/lib/calendar";
+import { formatLocalDate, getMonthRange, normalizeMonthStartDay } from "@/lib/calendar";
 import { summarizeTransactions } from "@/lib/utils/summary";
-import { summarizePortfolioWealth } from "@/lib/wallets";
+import { countCategoryLevels } from "@/lib/categories/hierarchy";
+import { countMissingDefaultCategories } from "@/lib/categories/import-defaults";
+import { getOperationalWallets, summarizePortfolioWealth } from "@/lib/wallets";
+import { countWalletKinds, type WalletKindCounts } from "@/lib/wallets/kind-counts";
 import { deleteBalanceAdjustmentTransactions } from "@/lib/wallets/set-current-balance";
 
 export type DashboardData = {
@@ -25,11 +32,15 @@ export type DashboardData = {
   portfolio: ReturnType<typeof summarizePortfolioWealth>;
   investmentSummary: ReturnType<typeof summarizeInvestments>;
   savingsSummary: ReturnType<typeof summarizeSavingsGoals>;
+  debtsSummary: ReturnType<typeof summarizeDebtHub>;
   planComparison: PlanComparison;
   acceptedFriends: number;
   dueRecurringCount: number;
   categoryCount: number;
+  categoryLevelCounts: ReturnType<typeof countCategoryLevels>;
+  suggestedCategoryCount: number;
   walletCount: number;
+  walletKindCounts: WalletKindCounts;
   investmentCount: number;
   transactionCount: number;
   topCategory: ReturnType<typeof summarizeTransactions>["byCategory"][number] | undefined;
@@ -71,6 +82,9 @@ export async function loadDashboardData(
     { data: friendships },
     { data: dueRecurringRows },
     { data: savingsGoalRows },
+    { data: debtRows },
+    { data: debtPaymentRows },
+    { data: defaultCategoryRows },
   ] = await Promise.all([
     supabase
       .from("transactions")
@@ -98,19 +112,49 @@ export async function loadDashboardData(
       .select("*")
       .eq("is_completed", false)
       .order("sort_order", { ascending: true }),
+    supabase.from("debts").select("id, direction, principal"),
+    supabase.from("debt_payments").select("debt_id, amount, paid_on"),
+    supabase
+      .from("default_categories")
+      .select("name, parent_name, is_active")
+      .eq("is_active", true),
   ]);
 
   const currency = profile?.currency ?? "EGP";
   const monthTransactions = filterMonthTransactions(transactions);
   const categories = (categoryRows ?? []) as Category[];
+  const typedWallets = (wallets ?? []) as Wallet[];
   const summary = summarizeTransactions(monthTransactions);
   const portfolio = summarizePortfolioWealth(
-    (wallets ?? []) as Wallet[],
+    typedWallets,
     (allTransactions ?? []) as Transaction[],
     (investments ?? []) as Investment[],
   );
+  const walletKindCounts = countWalletKinds(typedWallets);
+  const categoryLevelCounts = countCategoryLevels(categories);
+  const suggestedCategoryCount = countMissingDefaultCategories(
+    (defaultCategoryRows ?? []) as Array<Pick<DefaultCategory, "name" | "parent_name" | "is_active">>,
+    categories,
+  );
   const investmentSummary = summarizeInvestments((investments ?? []) as Investment[]);
   const savingsSummary = summarizeSavingsGoals((savingsGoalRows ?? []) as SavingsGoal[]);
+  const debts = (debtRows ?? []) as Array<Pick<Debt, "id" | "direction" | "principal">>;
+  const debtPayments = (debtPaymentRows ?? []) as Array<
+    Pick<DebtPayment, "debt_id" | "amount" | "paid_on">
+  >;
+  const debtsSummary = summarizeDebtHub(
+    debts.map((debt) => ({
+      id: debt.id,
+      direction: debt.direction as DebtDirection,
+      principal: Number(debt.principal),
+    })),
+    debtPayments.map((payment) => ({
+      debt_id: payment.debt_id,
+      amount: Number(payment.amount),
+      paid_on: payment.paid_on,
+    })),
+    formatLocalDate(referenceDate),
+  );
   const planComparison = await loadMonthPlanComparison(
     supabase,
     month.start,
@@ -129,11 +173,15 @@ export async function loadDashboardData(
     portfolio,
     investmentSummary,
     savingsSummary,
+    debtsSummary,
     planComparison,
     acceptedFriends: friendships?.length ?? 0,
     dueRecurringCount: dueRecurringRows?.length ?? 0,
     categoryCount: categories.length,
-    walletCount: wallets?.length ?? 0,
+    categoryLevelCounts,
+    suggestedCategoryCount,
+    walletCount: getOperationalWallets(typedWallets).length,
+    walletKindCounts,
     investmentCount: investments?.length ?? 0,
     transactionCount: monthTransactions.length,
     topCategory: summary.byCategory[0],

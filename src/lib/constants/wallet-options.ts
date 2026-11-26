@@ -7,7 +7,6 @@ export const walletTypeOptions: Array<{ value: WalletType; label: string }> = [
   { value: "cash", label: "كاش" },
   { value: "wallet", label: "محفظة إلكترونية" },
   { value: "card", label: "بطاقة" },
-  { value: "investment", label: "استثمار" },
 ];
 
 export const cardKindOptions: Array<{ value: CardKind; label: string }> = [

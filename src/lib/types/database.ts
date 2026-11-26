@@ -2,10 +2,13 @@ export type TransactionType = "expense" | "income" | "transfer";
 
 export type TransferRole = "out" | "in";
 
+export type SubscriptionStatus = "trial" | "active" | "suspended" | "expired";
+
 export type Profile = {
   id: string;
   full_name: string | null;
   email: string | null;
+  phone: string | null;
   currency: string;
   default_wallet_id: string | null;
   onboarding_completed: boolean;
@@ -14,6 +17,10 @@ export type Profile = {
   month_start_mode?: "fixed" | "category";
   month_start_category_id?: string | null;
   is_admin: boolean;
+  subscription_status: SubscriptionStatus;
+  subscription_starts_on: string | null;
+  subscription_ends_on: string | null;
+  subscription_note: string | null;
   created_at: string;
 };
 

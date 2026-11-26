@@ -9,6 +9,23 @@ export function isSubCategory(category: Pick<Category, "parent_category_id">): b
   return getCategoryParentId(category) !== null;
 }
 
+export function countCategoryLevels(
+  categories: Array<Pick<Category, "parent_category_id">>,
+) {
+  let main = 0;
+  let sub = 0;
+
+  for (const category of categories) {
+    if (isSubCategory(category)) {
+      sub += 1;
+    } else {
+      main += 1;
+    }
+  }
+
+  return { main, sub, total: categories.length };
+}
+
 export function buildCategoryDisplayRows(categories: Category[]) {
   const byParent = new Map<string | null, Category[]>();
 

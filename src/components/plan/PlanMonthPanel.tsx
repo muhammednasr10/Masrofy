@@ -1,5 +1,7 @@
 "use client";
 
+import HeaderMonthSwitcher from "@/components/layout/HeaderMonthSwitcher";
+import PlanAutoSaveHint, { type PlanAutoSaveStatus } from "@/components/plan/PlanAutoSaveHint";
 import PlanComparisonTable from "@/components/plan/PlanComparisonTable";
 import { formatCurrency } from "@/lib/utils/format";
 import type { PlanComparison } from "@/lib/types/database";
@@ -12,7 +14,7 @@ export default function PlanMonthPanel({
   plannedIncome,
   categoryPlans,
   notes,
-  saving,
+  saveStatus,
   allocatedExpenses,
   remainingIncome,
   openCategoryId,
@@ -20,7 +22,6 @@ export default function PlanMonthPanel({
   onCategoryPlanChange,
   onNotesChange,
   onAddCategory,
-  onSave,
 }: {
   currency: string;
   comparison: PlanComparison;
@@ -29,7 +30,7 @@ export default function PlanMonthPanel({
   plannedIncome: string;
   categoryPlans: Record<string, string>;
   notes: string;
-  saving: boolean;
+  saveStatus: PlanAutoSaveStatus;
   allocatedExpenses: number;
   remainingIncome: number;
   openCategoryId: string | null;
@@ -37,24 +38,23 @@ export default function PlanMonthPanel({
   onCategoryPlanChange: (categoryId: string, value: string) => void;
   onNotesChange: (value: string) => void;
   onAddCategory: () => void;
-  onSave: () => void;
 }) {
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-slate-900">مقارنة الواقع بالخطة</h2>
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900">مقارنة الواقع بالخطة</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            المبالغ من وضع الخطة كأساس. أي تعديل هنا يتحفظ تلقائي على الشهر ده بس.
+          </p>
+          <div className="mt-1">
+            <PlanAutoSaveHint status={saveStatus} />
+          </div>
+        </div>
+        <HeaderMonthSwitcher />
       </div>
-      <p className="mt-1 text-sm text-slate-500">
-        المبالغ الشهرية من وضع الخطة، للفترة اللي واقعة جوه الشهر ده.
-      </p>
 
-      <form
-        className="mt-6 space-y-8"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSave();
-        }}
-      >
+      <div className="mt-6 space-y-8">
         <div className="space-y-3">
           <h3 className="text-lg font-semibold text-slate-900">الدخل</h3>
           <PlanComparisonTable
@@ -124,15 +124,7 @@ export default function PlanMonthPanel({
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
-        >
-          {saving ? "جاري الحفظ..." : "حفظ الخطة"}
-        </button>
-      </form>
+      </div>
     </>
   );
 }

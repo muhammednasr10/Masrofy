@@ -60,3 +60,37 @@ export function summarizeDebts(
     { iOwe: 0, owedToMe: 0 },
   );
 }
+
+export function summarizeDebtHub(
+  debts: Array<{ id: string; direction: DebtDirection; principal: number }>,
+  payments: Array<{ debt_id: string; amount: number; paid_on: string }>,
+  asOf: string,
+) {
+  const { settled, scheduled } = splitDebtPayments(payments, asOf);
+  const { iOwe, owedToMe } = summarizeDebts(
+    debts.map((debt) => ({
+      direction: debt.direction,
+      principal: Number(debt.principal),
+      paid: settled.get(debt.id) ?? 0,
+    })),
+  );
+
+  let scheduledTotal = 0;
+  let unscheduledTotal = 0;
+
+  for (const debt of debts) {
+    const settledAmount = settled.get(debt.id) ?? 0;
+    const scheduledAmount = scheduled.get(debt.id) ?? 0;
+    scheduledTotal += scheduledAmount;
+    unscheduledTotal += debtRemaining(Number(debt.principal), settledAmount + scheduledAmount);
+  }
+
+  return {
+    iOwe,
+    owedToMe,
+    total: Math.round((iOwe + owedToMe) * 100) / 100,
+    scheduled: Math.round(scheduledTotal * 100) / 100,
+    unscheduled: Math.round(unscheduledTotal * 100) / 100,
+    count: debts.length,
+  };
+}

@@ -9,7 +9,6 @@ export async function inviteFriendByEmail(
     email: string;
     relationshipType: string;
     shareMyActivity: boolean;
-    makeDependent: boolean;
   },
 ) {
   const { data: foundUsers, error: lookupError } = await supabase.rpc("find_user_by_email", {
@@ -36,14 +35,11 @@ export async function inviteFriendByEmail(
     addressee_id: foundUser.id,
     relationship_type: params.relationshipType,
     requester_shares_activity: params.shareMyActivity,
-    dependent_user_id: params.makeDependent ? foundUser.id : null,
+    dependent_user_id: null,
   });
 
   if (insertError) {
-    const missing = insertError.code === "42703" || insertError.message.includes("dependent_user_id");
-    return {
-      error: missing ? "ربط الحساب التابع محتاج تطبيق ملف الهجرة 031." : insertError.message,
-    };
+    return { error: insertError.message };
   }
 
   return {
@@ -140,12 +136,16 @@ export async function updateFriendshipLink(
   friendshipId: string,
   patch: {
     relationshipType?: string;
-    dependentUserId?: string | null;
+    shareMyActivity?: boolean;
+    currentUserId?: string;
+    requesterId?: string;
+    addresseeId?: string;
   },
 ) {
   const updates: {
     relationship_type?: string;
-    dependent_user_id?: string | null;
+    requester_shares_activity?: boolean;
+    addressee_shares_activity?: boolean;
     updated_at: string;
   } = { updated_at: new Date().toISOString() };
 
@@ -153,21 +153,23 @@ export async function updateFriendshipLink(
     updates.relationship_type = patch.relationshipType;
   }
 
-  if (patch.dependentUserId !== undefined) {
-    updates.dependent_user_id = patch.dependentUserId;
+  if (
+    patch.shareMyActivity !== undefined &&
+    patch.currentUserId &&
+    patch.requesterId &&
+    patch.addresseeId
+  ) {
+    if (patch.currentUserId === patch.requesterId) {
+      updates.requester_shares_activity = patch.shareMyActivity;
+    } else if (patch.currentUserId === patch.addresseeId) {
+      updates.addressee_shares_activity = patch.shareMyActivity;
+    }
   }
 
   const { error } = await supabase.from("friendships").update(updates).eq("id", friendshipId);
 
   if (error) {
-    const missing =
-      error.code === "42703" || error.message.includes("dependent_user_id");
-
-    return {
-      error: missing
-        ? "ربط الحساب التابع محتاج تطبيق ملف الهجرة 031."
-        : error.message,
-    };
+    return { error: error.message };
   }
 
   return { message: "تم تحديث العلاقة." };

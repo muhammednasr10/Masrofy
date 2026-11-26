@@ -20,6 +20,8 @@ export function PlanComparisonParentRow({
   onToggle,
   plannedDraft,
   onPlannedChange,
+  childPlannedDrafts,
+  onChildPlannedChange,
 }: {
   categoryId: string;
   name: string;
@@ -38,6 +40,8 @@ export function PlanComparisonParentRow({
   onToggle?: () => void;
   plannedDraft?: string;
   onPlannedChange?: (value: string) => void;
+  childPlannedDrafts?: Record<string, string>;
+  onChildPlannedChange?: (categoryId: string, value: string) => void;
 }) {
   const differenceClass =
     difference === 0
@@ -129,6 +133,16 @@ export function PlanComparisonParentRow({
               child={child}
               parentActual={actual}
               currency={currency}
+              plannedDraft={
+                child.categoryId.endsWith(":direct")
+                  ? undefined
+                  : childPlannedDrafts?.[child.categoryId]
+              }
+              onPlannedChange={
+                child.categoryId.endsWith(":direct") || !onChildPlannedChange
+                  ? undefined
+                  : (value) => onChildPlannedChange(child.categoryId, value)
+              }
             />
           ))
         : null}

@@ -74,6 +74,45 @@ async function handleDeleteAccount(request: Request) {
   }
 }
 
+async function handleAdminDeleteUser(request: Request) {
+  try {
+    const auth = await getRequestUser(request);
+
+    if (!auth) {
+      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+    }
+
+    const { data: isAdmin } = await auth.supabase.rpc("is_admin");
+
+    if (!isAdmin) {
+      return Response.json({ error: "غير مصرح." }, { status: 403 });
+    }
+
+    const body = (await request.json().catch(() => null)) as { userId?: string } | null;
+    const userId = body?.userId?.trim() ?? "";
+
+    if (!userId) {
+      return Response.json({ error: "معرّف المستخدم مطلوب." }, { status: 400 });
+    }
+
+    if (userId === auth.user.id) {
+      return Response.json({ error: "لا يمكن حذف حساب المدير الحالي." }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+
+    if (deleteError) {
+      return Response.json({ error: deleteError.message }, { status: 500 });
+    }
+
+    return Response.json({ success: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "تعذر حذف المستخدم.";
+    return Response.json({ error: message }, { status: 500 });
+  }
+}
+
 async function handleNotifyCategorySuggestion(request: Request) {
   const auth = await getRequestUser(request);
 
@@ -261,6 +300,10 @@ export async function handleApiRequest(request: Request) {
 
   if (pathname === "/api/admin/notify-category-suggestion" && request.method === "POST") {
     return handleNotifyCategorySuggestion(request);
+  }
+
+  if (pathname === "/api/admin/delete-user" && request.method === "DELETE") {
+    return handleAdminDeleteUser(request);
   }
 
   if (pathname === "/api/cron/due-notifications" && request.method === "GET") {

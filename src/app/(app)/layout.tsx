@@ -4,6 +4,8 @@ import { SelectedMonthProvider } from "@/components/month/SelectedMonthProvider"
 import OfflineProvider from "@/components/offline/OfflineProvider";
 import OnboardingGate from "@/components/onboarding/OnboardingGate";
 import PwaInstallProvider from "@/components/pwa/PwaInstallProvider";
+import SubscriptionGate from "@/components/subscriptions/SubscriptionGate";
+import AppLayoutChrome from "@/components/layout/AppLayoutChrome";
 
 export default function AppLayout({
   children,
@@ -12,20 +14,17 @@ export default function AppLayout({
 }>) {
   return (
     <OnboardingGate>
-      <PwaInstallProvider>
-        <OfflineProvider>
-          <SelectedMonthProvider>
-            <AppShell>
-              <div className="min-h-full w-full overflow-x-hidden bg-gradient-to-b from-emerald-50 to-slate-50">
-                <AppNav />
-                <main className="mx-auto w-full min-w-0 max-w-5xl overflow-x-hidden px-3 py-4 pb-36 sm:px-4 sm:py-8 md:pb-28">
-                  {children}
-                </main>
-              </div>
-            </AppShell>
-          </SelectedMonthProvider>
-        </OfflineProvider>
-      </PwaInstallProvider>
+      <SubscriptionGate>
+        <PwaInstallProvider>
+          <OfflineProvider>
+            <SelectedMonthProvider>
+              <AppShell>
+                <AppLayoutChrome>{children}</AppLayoutChrome>
+              </AppShell>
+            </SelectedMonthProvider>
+          </OfflineProvider>
+        </PwaInstallProvider>
+      </SubscriptionGate>
     </OnboardingGate>
   );
 }

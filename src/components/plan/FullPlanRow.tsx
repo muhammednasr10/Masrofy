@@ -14,6 +14,7 @@ import {
 } from "@/lib/plan/horizon";
 import { isHorizonRollupParent } from "@/lib/plan/horizon-rollup";
 import { lineDatesReady } from "@/lib/plan/full-plan-rows";
+import type { MonthAmountOverride } from "@/lib/plan/month-overrides";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Category, Wallet } from "@/lib/types/database";
 
@@ -38,10 +39,10 @@ export default function FullPlanRow({
   currency,
   wallets,
   amountAriaPrefix,
+  monthOverride = null,
   isOpen,
   onToggleParent,
   onLineChange,
-  onSyncParentDates,
 }: {
   category: Category;
   depth: number;
@@ -51,10 +52,10 @@ export default function FullPlanRow({
   currency: string;
   wallets: Wallet[];
   amountAriaPrefix: string;
+  monthOverride?: MonthAmountOverride | null;
   isOpen: boolean;
   onToggleParent: (categoryId: string) => void;
   onLineChange: (categoryId: string, patch: Partial<HorizonLineDraft>) => void;
-  onSyncParentDates: (categoryId: string) => void;
 }) {
   const isRollup = isHorizonRollupParent(category.id, scopedCategories, lines);
   const ready = lineDatesReady(line);
@@ -112,18 +113,25 @@ export default function FullPlanRow({
         </span>
       </td>
       <td data-label="المبلغ" className="px-1 py-2 text-center align-middle">
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={line.amount}
-          readOnly={isRollup}
-          onChange={(event) => onLineChange(category.id, { amount: event.target.value })}
-          placeholder="0"
-          aria-label={`${amountAriaPrefix} ${category.name}`}
-          className={fieldClass}
-        />
+        <div className="space-y-1">
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={line.amount}
+            readOnly={isRollup}
+            onChange={(event) => onLineChange(category.id, { amount: event.target.value })}
+            placeholder="0"
+            aria-label={`${amountAriaPrefix} ${category.name}`}
+            className={fieldClass}
+          />
+          {monthOverride ? (
+            <p className="text-[10px] font-medium leading-tight text-amber-700">
+              الشهر المفتوح: {formatCurrency(monthOverride.amount, currency)}
+            </p>
+          ) : null}
+        </div>
       </td>
       <td data-label="التكرار" className="px-1 py-2 text-center align-middle">
         {isRollup ? (
@@ -219,21 +227,33 @@ export default function FullPlanRow({
           aria-label={`بداية ${category.name}`}
           className={fieldClass}
         />
-        {isRollup && line.datesManual ? (
-          <button
-            type="button"
-            onClick={() => onSyncParentDates(category.id)}
-            className="mt-1 text-[10px] text-emerald-700 hover:underline"
-          >
-            من الفروع
-          </button>
-        ) : null}
       </td>
       <td data-label="النهاية" className="px-1 py-2 text-center align-middle">
-        <label className="mb-1 flex items-center justify-center gap-1 text-[11px] text-slate-600">
+        <div className="flex items-center justify-center gap-1">
+          {openEnded ? (
+            <span className={`${fieldClass} inline-flex items-center justify-center text-slate-400`}>
+              —
+            </span>
+          ) : (
+            <input
+              type="date"
+              value={line.endDate}
+              min={line.startDate || undefined}
+              onChange={(event) =>
+                onLineChange(category.id, {
+                  endDate: event.target.value,
+                  ...(isRollup ? { datesManual: true } : {}),
+                })
+              }
+              aria-label={`نهاية ${category.name}`}
+              className={fieldClass}
+            />
+          )}
           <input
             type="checkbox"
             checked={openEnded}
+            title="مستمرة"
+            aria-label={`${category.name} مستمرة`}
             onChange={(event) =>
               onLineChange(category.id, {
                 endDate: event.target.checked
@@ -244,25 +264,9 @@ export default function FullPlanRow({
                 ...(isRollup ? { datesManual: true } : {}),
               })
             }
-            aria-label={`${category.name} مستمرة`}
+            className="shrink-0"
           />
-          مستمرة
-        </label>
-        {openEnded ? null : (
-          <input
-            type="date"
-            value={line.endDate}
-            min={line.startDate || undefined}
-            onChange={(event) =>
-              onLineChange(category.id, {
-                endDate: event.target.value,
-                ...(isRollup ? { datesManual: true } : {}),
-              })
-            }
-            aria-label={`نهاية ${category.name}`}
-            className={fieldClass}
-          />
-        )}
+        </div>
       </td>
       <td
         data-label="إجمالي الفترة"

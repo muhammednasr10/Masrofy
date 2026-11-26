@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Category } from "@/lib/types/database";
-import { splitCategoryPath } from "@/lib/categories/hierarchy";
+import { countCategoryLevels, splitCategoryPath } from "@/lib/categories/hierarchy";
 
 function makeCategory(overrides: Partial<Category>): Category {
   return {
@@ -16,6 +16,19 @@ function makeCategory(overrides: Partial<Category>): Category {
     ...overrides,
   };
 }
+
+describe("countCategoryLevels", () => {
+  it("counts root categories separately from subcategories", () => {
+    expect(
+      countCategoryLevels([
+        makeCategory({ id: "food", parent_category_id: null }),
+        makeCategory({ id: "tea", parent_category_id: "food" }),
+        makeCategory({ id: "coffee", parent_category_id: "food" }),
+        makeCategory({ id: "salary", parent_category_id: null }),
+      ]),
+    ).toEqual({ main: 2, sub: 2, total: 4 });
+  });
+});
 
 describe("splitCategoryPath", () => {
   it("keeps the root separate from joined subcategory branches", () => {

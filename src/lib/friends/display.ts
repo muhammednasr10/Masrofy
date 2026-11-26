@@ -9,7 +9,11 @@ export function getFriendProfile(friendship: Friendship, currentUserId: string) 
   return {
     id: dependent.otherUserId,
     name: profile?.full_name ?? profile?.email ?? "مستخدم",
-    relationshipLabel: getRelationshipLabel(friendship.relationship_type, isRequester),
+    email: profile?.email ?? "",
+    relationshipLabel: getRelationshipLabel(friendship.relationship_type),
+    iShareWithThem: isRequester
+      ? friendship.requester_shares_activity
+      : friendship.addressee_shares_activity,
     sharesWithMe: isRequester
       ? friendship.addressee_shares_activity
       : friendship.requester_shares_activity,

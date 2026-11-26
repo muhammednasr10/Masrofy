@@ -82,11 +82,24 @@ export default function PlanComparisonTable({
               return compareWithTrailingNamesLast(left.name, right.name, byAmount);
             })
             .map((row) => {
-            const planned = onCategoryPlanChange
-              ? Number(categoryPlans?.[row.categoryId] || 0)
-              : row.planned;
-            const tone = getCategoryBudgetTone(planned, row.actual);
             const children = row.children ?? [];
+            const editableChildren = children.filter(
+              (child) => !child.categoryId.endsWith(":direct"),
+            );
+            const childManaged =
+              Boolean(onCategoryPlanChange) &&
+              !earnTone &&
+              editableChildren.length > 0;
+            const planned = childManaged
+              ? editableChildren.reduce(
+                  (total, child) =>
+                    total + Number(categoryPlans?.[child.categoryId] ?? child.planned),
+                  0,
+                )
+              : onCategoryPlanChange
+                ? Number(categoryPlans?.[row.categoryId] || 0)
+                : row.planned;
+            const tone = getCategoryBudgetTone(planned, row.actual);
 
             return (
               <PlanComparisonParentRow
@@ -102,12 +115,16 @@ export default function PlanComparisonTable({
                 open={openIds.has(row.categoryId)}
                 children={children}
                 onToggle={children.length > 0 ? () => toggleRow(row.categoryId) : undefined}
-                plannedDraft={categoryPlans?.[row.categoryId] ?? ""}
-                onPlannedChange={
-                  onCategoryPlanChange
-                    ? (value) => onCategoryPlanChange(row.categoryId, value)
-                    : undefined
+                plannedDraft={
+                  childManaged ? String(planned || "") : (categoryPlans?.[row.categoryId] ?? "")
                 }
+                onPlannedChange={
+                  childManaged || !onCategoryPlanChange
+                    ? undefined
+                    : (value) => onCategoryPlanChange(row.categoryId, value)
+                }
+                childPlannedDrafts={categoryPlans}
+                onChildPlannedChange={onCategoryPlanChange}
                 {...tone}
                 earnTone={earnTone}
               />

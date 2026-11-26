@@ -1,4 +1,5 @@
 import type { Wallet } from "@/lib/types/database";
+import { getOperationalWallets } from "@/lib/wallets/investment-link";
 
 export type WalletTransferFormState = {
   fromWalletId: string;
@@ -34,5 +35,5 @@ export function prefillWalletTransferForm(
 }
 
 export function getTransferableWallets(wallets: Wallet[]) {
-  return wallets.filter((wallet) => wallet.wallet_type !== "investment");
+  return getOperationalWallets(wallets);
 }

@@ -27,6 +27,48 @@ export function findMatchingDefaultCategory(
   );
 }
 
+/** Active catalog rows the user does not own yet (adoptable via import). */
+export function countMissingDefaultCategories(
+  catalog: Array<Pick<DefaultCategory, "name" | "parent_name" | "is_active">>,
+  categories: Array<Pick<Category, "id" | "name" | "parent_category_id">>,
+) {
+  const rootIdByName = new Map<string, string>();
+  const childNamesByParentId = new Map<string, Set<string>>();
+
+  for (const category of categories) {
+    if (!category.parent_category_id) {
+      rootIdByName.set(category.name, category.id);
+      continue;
+    }
+
+    const siblings = childNamesByParentId.get(category.parent_category_id) ?? new Set<string>();
+    siblings.add(category.name);
+    childNamesByParentId.set(category.parent_category_id, siblings);
+  }
+
+  let missing = 0;
+
+  for (const item of catalog) {
+    if (item.is_active === false) {
+      continue;
+    }
+
+    if (!item.parent_name) {
+      if (!rootIdByName.has(item.name)) {
+        missing += 1;
+      }
+      continue;
+    }
+
+    const parentId = rootIdByName.get(item.parent_name);
+    if (!parentId || !childNamesByParentId.get(parentId)?.has(item.name)) {
+      missing += 1;
+    }
+  }
+
+  return missing;
+}
+
 export async function loadActiveDefaultCategories(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("default_categories")

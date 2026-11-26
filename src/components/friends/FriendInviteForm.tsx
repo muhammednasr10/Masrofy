@@ -1,40 +1,56 @@
-import { canBeDependent, relationshipOptions } from "@/lib/constants/friendship-options";
+import { relationshipOptions } from "@/lib/constants/friendship-options";
+import ModalShell from "@/components/ui/ModalShell";
 
 type RelationshipType = (typeof relationshipOptions)[number]["value"];
 
 type FriendInviteFormProps = {
+  open: boolean;
   inviteEmail: string;
   relationshipType: RelationshipType;
   shareMyActivity: boolean;
-  makeDependent: boolean;
   submitting: boolean;
   onInviteEmailChange: (value: string) => void;
   onRelationshipTypeChange: (value: RelationshipType) => void;
   onShareMyActivityChange: (value: boolean) => void;
-  onMakeDependentChange: (value: boolean) => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  onClose: () => void;
 };
 
 export default function FriendInviteForm({
+  open,
   inviteEmail,
   relationshipType,
   shareMyActivity,
-  makeDependent,
   submitting,
   onInviteEmailChange,
   onRelationshipTypeChange,
   onShareMyActivityChange,
-  onMakeDependentChange,
   onSubmit,
+  onClose,
 }: FriendInviteFormProps) {
-  return (
-    <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">إضافة شخص</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        ابعت طلب اتصال بالبريد الإلكتروني لمتابعة المصروفات أو إرسال فلوس بين المحافظ.
-      </p>
+  if (!open) {
+    return null;
+  }
 
-      <form onSubmit={onSubmit} className="mt-6 grid gap-4 lg:grid-cols-2">
+  return (
+    <ModalShell onClose={onClose} dialog maxWidthClassName="sm:max-w-lg">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900">إضافة علاقة جديدة</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            ابعت طلب اتصال بالبريد. التشيك بوكس بس اللي بيسمح بمتابعة الملخص والمصروفات والمعاملات.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full px-3 py-1 text-sm text-slate-500 hover:bg-slate-100"
+        >
+          إغلاق
+        </button>
+      </div>
+
+      <form onSubmit={onSubmit} className="mt-6 grid gap-4">
         <label className="block space-y-2">
           <span className="text-sm font-medium text-slate-700">البريد الإلكتروني</span>
           <input
@@ -64,36 +80,25 @@ export default function FriendInviteForm({
           </select>
         </label>
 
-        <label className="flex items-center gap-3 rounded-2xl border border-slate-200 px-4 py-3 lg:col-span-2">
+        <label className="flex items-center gap-3 rounded-2xl border border-slate-200 px-4 py-3">
           <input
             type="checkbox"
             checked={shareMyActivity}
             onChange={(event) => onShareMyActivityChange(event.target.checked)}
           />
-          <span className="text-sm text-slate-700">اسمح له بمتابعة ملخص مصروفاتي الشهرية</span>
+          <span className="text-sm text-slate-700">
+            اسمح له يشوف ملخص حسابي ومصروفاتي ومعاملاتي
+          </span>
         </label>
-
-        {canBeDependent(relationshipType) ? (
-          <label className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 lg:col-span-2">
-            <input
-              type="checkbox"
-              checked={makeDependent}
-              onChange={(event) => onMakeDependentChange(event.target.checked)}
-            />
-            <span className="text-sm text-slate-700">
-              حساب تابع، كل محافظه تظهر عندي بعد ما يقبل الطلب
-            </span>
-          </label>
-        ) : null}
 
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60 lg:col-span-2"
+          className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
         >
           {submitting ? "جاري الإرسال..." : "إرسال طلب اتصال"}
         </button>
       </form>
-    </section>
+    </ModalShell>
   );
 }

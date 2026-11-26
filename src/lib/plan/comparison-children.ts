@@ -18,16 +18,21 @@ export function buildComparisonChildren(
   const children = getDirectChildCategories(parent.id, categories)
     .map((category) => {
       const categoryIds = [category.id, ...getCategoryDescendantIds(category.id, categories)];
+      const planned = sumCategoryAmounts(categoryIds, plannedByCategory);
+      const actual = sumCategoryAmounts(categoryIds, actualByCategory);
+      const listedInPlan = categoryIds.some((categoryId) => plannedByCategory.has(categoryId));
 
       return {
         categoryId: category.id,
         name: category.name,
         icon: category.icon,
-        planned: sumCategoryAmounts(categoryIds, plannedByCategory),
-        actual: sumCategoryAmounts(categoryIds, actualByCategory),
+        planned,
+        actual,
+        listedInPlan,
       };
     })
-    .filter((row) => row.planned > 0 || row.actual > 0)
+    .filter((row) => row.planned > 0 || row.actual > 0 || row.listedInPlan)
+    .map(({ listedInPlan: _listedInPlan, ...row }) => row)
     .sort((left, right) =>
       compareWithTrailingNamesLast(
         left.name,

@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SuggestionReviewEdits } from "@/lib/admin/suggestion-form";
 import type { CategorySuggestion, Profile } from "@/lib/types/database";
 
 type AuthorFields = Pick<Profile, "full_name" | "email"> | null | undefined;
@@ -79,4 +81,59 @@ export async function loadPendingCategorySuggestions(
     ...row,
     profiles: profileById.get(row.user_id) ?? null,
   }));
+}
+
+export async function updatePendingSuggestion(
+  supabase: SupabaseClient,
+  id: string,
+  edits: SuggestionReviewEdits,
+) {
+  const { error } = await supabase
+    .from("category_suggestions")
+    .update({
+      name: edits.name,
+      icon: edits.icon,
+      color: edits.color,
+      parent_name: edits.parentName,
+    })
+    .eq("id", id)
+    .eq("status", "pending");
+
+  return { error: error?.message ?? null };
+}
+
+export async function reviewCategorySuggestion(
+  supabase: SupabaseClient,
+  id: string,
+  approve: boolean,
+  edits?: SuggestionReviewEdits,
+) {
+  if (edits) {
+    const update = await updatePendingSuggestion(supabase, id, edits);
+    if (update.error) {
+      return update;
+    }
+  }
+
+  const { error } = await supabase.rpc("review_category_suggestion", {
+    p_id: id,
+    p_approve: approve,
+  });
+
+  return { error: error?.message ?? null };
+}
+
+export async function reviewCategorySuggestions(
+  supabase: SupabaseClient,
+  ids: string[],
+  approve: boolean,
+) {
+  for (const id of ids) {
+    const result = await reviewCategorySuggestion(supabase, id, approve);
+    if (result.error) {
+      return result;
+    }
+  }
+
+  return { error: null as string | null };
 }

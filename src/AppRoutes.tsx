@@ -12,13 +12,13 @@ import AppLayout from "@/app/(app)/layout";
 import PlanPage from "@/app/(app)/plan/page";
 import ReportsPage from "@/app/(app)/reports/page";
 import SavingsPage from "@/app/(app)/savings/page";
+import SubscriptionBlockedPage from "@/app/(app)/subscription-blocked/page";
 import WalletsPage from "@/app/(app)/wallets/page";
 import ForgotPasswordPage from "@/app/(auth)/forgot-password/page";
 import LoginPage from "@/app/(auth)/login/page";
 import RegisterPage from "@/app/(auth)/register/page";
 import ResetPasswordPage from "@/app/(auth)/reset-password/page";
 import AuthCallbackPage from "@/app/auth/callback/AuthCallbackPage";
-import HomePage from "@/app/page";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import { AdminGuard, GuestOnly, RequireAuth } from "@/components/auth/RouteGuards";
@@ -37,7 +37,7 @@ function ProtectedApp() {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
@@ -79,6 +79,7 @@ export default function AppRoutes() {
         <Route path="/friends" element={<FriendsPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/subscription-blocked" element={<SubscriptionBlockedPage />} />
         <Route
           path="/admin/settings"
           element={
@@ -90,7 +91,7 @@ export default function AppRoutes() {
         <Route path="/admin/categories" element={<AdminCategoriesRedirectPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

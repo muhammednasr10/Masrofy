@@ -5,7 +5,7 @@ import {
   getCreditOwed,
   isCreditWallet,
 } from "@/lib/wallets/balance";
-import { isInvestmentWallet } from "@/lib/wallets/investment-link";
+import { getOperationalWallets, isInvestmentWallet } from "@/lib/wallets/investment-link";
 import { getWalletParentId, normalizeWallets } from "@/lib/wallets/normalize";
 
 export type WalletBalanceSortContext = {
@@ -67,8 +67,9 @@ export function buildWalletDisplayRows(
   sortContext?: WalletBalanceSortContext,
 ) {
   const byParent = new Map<string | null, Wallet[]>();
+  const operationalWallets = getOperationalWallets(normalizeWallets(wallets));
 
-  for (const wallet of normalizeWallets(wallets)) {
+  for (const wallet of operationalWallets) {
     const key = getWalletParentId(wallet);
     const siblings = byParent.get(key);
 
@@ -104,7 +105,7 @@ export function buildWalletDisplayRows(
 
   walk(null, 0);
 
-  for (const wallet of normalizeWallets(wallets)) {
+  for (const wallet of operationalWallets) {
     if (seen.has(wallet.id)) {
       continue;
     }
@@ -178,6 +179,10 @@ export function getAggregatedSubWalletSummary(
   let parentOwnBalance = 0;
 
   for (const child of getDirectChildWallets(parentId, wallets)) {
+    if (isInvestmentWallet(child)) {
+      continue;
+    }
+
     if (isCreditWallet(child)) {
       creditNotes.push({
         walletName: child.name,
@@ -188,19 +193,12 @@ export function getAggregatedSubWalletSummary(
       continue;
     }
 
-    const balance = calculateWalletBalance(child, transactions, investments);
-
-    if (isInvestmentWallet(child)) {
-      investmentTotal += balance;
-      continue;
-    }
-
-    liquidTotal += balance;
+    liquidTotal += calculateWalletBalance(child, transactions, investments);
   }
 
   const parent = normalizeWallets(wallets).find((wallet) => wallet.id === parentId);
 
-  if (parent) {
+  if (parent && !isInvestmentWallet(parent)) {
     if (isCreditWallet(parent)) {
       creditNotes.push({
         walletName: parent.name,
@@ -208,8 +206,6 @@ export function getAggregatedSubWalletSummary(
         available: getCreditAvailable(parent, transactions),
         limit: parent.credit_limit != null ? Number(parent.credit_limit) : null,
       });
-    } else if (isInvestmentWallet(parent)) {
-      investmentTotal += calculateWalletBalance(parent, transactions, investments);
     } else {
       parentOwnBalance = calculateWalletBalance(parent, transactions, investments);
       liquidTotal += parentOwnWealthContribution(parentOwnBalance);
@@ -304,9 +300,11 @@ export type WalletSelectGroup = {
 };
 
 export function buildWalletSelectGroups(wallets: Wallet[]): WalletSelectGroup[] {
-  return getParentWallets(wallets).map((parent) => ({
+  const operationalWallets = getOperationalWallets(wallets);
+
+  return getParentWallets(operationalWallets).map((parent) => ({
     parent,
-    children: getDirectChildWallets(parent.id, wallets),
+    children: getDirectChildWallets(parent.id, operationalWallets),
   }));
 }
 

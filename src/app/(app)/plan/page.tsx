@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import FullPlanPanel from "@/components/plan/FullPlanPanel";
-import PlanHorizonOverview from "@/components/plan/PlanHorizonOverview";
 import PlanHorizonSandbox from "@/components/plan/PlanHorizonSandbox";
 import PlanMonthPanel from "@/components/plan/PlanMonthPanel";
 import PlanOverviewCards from "@/components/plan/PlanOverviewCards";
@@ -16,12 +15,11 @@ import { filterMonthComparisonExpenseRows } from "@/lib/plan/horizon-visibility"
 import { useSearchParams } from "@/lib/router/navigation";
 import { usePlanPage } from "@/hooks/usePlanPage";
 
-type PlanTab = "overview" | "accounts" | "month" | "horizon";
+type PlanTab = "accounts" | "month" | "horizon";
 
 const PLAN_TABS: Array<{ id: PlanTab; label: string }> = [
-  { id: "month", label: "الشهر الحالي" },
+  { id: "month", label: "الشهر" },
   { id: "horizon", label: "وضع الخطة" },
-  { id: "overview", label: "نظرة عامة" },
   { id: "accounts", label: "حسابات" },
 ];
 
@@ -31,29 +29,28 @@ export default function PlanPage() {
   const openCategoryId = searchParams.get("category");
   const {
     loading,
-    saving,
+    monthSaveStatus,
     error,
     message,
     currency,
     planYear,
     comparison,
+    monthOverrides,
     wealthForecast,
     categories,
     plannedIncome,
     categoryPlans,
     notes,
     horizonLines,
-    horizonSaving,
+    horizonSaveStatus,
     wallets,
     monthStart,
     monthEnd,
     setPlannedIncome,
     handleCategoryPlanChange,
     setNotes,
-    handleSavePlan,
     categoryForm,
     setHorizonLine,
-    handleSaveHorizonPlan,
   } = usePlanPage();
   const [planTab, setPlanTab] = useState<PlanTab>("month");
 
@@ -87,6 +84,12 @@ export default function PlanPage() {
     currentMonthStart: monthStart,
     actualMonthIncome: comparison.income.actual,
     actualMonthExpense: comparison.expenses.actual,
+  };
+  const accountsProps = {
+    ...overviewProps,
+    openingBalance: wealthForecast.monthStart,
+    currentMonthPlannedIncome: plannedIncomeAmount,
+    currentMonthPlannedExpense: allocatedExpenses,
   };
 
   return (
@@ -123,15 +126,9 @@ export default function PlanPage() {
           ))}
         </div>
 
-        {planTab === "overview" ? (
-          <div className="mt-6">
-            <PlanHorizonOverview {...overviewProps} />
-          </div>
-        ) : null}
-
         {planTab === "accounts" ? (
           <div className="mt-6">
-            <PlanHorizonSandbox {...overviewProps} />
+            <PlanHorizonSandbox {...accountsProps} />
           </div>
         ) : null}
 
@@ -142,12 +139,12 @@ export default function PlanPage() {
               categories={categories}
               lines={horizonLines}
               wallets={wallets}
-              saving={horizonSaving}
+              saveStatus={horizonSaveStatus}
               monthStart={monthStart}
               monthEnd={monthEnd}
+              monthOverrides={monthOverrides}
               onLineChange={setHorizonLine}
               onAddCategory={() => categoryForm.openForm()}
-              onSave={handleSaveHorizonPlan}
             />
           </div>
         ) : null}
@@ -161,7 +158,7 @@ export default function PlanPage() {
             plannedIncome={plannedIncome}
             categoryPlans={categoryPlans}
             notes={notes}
-            saving={saving}
+            saveStatus={monthSaveStatus}
             allocatedExpenses={allocatedExpenses}
             remainingIncome={remainingIncome}
             openCategoryId={openCategoryId}
@@ -169,7 +166,6 @@ export default function PlanPage() {
             onCategoryPlanChange={handleCategoryPlanChange}
             onNotesChange={setNotes}
             onAddCategory={() => categoryForm.openForm()}
-            onSave={handleSavePlan}
           />
         ) : null}
       </section>

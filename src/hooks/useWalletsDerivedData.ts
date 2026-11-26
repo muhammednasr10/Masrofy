@@ -6,6 +6,7 @@ import {
   buildWalletDisplayRows,
   buildWalletTableRows,
   getLatestReconciliationsByWallet,
+  getOperationalWallets,
   getParentWallets,
   getReconcilableWallets,
   getTransferableWallets,
@@ -19,9 +20,13 @@ export function useWalletsDerivedData(
   reconciliations: WalletReconciliation[],
   editingWalletId: string | null,
 ) {
+  const operationalWallets = useMemo(() => getOperationalWallets(wallets), [wallets]);
   const defaultWalletId = useMemo(
-    () => wallets.find((wallet) => wallet.is_default)?.id ?? wallets[0]?.id ?? "",
-    [wallets],
+    () =>
+      operationalWallets.find((wallet) => wallet.is_default)?.id ??
+      operationalWallets[0]?.id ??
+      "",
+    [operationalWallets],
   );
 
   const walletSortContext = useMemo(
@@ -29,23 +34,29 @@ export function useWalletsDerivedData(
     [transactions, investments],
   );
 
-  const walletRows = useMemo(() => buildWalletDisplayRows(wallets), [wallets]);
-  const tableRows = useMemo(
-    () => buildWalletTableRows(wallets, walletSortContext),
-    [wallets, walletSortContext],
+  const walletRows = useMemo(
+    () => buildWalletDisplayRows(operationalWallets),
+    [operationalWallets],
   );
-  const parentWallets = useMemo(() => getParentWallets(wallets), [wallets]);
+  const tableRows = useMemo(
+    () => buildWalletTableRows(operationalWallets, walletSortContext),
+    [operationalWallets, walletSortContext],
+  );
+  const parentWallets = useMemo(
+    () => getParentWallets(operationalWallets),
+    [operationalWallets],
+  );
   const reconcilableWalletIds = useMemo(
-    () => new Set(getReconcilableWallets(wallets).map((wallet) => wallet.id)),
-    [wallets],
+    () => new Set(getReconcilableWallets(operationalWallets).map((wallet) => wallet.id)),
+    [operationalWallets],
   );
   const latestReconciliations = useMemo(
     () => getLatestReconciliationsByWallet(reconciliations),
     [reconciliations],
   );
   const portfolioSummary = useMemo(
-    () => summarizePortfolioWealth(wallets, transactions, investments),
-    [wallets, transactions, investments],
+    () => summarizePortfolioWealth(operationalWallets, transactions, investments),
+    [operationalWallets, transactions, investments],
   );
   const takenInvestmentIds = useMemo(
     () =>

@@ -2,18 +2,23 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router/navigation";
+import ExpensesCategoryBreakdown from "@/components/expenses/ExpensesCategoryBreakdown";
 import ExpensesTransactionLog from "@/components/expenses/ExpensesTransactionLog";
+import MonthDailySummaryPanel from "@/components/expenses/MonthDailySummaryPanel";
 import TransactionFormModal from "@/components/expenses/TransactionFormModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useExpensesPage } from "@/hooks/useExpensesPage";
 import { ADD_EXPENSE_QUERY } from "@/lib/expenses/navigation";
 
+type ExpensesTab = "log" | "daily" | "categories";
+
 function ExpensesPageContent() {
   const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [showTransactionModal, setShowTransactionModal] = useState(false);
+  const [expensesTab, setExpensesTab] = useState<ExpensesTab>("log");
   const wasSubmittingRef = useRef(false);
   const openedFromQueryRef = useRef(false);
 
@@ -23,8 +28,10 @@ function ExpensesPageContent() {
     wallets,
     transactions,
     monthTransactions,
+    monthSummary,
     filters,
     setFilters,
+    monthLabel,
     monthStart,
     monthEnd,
     currency,
@@ -85,27 +92,73 @@ function ExpensesPageContent() {
     <div className="space-y-6">
       <FeedbackBanner error={error} message={message} />
 
-      <ExpensesTransactionLog
-        transactions={transactions}
-        monthTransactions={monthTransactions}
-        wallets={wallets}
-        categories={categories}
-        currency={currency}
-        filters={filters}
-        monthStart={monthStart}
-        monthEnd={monthEnd}
-        attachmentUrls={attachmentUrls}
-        onFiltersChange={setFilters}
-        onAddTransaction={() => {
-          closeTransactionModal();
-          setShowTransactionModal(true);
-        }}
-        onDelete={handleDelete}
-        onEdit={(transaction) => {
-          openEditTransaction(transaction);
-          setShowTransactionModal(true);
-        }}
-      />
+      <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: "log" as const, label: t("expenses.transactionLog") },
+              { id: "daily" as const, label: t("expenses.dailySummary") },
+              { id: "categories" as const, label: t("dashboard.categoryReportTitle") },
+            ] satisfies Array<{ id: ExpensesTab; label: string }>
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setExpensesTab(tab.id)}
+              className={`rounded-2xl px-4 py-2 text-sm font-medium transition ${
+                expensesTab === tab.id
+                  ? "bg-emerald-600 text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6">
+          {expensesTab === "log" ? (
+            <ExpensesTransactionLog
+              transactions={transactions}
+              wallets={wallets}
+              categories={categories}
+              currency={currency}
+              filters={filters}
+              monthStart={monthStart}
+              monthEnd={monthEnd}
+              attachmentUrls={attachmentUrls}
+              onFiltersChange={setFilters}
+              onAddTransaction={() => {
+                closeTransactionModal();
+                setShowTransactionModal(true);
+              }}
+              onDelete={handleDelete}
+              onEdit={(transaction) => {
+                openEditTransaction(transaction);
+                setShowTransactionModal(true);
+              }}
+            />
+          ) : null}
+
+          {expensesTab === "daily" ? (
+            <MonthDailySummaryPanel
+              transactions={monthTransactions}
+              monthStart={monthStart}
+              monthEnd={monthEnd}
+              currency={currency}
+            />
+          ) : null}
+
+          {expensesTab === "categories" ? (
+            <ExpensesCategoryBreakdown
+              summary={monthSummary}
+              monthTransactions={monthTransactions}
+              monthLabel={monthLabel}
+              currency={currency}
+            />
+          ) : null}
+        </div>
+      </section>
 
       <TransactionFormModal
         open={showTransactionModal}

@@ -8,6 +8,11 @@ export function isInvestmentWallet(wallet: Pick<Wallet, "wallet_type">): boolean
   return wallet.wallet_type === "investment";
 }
 
+/** Wallets used in money ops, lists, and wealth maths — investment mirrors stay on /investments. */
+export function getOperationalWallets<T extends Pick<Wallet, "wallet_type">>(wallets: T[]): T[] {
+  return wallets.filter((wallet) => !isInvestmentWallet(wallet));
+}
+
 export function getInvestmentWalletBalance(
   wallet: Wallet,
   investments: Investment[],

@@ -56,7 +56,6 @@ describe("reconcilable wallet display", () => {
       ["debit", true],
       ["credit", true],
       ["cash", true],
-      ["invest", false],
     ]);
     expect(getReconcilableWallets(wallets).map((wallet) => wallet.id)).toEqual([
       "debit",
@@ -85,7 +84,7 @@ describe("reconcilable wallet display", () => {
     expect(rows.every((row) => row.editable)).toBe(true);
   });
 
-  it("splits liquid wealth, investments, and credit dues", () => {
+  it("ignores investment wallets in portfolio wealth maths", () => {
     const liquidCash = makeWallet({
       ...cash,
       opening_balance: 1000,
@@ -108,9 +107,9 @@ describe("reconcilable wallet display", () => {
     );
 
     expect(summary.liquidTotal).toBe(1000);
-    expect(summary.investmentTotal).toBe(5200);
+    expect(summary.investmentTotal).toBe(0);
     expect(summary.creditTotal).toBe(800);
     expect(summary.parentOwnBalance).toBe(0);
-    expect(summary.assetTotal).toBe(6200);
+    expect(summary.assetTotal).toBe(1000);
   });
 });

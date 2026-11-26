@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { canBeDependent, getDependentLink } from "@/lib/constants/friendship-options";
+import { getDependentLink, getRelationshipLabel } from "@/lib/constants/friendship-options";
 
-describe("dependent relationship", () => {
-  it("allows a spouse, child, or parent to be marked dependent", () => {
-    expect(canBeDependent("spouse")).toBe(true);
-    expect(canBeDependent("child")).toBe(true);
-    expect(canBeDependent("friend")).toBe(false);
+describe("relationship labels", () => {
+  it("keeps child/parent labels without flipping to guardian roles", () => {
+    expect(getRelationshipLabel("child")).toBe("ابن / ابنة");
+    expect(getRelationshipLabel("parent")).toBe("أب / أم");
+    expect(getRelationshipLabel("friend")).toBe("صديق");
   });
+});
 
+describe("dependent link", () => {
   it("treats the other person as dependent when their id is stored", () => {
     const link = getDependentLink(
       {

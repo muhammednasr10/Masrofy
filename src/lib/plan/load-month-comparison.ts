@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
-import { buildHorizonMonthPlan, horizonMonthPlanRecords } from "@/lib/plan/month-from-horizon";
+import { resolveEffectiveMonthPlan } from "@/lib/plan/month-overrides";
 import { buildPlanComparison } from "@/lib/plan/summary";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -53,23 +53,19 @@ export async function loadMonthPlanComparison(
     horizonItems = (horizonRows ?? []) as HorizonPlanItem[];
   }
 
-  const horizonMonth = buildHorizonMonthPlan(
+  const resolved = resolveEffectiveMonthPlan(
     categories,
     horizonLinesFromItems(categories, horizonItems, month.start),
     month.start,
     month.end,
+    plan,
+    planItems,
   );
-
-  const horizonRecords = horizonMonth.usesHorizon
-    ? horizonMonth.hasAmount
-      ? horizonMonthPlanRecords(horizonMonth.plannedIncome, horizonMonth.plannedByCategory, month.start)
-      : { plan: null, planItems: [] as PlanItem[] }
-    : null;
 
   return buildPlanComparison({
     categories,
-    plan: horizonRecords ? horizonRecords.plan : plan,
-    planItems: horizonRecords ? horizonRecords.planItems : planItems,
+    plan: resolved.plan,
+    planItems: resolved.planItems,
     transactions: monthTransactions,
     monthStartDay,
     referenceDate,

@@ -28,6 +28,7 @@ export async function persistMonthlyPlan(
   incomeValue: string,
   notesValue: string,
   plans: Record<string, string>,
+  baselineByCategory?: Map<string, number>,
 ) {
   const user = await requireAuthenticatedUser(supabase);
   const parsedIncome = parsePlannedIncome(incomeValue);
@@ -55,7 +56,13 @@ export async function persistMonthlyPlan(
     throw new Error(planError?.message ?? "تعذر حفظ الخطة.");
   }
 
-  const nextItems = buildMonthlyPlanPayloadItems(categories, plans, user.id, savedPlan.id);
+  const nextItems = buildMonthlyPlanPayloadItems(
+    categories,
+    plans,
+    user.id,
+    savedPlan.id,
+    baselineByCategory,
+  );
 
   const { error: deleteError } = await supabase
     .from("plan_items")

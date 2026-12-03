@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handleApiRequest } from "../../server/api";
-import { isPayloadTooLarge, nodeToRequest, sendResponse, applySecurityHeaders } from "../../server/http";
+import { handleApiRequest } from "../../api";
+import { applySecurityHeaders, isPayloadTooLarge, nodeToRequest, sendResponse } from "../../http";
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   try {

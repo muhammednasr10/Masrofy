@@ -1,0 +1,26 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { handleApiRequest } from "../api";
+import { applySecurityHeaders, isPayloadTooLarge, nodeToRequest, sendResponse } from "../http";
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  try {
+    await sendResponse(res, await handleApiRequest(await nodeToRequest(req)));
+  } catch (error) {
+    if (isPayloadTooLarge(error)) {
+      res.statusCode = 413;
+      applySecurityHeaders(res);
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: "Payload too large" }));
+      return;
+    }
+
+    res.statusCode = 500;
+    applySecurityHeaders(res);
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : "Server error",
+      }),
+    );
+  }
+}

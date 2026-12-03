@@ -20,6 +20,10 @@
 # production
 /build
 
+# Generated Vercel API handlers (npm run build:api)
+/api/**/*.js
+/api/.bundle-version
+
 # misc
 .DS_Store
 *.pem

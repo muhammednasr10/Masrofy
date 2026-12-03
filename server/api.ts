@@ -312,17 +312,20 @@ async function handleParseVoiceExpense(request: Request) {
     }
 
     const form = await request.formData();
-    const audio = form.get("audio");
+    const audioEntry = form.get("audio");
 
-    if (!(audio instanceof File) && !(audio instanceof Blob)) {
+    if (typeof audioEntry === "string" || !audioEntry || typeof audioEntry.arrayBuffer !== "function") {
       return Response.json({ error: "ملف الصوت مطلوب." }, { status: 400 });
     }
 
-    if (audio.size <= 0) {
+    const audioBlob = audioEntry as Blob;
+    const size = Number(audioBlob.size) || 0;
+
+    if (size <= 0) {
       return Response.json({ error: "التسجيل فاضي." }, { status: 400 });
     }
 
-    if (audio.size > 4 * 1024 * 1024) {
+    if (size > 4 * 1024 * 1024) {
       return Response.json({ error: "التسجيل كبير أوي (الحد 4 ميجا)." }, { status: 413 });
     }
 
@@ -347,12 +350,18 @@ async function handleParseVoiceExpense(request: Request) {
     }
 
     const filename =
-      audio instanceof File && audio.name
-        ? audio.name
+      "name" in audioBlob && typeof (audioBlob as File).name === "string" && (audioBlob as File).name
+        ? (audioBlob as File).name
         : "voice.webm";
 
+    // Rebuild a File so OpenAI multipart always gets a named binary part.
+    const bytes = await audioBlob.arrayBuffer();
+    const audioFile = new File([bytes], filename, {
+      type: audioBlob.type || "audio/webm",
+    });
+
     const result = await parseVoiceExpenseAudio({
-      audio,
+      audio: audioFile,
       filename,
       categories,
     });

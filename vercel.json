@@ -2,6 +2,15 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/expenses/parse-voice.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "api/**/*.ts": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/).*)",

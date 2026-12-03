@@ -54,16 +54,25 @@ export async function parseVoiceExpenseRecording(input: {
     body: form,
   });
 
-  const payload = (await response.json().catch(() => null)) as
-    | {
-        transcript?: string;
-        transactions?: ParsedVoiceTransaction[];
-        error?: string;
-      }
-    | null;
+  const rawText = await response.text();
+  let payload: {
+    transcript?: string;
+    transactions?: ParsedVoiceTransaction[];
+    error?: string;
+  } | null = null;
+
+  try {
+    payload = rawText ? (JSON.parse(rawText) as typeof payload) : null;
+  } catch {
+    payload = null;
+  }
 
   if (!response.ok) {
-    throw new Error(payload?.error ?? "تعذر تحليل التسجيل.");
+    const fallback =
+      rawText && rawText.length < 200
+        ? rawText
+        : `تعذر تحليل التسجيل (رمز ${response.status}).`;
+    throw new Error(payload?.error?.trim() || fallback);
   }
 
   const transactions = Array.isArray(payload?.transactions) ? payload.transactions : [];

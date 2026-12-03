@@ -115,7 +115,12 @@ export async function transcribeAudioWithWhisper(file: File | Blob, filename: st
   const payload = (await response.json().catch(() => null)) as { text?: string; error?: { message?: string } } | null;
 
   if (!response.ok) {
-    throw new Error(payload?.error?.message ?? "تعذر تفريغ الصوت.");
+    const detail = payload?.error?.message?.trim();
+    throw new Error(
+      detail
+        ? `تفريغ الصوت فشل: ${detail}`
+        : `تفريغ الصوت فشل (رمز ${response.status}). تأكد من OPENAI_API_KEY والرصيد.`,
+    );
   }
 
   const text = payload?.text?.trim() ?? "";
@@ -176,7 +181,12 @@ export async function extractTransactionsFromTranscript(
     | null;
 
   if (!response.ok) {
-    throw new Error(payload?.error?.message ?? "تعذر تحليل النص.");
+    const detail = payload?.error?.message?.trim();
+    throw new Error(
+      detail
+        ? `تحليل النص فشل: ${detail}`
+        : `تحليل النص فشل (رمز ${response.status}). تأكد من OPENAI_API_KEY والرصيد.`,
+    );
   }
 
   const content = payload?.choices?.[0]?.message?.content?.trim() ?? "{}";

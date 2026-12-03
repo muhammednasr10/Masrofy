@@ -2,6 +2,7 @@
   "name": "masrofy",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "dev:clean": "powershell -Command \"if (Test-Path dist) { Remove-Item dist -Recurse -Force }; vite\"",

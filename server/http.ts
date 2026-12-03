@@ -4,13 +4,15 @@ type NodeRequest = IncomingMessage & {
   body?: unknown;
 };
 
-const MAX_BODY_BYTES = 256 * 1024;
+const DEFAULT_MAX_BODY_BYTES = 256 * 1024;
+const VOICE_MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const securityHeaders: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  // Allow microphone for in-app voice expense capture; camera/geo stay blocked.
+  "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
 };
 
 export function applySecurityHeaders(res: ServerResponse) {
@@ -19,6 +21,14 @@ export function applySecurityHeaders(res: ServerResponse) {
       res.setHeader(key, value);
     }
   }
+}
+
+function maxBodyBytesForUrl(url: string | undefined) {
+  const path = (url ?? "").split("?")[0] ?? "";
+  if (path === "/api/expenses/parse-voice") {
+    return VOICE_MAX_BODY_BYTES;
+  }
+  return DEFAULT_MAX_BODY_BYTES;
 }
 
 export async function nodeToRequest(req: NodeRequest) {
@@ -43,7 +53,7 @@ export async function nodeToRequest(req: NodeRequest) {
   let body: BodyInit | undefined;
 
   if (hasBody) {
-    const raw = await readBody(req);
+    const raw = await readBody(req, maxBodyBytesForUrl(req.url));
 
     if (raw.byteLength > 0) {
       body = new Uint8Array(raw);
@@ -55,7 +65,7 @@ export async function nodeToRequest(req: NodeRequest) {
   return new Request(url, { method, headers, body });
 }
 
-function readBody(req: IncomingMessage) {
+function readBody(req: IncomingMessage, maxBytes: number) {
   return new Promise<Buffer>((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -63,7 +73,7 @@ function readBody(req: IncomingMessage) {
     req.on("data", (chunk: Buffer) => {
       size += chunk.length;
 
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         req.destroy();
         reject(new Error("payload_too_large"));
         return;

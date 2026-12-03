@@ -75,6 +75,7 @@ export function useExpensesPage() {
     walletId: transactions.walletId,
     type: transactions.type,
     note: transactions.note,
+    debtParties: transactions.debtParties,
     transactionDate: transactions.transactionDate,
     receiptFile: transactions.receiptFile,
     submitting: transactions.submitting,

@@ -1,6 +1,14 @@
 "use client";
 
-import { FormEvent, useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import {
   deleteExpenseTransactions,
   importExpenseTransactions,
@@ -12,7 +20,9 @@ import { useRouter } from "@/lib/router/navigation";
 import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/expenses";
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
 import type { ParsedImportRow } from "@/lib/expenses/import-csv";
-import type { Category, Transaction, TransactionType, Wallet } from "@/lib/types/database";
+import { listDebtPartyNames } from "@/lib/debts/loan-from-transaction";
+import { createClient } from "@/lib/supabase/client";
+import type { Category, Debt, Transaction, TransactionType, Wallet } from "@/lib/types/database";
 import type { OfflineTransaction } from "@/lib/offline";
 
 type ExpensesSnapshot = {
@@ -80,6 +90,23 @@ export function useExpenseTransactions({
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
+  const [debtParties, setDebtParties] = useState<string[]>([]);
+
+  const refreshDebtParties = useCallback(async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase.from("debts").select("name");
+
+    if (error) {
+      setDebtParties([]);
+      return;
+    }
+
+    setDebtParties(listDebtPartyNames((data ?? []) as Pick<Debt, "name">[]));
+  }, []);
+
+  useEffect(() => {
+    void refreshDebtParties();
+  }, [refreshDebtParties]);
 
   const selectedWalletSnapshot = useMemo(
     () =>
@@ -196,12 +223,14 @@ export function useExpenseTransactions({
     };
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    return submitExpenseTransaction(event, commandContext());
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    await submitExpenseTransaction(event, commandContext());
+    await refreshDebtParties();
   }
 
-  function handleSaveLines(lines: ReadyTransactionDraft[]) {
-    return saveExpenseLines(lines, commandContext());
+  async function handleSaveLines(lines: ReadyTransactionDraft[]) {
+    await saveExpenseLines(lines, commandContext());
+    await refreshDebtParties();
   }
 
   function handleImportTransactions(rows: ParsedImportRow[], importWalletId: string) {
@@ -227,6 +256,7 @@ export function useExpenseTransactions({
     walletId,
     type,
     note,
+    debtParties,
     transactionDate,
     receiptFile,
     submitting,

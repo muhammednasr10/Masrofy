@@ -41,7 +41,7 @@ function MetaIcon({
   href?: string;
 }) {
   const title = active && detail ? detail : label;
-  const className = `relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs transition sm:h-8 sm:w-8 sm:text-sm ${
+  const className = `relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sm transition ${
     active
       ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
       : "bg-slate-50 text-slate-300"
@@ -103,7 +103,7 @@ function TransactionActions({
   onDelete: () => void;
 }) {
   return (
-    <div className="inline-flex flex-nowrap items-center justify-end gap-0.5">
+    <div className="inline-flex flex-nowrap items-center justify-end gap-1">
       <MetaIcon icon="📝" label={noteLabel} active={hasNote} detail={note} />
       <MetaIcon
         icon="📎"
@@ -114,7 +114,7 @@ function TransactionActions({
       {canEdit ? (
         <IconActionButton icon="✏️" label={editLabel} onClick={onEdit} tone="slate" />
       ) : (
-        <span className="inline-block h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden />
+        <span className="inline-block h-8 w-8 shrink-0" aria-hidden />
       )}
       <IconActionButton icon="🗑️" label={deleteLabel} onClick={onDelete} tone="red" />
     </div>
@@ -122,7 +122,10 @@ function TransactionActions({
 }
 
 const filterClass =
-  "mt-1 w-full rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-normal text-slate-700 outline-none focus:border-emerald-500";
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-700 outline-none focus:border-emerald-500";
+
+const desktopFilterClass =
+  "mt-1 w-full rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-normal text-slate-700 outline-none focus:border-emerald-500 md:text-xs";
 
 export default function TransactionsTable({
   transactions,
@@ -173,7 +176,7 @@ export default function TransactionsTable({
   }
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className="mt-3 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -192,9 +195,75 @@ export default function TransactionsTable({
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-100">
-        <table className="w-full table-fixed border-collapse text-[11px] sm:text-xs md:text-sm">
-          <colgroup>
+      <div className="grid gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 md:hidden">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-500">{t("expenses.dateFrom")}</span>
+            <input
+              type="date"
+              value={filters.dateFrom}
+              onChange={(event) =>
+                onFiltersChange({ ...filters, dateFrom: event.target.value })
+              }
+              className={filterClass}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-500">{t("expenses.dateTo")}</span>
+            <input
+              type="date"
+              value={filters.dateTo}
+              onChange={(event) => onFiltersChange({ ...filters, dateTo: event.target.value })}
+              className={filterClass}
+            />
+          </label>
+        </div>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-slate-500">{t("expenses.tableCategory")}</span>
+          <CategorySearchSelect
+            categories={categories}
+            value={filters.categoryId}
+            onChange={(categoryId) => onFiltersChange({ ...filters, categoryId })}
+            allowEmpty
+            emptyLabel={t("expenses.allCategories")}
+            className={filterClass}
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-500">{t("expenses.tableType")}</span>
+            <select
+              value={filters.type}
+              onChange={(event) =>
+                onFiltersChange({
+                  ...filters,
+                  type: event.target.value as TransactionFilters["type"],
+                })
+              }
+              className={filterClass}
+            >
+              <option value="all">{t("expenses.typeAll")}</option>
+              <option value="expense">{t("expenses.typeExpense")}</option>
+              <option value="income">{t("expenses.typeIncome")}</option>
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-500">{t("expenses.tableWallet")}</span>
+            <WalletSelect
+              wallets={wallets}
+              value={filters.walletId}
+              onChange={(walletId) => onFiltersChange({ ...filters, walletId })}
+              allowEmpty
+              emptyLabel={t("expenses.allWallets")}
+              className={filterClass}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-100 md:overflow-x-auto">
+        <table className="stack-table w-full border-collapse text-sm md:table-fixed">
+          <colgroup className="hidden md:table-column-group">
             <col className="w-[15%]" />
             <col className="w-[22%]" />
             <col className="w-[11%]" />
@@ -204,9 +273,9 @@ export default function TransactionsTable({
           </colgroup>
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              <th className="px-1 py-2 text-start align-top font-medium sm:px-1.5">
+              <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableDate")}
-                <div className="mt-1 space-y-1">
+                <div className="mt-1 hidden space-y-1 md:block">
                   <input
                     type="date"
                     value={filters.dateFrom}
@@ -214,7 +283,7 @@ export default function TransactionsTable({
                       onFiltersChange({ ...filters, dateFrom: event.target.value })
                     }
                     aria-label={t("expenses.dateFrom")}
-                    className={`${filterClass} mt-0`}
+                    className={`${desktopFilterClass} mt-0`}
                   />
                   <input
                     type="date"
@@ -223,22 +292,24 @@ export default function TransactionsTable({
                       onFiltersChange({ ...filters, dateTo: event.target.value })
                     }
                     aria-label={t("expenses.dateTo")}
-                    className={`${filterClass} mt-0`}
+                    className={`${desktopFilterClass} mt-0`}
                   />
                 </div>
               </th>
-              <th className="px-1 py-2 text-start align-top font-medium sm:px-1.5">
+              <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableCategory")}
-                <CategorySearchSelect
-                  categories={categories}
-                  value={filters.categoryId}
-                  onChange={(categoryId) => onFiltersChange({ ...filters, categoryId })}
-                  allowEmpty
-                  emptyLabel={t("expenses.allCategories")}
-                  className={filterClass}
-                />
+                <div className="mt-1 hidden md:block">
+                  <CategorySearchSelect
+                    categories={categories}
+                    value={filters.categoryId}
+                    onChange={(categoryId) => onFiltersChange({ ...filters, categoryId })}
+                    allowEmpty
+                    emptyLabel={t("expenses.allCategories")}
+                    className={desktopFilterClass}
+                  />
+                </div>
               </th>
-              <th className="px-1 py-2 text-start align-top font-medium sm:px-1.5">
+              <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableType")}
                 <select
                   value={filters.type}
@@ -249,33 +320,35 @@ export default function TransactionsTable({
                     })
                   }
                   aria-label={t("expenses.type")}
-                  className={filterClass}
+                  className={`hidden ${desktopFilterClass} md:block`}
                 >
                   <option value="all">{t("expenses.typeAll")}</option>
                   <option value="expense">{t("expenses.typeExpense")}</option>
                   <option value="income">{t("expenses.typeIncome")}</option>
                 </select>
               </th>
-              <th className="px-1 py-2 text-start align-top font-medium sm:px-1.5">
+              <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableWallet")}
-                <WalletSelect
-                  wallets={wallets}
-                  value={filters.walletId}
-                  onChange={(walletId) => onFiltersChange({ ...filters, walletId })}
-                  allowEmpty
-                  emptyLabel={t("expenses.allWallets")}
-                  className={filterClass}
-                />
+                <div className="mt-1 hidden md:block">
+                  <WalletSelect
+                    wallets={wallets}
+                    value={filters.walletId}
+                    onChange={(walletId) => onFiltersChange({ ...filters, walletId })}
+                    allowEmpty
+                    emptyLabel={t("expenses.allWallets")}
+                    className={desktopFilterClass}
+                  />
+                </div>
               </th>
-              <th className="px-1 py-2 text-start align-top font-medium sm:px-1.5">
+              <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableAmount")}
               </th>
-              <th className="px-1 py-2 text-start align-top font-medium sm:px-1.5">
+              <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableAction")}
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-slate-100 bg-white md:divide-y">
             {groupedTransactions.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-3 py-10 text-center text-sm text-slate-500">
@@ -300,23 +373,60 @@ export default function TransactionsTable({
                   .map((id) => attachmentUrls[id])
                   .find(Boolean);
                 const hasAttachment = Boolean(attachmentUrl);
+                const amountText = `${transaction.type === "expense" ? "-" : "+"}${formatCurrency(Number(transaction.amount), currency)}`;
 
                 return (
-                  <tr key={transaction.groupIds.join("-")} className="hover:bg-slate-50/80">
-                    <td className="truncate px-1 py-1.5 text-slate-700 sm:px-1.5">
-                      {formatDate(transaction.transaction_date)}
+                  <tr
+                    key={transaction.groupIds.join("-")}
+                    className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80 md:border-0"
+                  >
+                    <td
+                      data-span
+                      className="px-0 py-0 text-slate-700 md:truncate md:px-1.5 md:py-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-3 md:block">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-900 md:font-normal md:text-slate-700">
+                            {formatDate(transaction.transaction_date)}
+                          </p>
+                          <p className="mt-1 text-base font-semibold text-slate-900 md:hidden">
+                            {mainLabel}
+                          </p>
+                          {subLabel && subLabel !== "—" ? (
+                            <p className="mt-0.5 text-xs text-slate-500 md:hidden">{subLabel}</p>
+                          ) : null}
+                        </div>
+                        <p
+                          className={`shrink-0 text-base font-semibold md:hidden ${
+                            transaction.type === "expense" ? "text-red-600" : "text-emerald-600"
+                          }`}
+                        >
+                          {amountText}
+                          {transaction.groupCount > 1 ? (
+                            <span className="ms-1 text-xs font-medium text-slate-400">
+                              ×{transaction.groupCount}
+                            </span>
+                          ) : null}
+                        </p>
+                      </div>
                     </td>
-                    <td className="px-1 py-1.5 text-slate-900 sm:px-1.5">
+                    <td
+                      data-label={t("expenses.tableCategory")}
+                      className="max-md:!hidden px-1.5 py-1.5 text-slate-900 md:table-cell"
+                    >
                       <span className="block truncate">{mainLabel}</span>
                       {subLabel && subLabel !== "—" ? (
-                        <span className="mt-0.5 block truncate text-[10px] text-slate-500 sm:text-[11px]">
+                        <span className="mt-0.5 block truncate text-[11px] text-slate-500">
                           {subLabel}
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-1 py-1.5 sm:px-1.5">
+                    <td
+                      data-label={t("expenses.tableType")}
+                      className="px-0 py-0 md:px-1.5 md:py-1.5"
+                    >
                       <span
-                        className={`inline-flex max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:text-[11px] ${
+                        className={`inline-flex max-w-full truncate rounded-full px-2 py-0.5 text-xs font-medium ${
                           transaction.type === "expense"
                             ? "bg-red-50 text-red-700"
                             : "bg-emerald-50 text-emerald-700"
@@ -327,19 +437,21 @@ export default function TransactionsTable({
                           : t("expenses.typeIncome")}
                       </span>
                       {transaction.offlinePending ? (
-                        <span className="mt-1 block truncate rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                        <span className="mt-1 block truncate rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                           {t("expenses.offlinePending")}
                         </span>
                       ) : null}
                     </td>
                     <td
-                      className="truncate px-1 py-1.5 text-slate-600 sm:px-1.5"
+                      data-label={t("expenses.tableWallet")}
+                      className="px-0 py-0 text-slate-600 md:truncate md:px-1.5 md:py-1.5"
                       title={walletLabel}
                     >
-                      {walletLabel}
+                      <span className="text-sm md:text-inherit">{walletLabel}</span>
                     </td>
                     <td
-                      className={`truncate px-1 py-1.5 font-semibold sm:px-1.5 ${
+                      data-label={t("expenses.tableAmount")}
+                      className={`max-md:!hidden font-semibold md:table-cell md:truncate md:px-1.5 md:py-1.5 ${
                         transaction.type === "expense" ? "text-red-600" : "text-emerald-600"
                       }`}
                       title={
@@ -348,15 +460,17 @@ export default function TransactionsTable({
                           : undefined
                       }
                     >
-                      {transaction.type === "expense" ? "-" : "+"}
-                      {formatCurrency(Number(transaction.amount), currency)}
+                      {amountText}
                       {transaction.groupCount > 1 ? (
-                        <span className="ms-1 text-[10px] font-medium text-slate-400">
+                        <span className="ms-1 text-[11px] font-medium text-slate-400">
                           ×{transaction.groupCount}
                         </span>
                       ) : null}
                     </td>
-                    <td className="w-[1%] whitespace-nowrap px-0.5 py-1 sm:px-1">
+                    <td
+                      data-label={t("expenses.tableAction")}
+                      className="px-0 py-0 md:w-[1%] md:whitespace-nowrap md:px-1 md:py-1"
+                    >
                       <TransactionActions
                         canEdit={canEdit}
                         hasNote={hasNote}

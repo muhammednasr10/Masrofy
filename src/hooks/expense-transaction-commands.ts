@@ -18,6 +18,8 @@ import {
   type OfflineTransaction,
 } from "@/lib/offline";
 import { syncMonthStartFromCategoryTransaction } from "@/lib/calendar";
+import { getLoanCategoryKind, isLoanLinkedCategory } from "@/lib/debts/loan-categories";
+import { applyLoanCategoryTransaction } from "@/lib/debts/loan-from-transaction";
 
 type BalanceTransaction = Pick<
   Transaction,
@@ -97,18 +99,40 @@ export async function submitExpenseTransaction(
 
   try {
     const user = await requireAuthenticatedUser(supabase);
+    const selectedCategory =
+      context.categories.find((category) => category.id === context.categoryId) ?? null;
+    const loanKind = getLoanCategoryKind(selectedCategory);
+    const partyNote = context.note.trim();
+
+    if (loanKind && !partyNote) {
+      context.setError("اختَر أو اكتب الجهة.");
+      context.setSubmitting(false);
+      return;
+    }
+
+    if (loanKind && context.type === "transfer") {
+      context.setError("فئة السلفة للمصروف أو الإيراد فقط.");
+      context.setSubmitting(false);
+      return;
+    }
+
     const payload = {
       wallet_id: context.walletId,
       category_id: context.categoryId || null,
       amount: Number(context.amount),
       type: context.type,
-      note: context.note.trim() || null,
+      note: partyNote || null,
       transaction_date: context.transactionDate,
     };
 
     if (isEditing) {
       if (!isBrowserOnline()) {
         context.setError("تعديل العمليات يحتاج اتصالاً بالإنترنت.");
+        return;
+      }
+
+      if (loanKind) {
+        context.setError("تعديل عمليات السلفة من هنا مش مدعوم حالياً — عدّل من صفحة الديون.");
         return;
       }
 
@@ -163,6 +187,11 @@ export async function submitExpenseTransaction(
     }
 
     if (!isBrowserOnline()) {
+      if (loanKind) {
+        context.setError("فئات السلفة تحتاج إنترنت عشان تتسجل في الديون.");
+        return;
+      }
+
       if (context.receiptFile) {
         context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
         return;
@@ -190,7 +219,7 @@ export async function submitExpenseTransaction(
         user_id: user.id,
         ...payload,
       })
-      .select("*, categories(name, icon, color), wallets(name, icon, color)")
+      .select("*, categories(name, icon, color, special_key), wallets(name, icon, color)")
       .single();
 
     if (insertError) {
@@ -204,6 +233,18 @@ export async function submitExpenseTransaction(
       savedTransaction.category_id,
       savedTransaction.transaction_date,
     );
+
+    if (selectedCategory && loanKind && (payload.type === "expense" || payload.type === "income")) {
+      await applyLoanCategoryTransaction(supabase, {
+        category: selectedCategory,
+        type: payload.type,
+        amount: payload.amount,
+        partyName: partyNote,
+        walletId: payload.wallet_id,
+        transactionDate: payload.transaction_date,
+        transactionId: savedTransaction.id,
+      });
+    }
 
     if (context.receiptFile) {
       const signedUrl = await uploadTransactionReceipt(
@@ -223,7 +264,9 @@ export async function submitExpenseTransaction(
 
     context.ingestTransaction(savedTransaction);
     context.resetTransactionForm();
-    context.setMessage("تم حفظ العملية بنجاح.");
+    context.setMessage(
+      loanKind ? "تم حفظ العملية وتحديث الديون." : "تم حفظ العملية بنجاح.",
+    );
     context.router.refresh();
   } catch (submitError) {
     context.setError(submitError instanceof Error ? submitError.message : "تعذر حفظ العملية.");
@@ -249,6 +292,22 @@ export async function saveExpenseLines(
 
   try {
     const user = await requireAuthenticatedUser(supabase);
+    const categoryById = new Map(context.categories.map((category) => [category.id, category]));
+
+    for (const line of lines) {
+      const category = line.categoryId ? categoryById.get(line.categoryId) : null;
+      if (isLoanLinkedCategory(category) && !line.note?.trim()) {
+        context.setError("اختَر أو اكتب الجهة لفئة السلفة.");
+        context.setSubmitting(false);
+        return;
+      }
+    }
+
+    const hasLoanLine = lines.some((line) => {
+      const category = line.categoryId ? categoryById.get(line.categoryId) : null;
+      return isLoanLinkedCategory(category);
+    });
+
     const payloads = lines.map((line) => ({
       wallet_id: context.walletId,
       category_id: line.categoryId,
@@ -259,6 +318,11 @@ export async function saveExpenseLines(
     }));
 
     if (!isBrowserOnline()) {
+      if (hasLoanLine) {
+        context.setError("فئات السلفة تحتاج إنترنت عشان تتسجل في الديون.");
+        return;
+      }
+
       if (context.receiptFile && payloads.length === 1) {
         context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
         return;
@@ -299,7 +363,7 @@ export async function saveExpenseLines(
     const { data: insertedRows, error: insertError } = await supabase
       .from("transactions")
       .insert(payloads.map((payload) => ({ user_id: user.id, ...payload })))
-      .select("*, categories(name, icon, color), wallets(name, icon, color)");
+      .select("*, categories(name, icon, color, special_key), wallets(name, icon, color)");
 
     if (insertError) {
       throw insertError;
@@ -314,6 +378,35 @@ export async function saveExpenseLines(
         savedTransaction.category_id,
         savedTransaction.transaction_date,
       );
+
+      const category =
+        (savedTransaction.category_id
+          ? categoryById.get(savedTransaction.category_id)
+          : null) ??
+        (savedTransaction.categories
+          ? {
+              id: savedTransaction.category_id ?? "",
+              name: savedTransaction.categories.name,
+              special_key: (savedTransaction.categories as { special_key?: string | null })
+                .special_key,
+            }
+          : null);
+
+      if (
+        category &&
+        isLoanLinkedCategory(category) &&
+        (savedTransaction.type === "expense" || savedTransaction.type === "income")
+      ) {
+        await applyLoanCategoryTransaction(supabase, {
+          category,
+          type: savedTransaction.type,
+          amount: Number(savedTransaction.amount),
+          partyName: savedTransaction.note ?? "",
+          walletId: savedTransaction.wallet_id ?? context.walletId,
+          transactionDate: savedTransaction.transaction_date,
+          transactionId: savedTransaction.id,
+        });
+      }
     }
 
     let nextSnapshot = context.data;
@@ -350,8 +443,12 @@ export async function saveExpenseLines(
     context.resetTransactionForm();
     context.setMessage(
       savedTransactions.length === 1
-        ? "تم حفظ العملية بنجاح."
-        : `تم حفظ ${savedTransactions.length} عمليات.`,
+        ? hasLoanLine
+          ? "تم حفظ العملية وتحديث الديون."
+          : "تم حفظ العملية بنجاح."
+        : hasLoanLine
+          ? `تم حفظ ${savedTransactions.length} عمليات وتحديث الديون.`
+          : `تم حفظ ${savedTransactions.length} عمليات.`,
     );
     context.router.refresh();
   } catch (submitError) {

@@ -5,7 +5,7 @@ import ModalShell from "@/components/ui/ModalShell";
 import TransactionBatchForm from "@/components/expenses/TransactionBatchForm";
 import TransactionForm from "@/components/expenses/TransactionForm";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
+import type { ReadyTransactionDraft, TransactionDraftLine } from "@/lib/expenses/batch-draft";
 import type { Category, TransactionType, Wallet } from "@/lib/types/database";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
 
@@ -22,6 +22,9 @@ type TransactionFormModalProps = {
   walletId: string;
   type: TransactionType;
   note: string;
+  debtParties?: string[];
+  initialLines?: TransactionDraftLine[] | null;
+  voiceTranscript?: string | null;
   transactionDate: string;
   receiptFile: File | null;
   submitting: boolean;
@@ -79,7 +82,31 @@ export default function TransactionFormModal({
 
       <div className="mt-6">
         {mode === "edit" || !onSaveLines ? (
-          <TransactionForm {...formProps} mode={mode} submitting={submitting} />
+          <TransactionForm
+            categories={formProps.categories}
+            wallets={formProps.wallets}
+            currency={formProps.currency}
+            amount={formProps.amount}
+            categoryId={formProps.categoryId}
+            walletId={formProps.walletId}
+            type={formProps.type}
+            note={formProps.note}
+            debtParties={formProps.debtParties}
+            transactionDate={formProps.transactionDate}
+            receiptFile={formProps.receiptFile}
+            selectedWalletSnapshot={formProps.selectedWalletSnapshot}
+            onAmountChange={formProps.onAmountChange}
+            onCategoryChange={formProps.onCategoryChange}
+            onWalletChange={formProps.onWalletChange}
+            onTypeChange={formProps.onTypeChange}
+            onNoteChange={formProps.onNoteChange}
+            onReceiptChange={formProps.onReceiptChange}
+            onTransactionDateChange={formProps.onTransactionDateChange}
+            onSubmit={formProps.onSubmit}
+            onCategoryCreated={formProps.onCategoryCreated}
+            mode={mode}
+            submitting={submitting}
+          />
         ) : (
           <TransactionBatchForm
             categories={formProps.categories}
@@ -90,6 +117,9 @@ export default function TransactionFormModal({
             receiptFile={formProps.receiptFile}
             submitting={submitting}
             selectedWalletSnapshot={formProps.selectedWalletSnapshot}
+            debtParties={formProps.debtParties}
+            initialLines={formProps.initialLines}
+            voiceTranscript={formProps.voiceTranscript}
             onWalletChange={formProps.onWalletChange}
             onTransactionDateChange={formProps.onTransactionDateChange}
             onReceiptChange={formProps.onReceiptChange}

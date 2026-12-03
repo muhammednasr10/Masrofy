@@ -18,10 +18,16 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 3000,
       host: true,
+      headers: {
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
+      },
     },
     preview: {
       port: 3000,
       host: true,
+      headers: {
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
+      },
     },
   };
 });

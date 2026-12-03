@@ -1,4 +1,8 @@
 import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
+import {
+  categoryMatchesTransactionFlow,
+  isLoanLinkedCategory,
+} from "@/lib/debts/loan-categories";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
 import type { Category } from "@/lib/types/database";
 
@@ -30,6 +34,9 @@ export default function TransactionDraftLineRow({
   amountLabel,
   noteLabel,
   notePlaceholder,
+  partyLabel,
+  partyPlaceholder,
+  debtParties = [],
   removeLabel,
   onChange,
   onPicked,
@@ -50,6 +57,9 @@ export default function TransactionDraftLineRow({
   amountLabel: string;
   noteLabel: string;
   notePlaceholder: string;
+  partyLabel: string;
+  partyPlaceholder: string;
+  debtParties?: string[];
   removeLabel: string;
   onChange: (patch: Partial<TransactionDraftLine>) => void;
   onPicked: () => void;
@@ -57,6 +67,13 @@ export default function TransactionDraftLineRow({
   onAddAfter: () => void;
   onRemove: () => void;
 }) {
+  const selectedCategory = categories.find((category) => category.id === line.categoryId) ?? null;
+  const loanLinked = isLoanLinkedCategory(selectedCategory);
+  const selectableCategories = categories.filter((category) =>
+    categoryMatchesTransactionFlow(category, line.type),
+  );
+  const partyListId = `debt-party-line-${line.id}`;
+
   return (
     <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-2 sm:space-y-0 sm:p-2">
       <div className="flex items-start gap-1.5 sm:items-center sm:gap-2">
@@ -92,7 +109,7 @@ export default function TransactionDraftLineRow({
         </div>
         <div className="min-w-0 flex-1">
           <CategorySearchSelect
-            categories={categories}
+            categories={selectableCategories}
             value={line.categoryId}
             onChange={(categoryId) => onChange({ categoryId })}
             onPicked={onPicked}
@@ -137,9 +154,11 @@ export default function TransactionDraftLineRow({
         />
         <input
           type="text"
+          list={loanLinked ? partyListId : undefined}
           value={line.note}
-          placeholder={notePlaceholder}
-          aria-label={noteLabel}
+          placeholder={loanLinked ? partyPlaceholder : notePlaceholder}
+          aria-label={loanLinked ? partyLabel : noteLabel}
+          required={loanLinked}
           onChange={(event) => onChange({ note: event.target.value })}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -149,6 +168,13 @@ export default function TransactionDraftLineRow({
           }}
           className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-36 sm:flex-none sm:px-3 sm:py-2"
         />
+        {loanLinked ? (
+          <datalist id={partyListId}>
+            {debtParties.map((party) => (
+              <option key={party} value={party} />
+            ))}
+          </datalist>
+        ) : null}
         {showRemove ? (
           <button
             type="button"

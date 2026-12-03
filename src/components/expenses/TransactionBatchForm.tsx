@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/router/Link";
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
 import SelectedWalletPanel from "@/components/expenses/SelectedWalletPanel";
 import TransactionDraftLineRow from "@/components/expenses/TransactionDraftLineRow";
@@ -29,6 +29,9 @@ type TransactionBatchFormProps = {
   receiptFile: File | null;
   submitting: boolean;
   selectedWalletSnapshot: WalletSnapshot;
+  debtParties?: string[];
+  initialLines?: TransactionDraftLine[] | null;
+  voiceTranscript?: string | null;
   onWalletChange: (value: string) => void;
   onTransactionDateChange: (value: string) => void;
   onReceiptChange: (file: File | null) => void;
@@ -48,6 +51,9 @@ export default function TransactionBatchForm({
   receiptFile,
   submitting,
   selectedWalletSnapshot,
+  debtParties = [],
+  initialLines = null,
+  voiceTranscript = null,
   onWalletChange,
   onTransactionDateChange,
   onReceiptChange,
@@ -55,11 +61,14 @@ export default function TransactionBatchForm({
   onSave,
 }: TransactionBatchFormProps) {
   const t = useTranslations();
-  const [lines, setLines] = useState<TransactionDraftLine[]>(() => [createTransactionDraftLine()]);
+  const [lines, setLines] = useState<TransactionDraftLine[]>(() =>
+    initialLines && initialLines.length > 0 ? initialLines : [createTransactionDraftLine()],
+  );
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const amountRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const seededKeyRef = useRef<string | null>(null);
   const categoryForm = useCategoryForm(categories, (category) => {
     onCategoryCreated?.(category);
     setLines((current) =>
@@ -69,7 +78,22 @@ export default function TransactionBatchForm({
     );
   });
 
-  const readyCount = parseTransactionDrafts(lines).lines.length;
+  useEffect(() => {
+    if (!initialLines || initialLines.length === 0) {
+      return;
+    }
+
+    const key = initialLines.map((line) => line.id).join("|");
+    if (seededKeyRef.current === key) {
+      return;
+    }
+
+    seededKeyRef.current = key;
+    setLines(initialLines);
+    setFormError(null);
+  }, [initialLines]);
+
+  const readyCount = parseTransactionDrafts(lines, categories).lines.length;
 
   function updateLine(lineId: string, patch: Partial<TransactionDraftLine>) {
     setLines((current) =>
@@ -107,7 +131,7 @@ export default function TransactionBatchForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = parseTransactionDrafts(lines);
+    const parsed = parseTransactionDrafts(lines, categories);
 
     if (parsed.error) {
       setFormError(parsed.error);
@@ -156,6 +180,13 @@ export default function TransactionBatchForm({
         </div>
         <SelectedWalletPanel snapshot={selectedWalletSnapshot} type="expense" currency={currency} />
 
+        {voiceTranscript ? (
+          <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+            <p className="text-xs font-medium text-emerald-700">{t("expenses.voiceTranscript")}</p>
+            <p className="mt-1">{voiceTranscript}</p>
+          </div>
+        ) : null}
+
         <div className="space-y-2">
           {lines.map((line, index) => (
             <TransactionDraftLineRow
@@ -175,6 +206,9 @@ export default function TransactionBatchForm({
               amountLabel={t("expenses.formAmount")}
               noteLabel={t("expenses.formNote")}
               notePlaceholder={t("expenses.formNoteOptional")}
+              partyLabel={t("expenses.formParty")}
+              partyPlaceholder={t("expenses.formPartyPlaceholder")}
+              debtParties={debtParties}
               removeLabel={t("expenses.removeLine")}
               onChange={(patch) => updateLine(line.id, patch)}
               onPicked={() => {

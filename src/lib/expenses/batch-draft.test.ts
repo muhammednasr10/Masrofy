@@ -32,4 +32,12 @@ describe("parseTransactionDrafts", () => {
       "اختَر فئة لكل مصروف.",
     );
   });
+
+  it("requires a party when the category is a loan type", () => {
+    expect(
+      parseTransactionDrafts([line({ categoryId: "loan-1", amount: "100", note: "" })], [
+        { id: "loan-1", name: "سلفة", special_key: "loan" },
+      ]).error,
+    ).toBe("اختَر أو اكتب الجهة لفئة السلفة.");
+  });
 });

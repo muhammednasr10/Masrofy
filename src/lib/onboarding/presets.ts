@@ -9,6 +9,8 @@ export const ONBOARDING_CATEGORY_PRESETS = [
   { name: "هدايا", icon: "🎁", color: "#f43f5e" },
   { name: "اشتراكات", icon: "🔁", color: "#0ea5e9" },
   { name: "أقساط", icon: "📅", color: "#78716c" },
+  { name: "سلفة", icon: "🤝", color: "#0ea5e9" },
+  { name: "رد السلفة", icon: "↩️", color: "#14b8a6" },
   { name: "ادّخار", icon: "🎯", color: "#10b981" },
   { name: "أخرى", icon: "📦", color: "#64748b" },
 ];

@@ -55,6 +55,7 @@ export type Category = {
   color: string;
   parent_category_id: string | null;
   flow: CategoryFlow;
+  special_key?: string | null;
   sort_order: number;
   created_at: string;
 };
@@ -72,7 +73,7 @@ export type Transaction = {
   note: string | null;
   transaction_date: string;
   created_at: string;
-  categories?: Pick<Category, "name" | "icon" | "color"> | null;
+  categories?: Pick<Category, "name" | "icon" | "color" | "special_key"> | null;
   wallets?: Pick<Wallet, "name" | "icon" | "color"> | null;
   attachments?: TransactionAttachment[];
 };
@@ -386,6 +387,7 @@ export type DefaultCategory = {
   color: string;
   parent_name: string | null;
   flow: CategoryFlow;
+  special_key?: string | null;
   sort_order: number;
   is_active: boolean;
   created_at: string;

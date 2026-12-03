@@ -63,6 +63,7 @@ export async function insertCategory(
           icon: defaultMatch.icon,
           color: defaultMatch.color,
           flow: defaultMatch.flow ?? existing.flow,
+          special_key: defaultMatch.special_key ?? existing.special_key ?? null,
         })
         .eq("id", existing.id)
         .select("*")
@@ -79,7 +80,10 @@ export async function insertCategory(
   const sortOrder = getNextCategorySortOrder(categories, resolvedForm.parentCategoryId);
   const { data, error } = await supabase
     .from("categories")
-    .insert(buildCategoryPayload(resolvedForm, userId, sortOrder))
+    .insert({
+      ...buildCategoryPayload(resolvedForm, userId, sortOrder),
+      special_key: defaultMatch?.special_key ?? null,
+    })
     .select("*")
     .single();
 

@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "@/components/router/Link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
+import DebtPartySelect from "@/components/debts/DebtPartySelect";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
 import SelectedWalletPanel from "@/components/expenses/SelectedWalletPanel";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
+import {
+  categoryMatchesTransactionFlow,
+  getLoanCategoryKind,
+} from "@/lib/debts/loan-categories";
 import type { Category, TransactionType, Wallet } from "@/lib/types/database";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
 
@@ -22,6 +27,7 @@ type TransactionFormProps = {
   walletId: string;
   type: TransactionType;
   note: string;
+  debtParties?: string[];
   transactionDate: string;
   receiptFile: File | null;
   submitting: boolean;
@@ -49,6 +55,7 @@ export default function TransactionForm({
   walletId,
   type,
   note,
+  debtParties = [],
   transactionDate,
   receiptFile,
   submitting,
@@ -69,6 +76,18 @@ export default function TransactionForm({
   const t = useTranslations();
   const [typedCategoryName, setTypedCategoryName] = useState("");
   const categoryForm = useCategoryForm(categories, onCategoryCreated);
+  const selectedCategory = categories.find((category) => category.id === categoryId) ?? null;
+  const loanKind = getLoanCategoryKind(selectedCategory);
+  const selectableCategories = useMemo(
+    () =>
+      categories.filter((category) =>
+        categoryMatchesTransactionFlow(
+          category,
+          type === "income" ? "income" : "expense",
+        ),
+      ),
+    [categories, type],
+  );
 
   if (wallets.length === 0) {
     return (
@@ -139,7 +158,7 @@ export default function TransactionForm({
           </button>
         </div>
           <CategorySearchSelect
-            categories={categories}
+            categories={selectableCategories}
             value={categoryId}
             onChange={onCategoryChange}
             onQueryChange={setTypedCategoryName}
@@ -164,16 +183,29 @@ export default function TransactionForm({
         />
       </label>
 
-      <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">{t("expenses.formNote")}</span>
-        <input
-          type="text"
-          value={note}
-          onChange={(event) => onNoteChange(event.target.value)}
-          placeholder={t("expenses.formNoteOptional")}
-          className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
-        />
-      </label>
+      {loanKind ? (
+        <label className="block space-y-2">
+          <span className="text-sm font-medium text-slate-700">{t("expenses.formParty")}</span>
+          <DebtPartySelect
+            value={note}
+            parties={debtParties}
+            onChange={onNoteChange}
+            placeholder={t("expenses.formPartyPlaceholder")}
+          />
+          <span className="block text-xs text-slate-500">{t("expenses.formPartyHint")}</span>
+        </label>
+      ) : (
+        <label className="block space-y-2">
+          <span className="text-sm font-medium text-slate-700">{t("expenses.formNote")}</span>
+          <input
+            type="text"
+            value={note}
+            onChange={(event) => onNoteChange(event.target.value)}
+            placeholder={t("expenses.formNoteOptional")}
+            className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+          />
+        </label>
+      )}
 
       <label className="block space-y-2">
         <span className="text-sm font-medium text-slate-700">{t("expenses.formReceipt")}</span>

@@ -18,6 +18,7 @@ export default function ExpensesTransactionLog({
   attachmentUrls,
   onFiltersChange,
   onAddTransaction,
+  onVoiceCapture,
   onDelete,
   onEdit,
 }: {
@@ -31,6 +32,7 @@ export default function ExpensesTransactionLog({
   attachmentUrls: Record<string, string>;
   onFiltersChange: (filters: TransactionFilters) => void;
   onAddTransaction: () => void;
+  onVoiceCapture?: () => void;
   onDelete: (ids: string[]) => void;
   onEdit: (transaction: OfflineTransaction) => void;
 }) {
@@ -47,6 +49,7 @@ export default function ExpensesTransactionLog({
           categories={categories}
           currency={currency}
           onAddTransaction={onAddTransaction}
+          onVoiceCapture={onVoiceCapture}
         />
       </div>
 

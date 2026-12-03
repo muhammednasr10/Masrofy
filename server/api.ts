@@ -10,6 +10,11 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { getSiteUrl } from "@/lib/supabase/site-url";
 import type { RecurringTransaction } from "@/lib/types/database";
 import { fetchLiveGoldPrices, type GoldPriceQuote } from "@/lib/investments/gold-price";
+import {
+  hasOpenAiKey,
+  parseVoiceExpenseAudio,
+  type VoiceCategoryHint,
+} from "@/lib/expenses/voice-parse-server";
 
 let goldPriceCache: { quote: GoldPriceQuote; expiresAt: number } | null = null;
 const GOLD_PRICE_CACHE_MS = 5 * 60 * 1000;
@@ -291,6 +296,74 @@ async function handleDueNotifications(request: Request) {
   return Response.json({ ok: true, sent, due: dueRecurrings.length });
 }
 
+async function handleParseVoiceExpense(request: Request) {
+  try {
+    const auth = await getRequestUser(request);
+
+    if (!auth) {
+      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+    }
+
+    if (!hasOpenAiKey()) {
+      return Response.json(
+        { error: "تسجيل الصوت غير مفعّل: ضيف OPENAI_API_KEY على السيرفر." },
+        { status: 503 },
+      );
+    }
+
+    const form = await request.formData();
+    const audio = form.get("audio");
+
+    if (!(audio instanceof File) && !(audio instanceof Blob)) {
+      return Response.json({ error: "ملف الصوت مطلوب." }, { status: 400 });
+    }
+
+    if (audio.size <= 0) {
+      return Response.json({ error: "التسجيل فاضي." }, { status: 400 });
+    }
+
+    if (audio.size > 4 * 1024 * 1024) {
+      return Response.json({ error: "التسجيل كبير أوي (الحد 4 ميجا)." }, { status: 413 });
+    }
+
+    let categories: VoiceCategoryHint[] = [];
+    const categoriesRaw = form.get("categories");
+
+    if (typeof categoriesRaw === "string" && categoriesRaw.trim()) {
+      try {
+        const parsed = JSON.parse(categoriesRaw) as unknown;
+        if (Array.isArray(parsed)) {
+          categories = parsed.filter(
+            (item): item is VoiceCategoryHint =>
+              Boolean(item) &&
+              typeof item === "object" &&
+              typeof (item as VoiceCategoryHint).id === "string" &&
+              typeof (item as VoiceCategoryHint).name === "string",
+          );
+        }
+      } catch {
+        return Response.json({ error: "قائمة الفئات غير صالحة." }, { status: 400 });
+      }
+    }
+
+    const filename =
+      audio instanceof File && audio.name
+        ? audio.name
+        : "voice.webm";
+
+    const result = await parseVoiceExpenseAudio({
+      audio,
+      filename,
+      categories,
+    });
+
+    return Response.json(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "تعذر تحليل التسجيل.";
+    return Response.json({ error: message }, { status: 500 });
+  }
+}
+
 export async function handleApiRequest(request: Request) {
   const { pathname } = new URL(request.url);
 
@@ -312,6 +385,10 @@ export async function handleApiRequest(request: Request) {
 
   if (pathname === "/api/gold-price" && request.method === "GET") {
     return handleGoldPrice();
+  }
+
+  if (pathname === "/api/expenses/parse-voice" && request.method === "POST") {
+    return handleParseVoiceExpense(request);
   }
 
   return Response.json({ error: "not_found" }, { status: 404 });

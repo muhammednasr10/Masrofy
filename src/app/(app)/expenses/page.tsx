@@ -6,9 +6,12 @@ import ExpensesCategoryBreakdown from "@/components/expenses/ExpensesCategoryBre
 import ExpensesTransactionLog from "@/components/expenses/ExpensesTransactionLog";
 import MonthDailySummaryPanel from "@/components/expenses/MonthDailySummaryPanel";
 import TransactionFormModal from "@/components/expenses/TransactionFormModal";
+import VoiceExpenseCaptureModal from "@/components/expenses/VoiceExpenseCaptureModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useExpensesPage } from "@/hooks/useExpensesPage";
+import { useVoiceExpenseCapture } from "@/hooks/useVoiceExpenseCapture";
+import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
 import { ADD_EXPENSE_QUERY } from "@/lib/expenses/navigation";
 
 type ExpensesTab = "log" | "daily" | "categories";
@@ -19,6 +22,8 @@ function ExpensesPageContent() {
   const searchParams = useSearchParams();
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [expensesTab, setExpensesTab] = useState<ExpensesTab>("log");
+  const [voiceDraftLines, setVoiceDraftLines] = useState<TransactionDraftLine[] | null>(null);
+  const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
   const wasSubmittingRef = useRef(false);
   const openedFromQueryRef = useRef(false);
 
@@ -40,6 +45,7 @@ function ExpensesPageContent() {
     walletId,
     type,
     note,
+    debtParties,
     transactionDate,
     receiptFile,
     attachmentUrls,
@@ -63,6 +69,8 @@ function ExpensesPageContent() {
     ingestCategory,
   } = useExpensesPage();
 
+  const voice = useVoiceExpenseCapture(categories);
+
   useEffect(() => {
     if (openedFromQueryRef.current || loading) {
       return;
@@ -78,11 +86,20 @@ function ExpensesPageContent() {
   useEffect(() => {
     if (wasSubmittingRef.current && !submitting && message && !error && showTransactionModal) {
       setShowTransactionModal(false);
+      setVoiceDraftLines(null);
+      setVoiceTranscript(null);
       closeTransactionModal();
     }
 
     wasSubmittingRef.current = submitting;
   }, [submitting, message, error, showTransactionModal, closeTransactionModal]);
+
+  function openAddModal(seed?: { drafts: TransactionDraftLine[]; transcript: string }) {
+    closeTransactionModal();
+    setVoiceDraftLines(seed?.drafts ?? null);
+    setVoiceTranscript(seed?.transcript ?? null);
+    setShowTransactionModal(true);
+  }
 
   if (loading) {
     return <p className="text-sm text-slate-500">{t("expenses.loading")}</p>;
@@ -128,12 +145,12 @@ function ExpensesPageContent() {
               monthEnd={monthEnd}
               attachmentUrls={attachmentUrls}
               onFiltersChange={setFilters}
-              onAddTransaction={() => {
-                closeTransactionModal();
-                setShowTransactionModal(true);
-              }}
+              onAddTransaction={() => openAddModal()}
+              onVoiceCapture={() => voice.openCapture()}
               onDelete={handleDelete}
               onEdit={(transaction) => {
+                setVoiceDraftLines(null);
+                setVoiceTranscript(null);
                 openEditTransaction(transaction);
                 setShowTransactionModal(true);
               }}
@@ -171,6 +188,9 @@ function ExpensesPageContent() {
         walletId={walletId}
         type={type}
         note={note}
+        debtParties={debtParties}
+        initialLines={voiceDraftLines}
+        voiceTranscript={voiceTranscript}
         transactionDate={transactionDate}
         receiptFile={receiptFile}
         submitting={submitting}
@@ -186,9 +206,29 @@ function ExpensesPageContent() {
         onSaveLines={handleSaveLines}
         onClose={() => {
           setShowTransactionModal(false);
+          setVoiceDraftLines(null);
+          setVoiceTranscript(null);
           closeTransactionModal();
         }}
         onCategoryCreated={ingestCategory}
+      />
+
+      <VoiceExpenseCaptureModal
+        open={voice.open}
+        phase={voice.phase}
+        error={voice.error}
+        transcript={voice.transcript}
+        elapsedSeconds={voice.elapsedSeconds}
+        maxSeconds={voice.maxSeconds}
+        drafts={voice.drafts}
+        onClose={voice.close}
+        onStart={() => void voice.startRecording()}
+        onStop={() => void voice.stopAndParse()}
+        onUseDrafts={(drafts) => {
+          const transcript = voice.transcript;
+          voice.close();
+          openAddModal({ drafts, transcript });
+        }}
       />
     </div>
   );

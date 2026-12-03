@@ -1,12 +1,12 @@
-import { buildCategorySearchIndex, normalizeSearchText, searchCategoryItems } from "@/lib/categories/search";
+import { matchCategoryId } from "@/lib/expenses/voice-parse-match";
 import type {
   ParsedVoiceTransaction,
   VoiceCategoryHint,
   VoiceParseResult,
 } from "@/lib/expenses/voice-parse-types";
-import type { Category } from "@/lib/types/database";
 
 export type { ParsedVoiceTransaction, VoiceCategoryHint, VoiceParseResult };
+export { matchCategoryId };
 
 function getOpenAiKey() {
   return process.env.OPENAI_API_KEY?.trim() || "";
@@ -14,39 +14,6 @@ function getOpenAiKey() {
 
 export function hasOpenAiKey() {
   return Boolean(getOpenAiKey());
-}
-
-function asCategory(hint: VoiceCategoryHint): Category {
-  return {
-    id: hint.id,
-    user_id: "",
-    name: hint.name,
-    icon: "📦",
-    color: "#64748b",
-    parent_category_id: hint.parent_category_id ?? null,
-    flow: hint.flow === "income" ? "income" : "expense",
-    special_key: hint.special_key ?? null,
-    sort_order: 0,
-    created_at: "",
-  };
-}
-
-export function matchCategoryId(categoryName: string | null | undefined, hints: VoiceCategoryHint[]) {
-  const query = (categoryName ?? "").trim();
-  if (!query || hints.length === 0) {
-    return null;
-  }
-
-  const categories = hints.map(asCategory);
-  const index = buildCategorySearchIndex(categories);
-  const hits = searchCategoryItems(query, index);
-  if (hits[0]) {
-    return hits[0].id;
-  }
-
-  const normalized = normalizeSearchText(query);
-  const exact = categories.find((category) => normalizeSearchText(category.name) === normalized);
-  return exact?.id ?? null;
 }
 
 type LlmRow = {

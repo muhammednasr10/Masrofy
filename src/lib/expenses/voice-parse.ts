@@ -1,6 +1,6 @@
 import { createTransactionDraftLine, type TransactionDraftLine } from "@/lib/expenses/batch-draft";
-import type { ParsedVoiceTransaction } from "@/lib/expenses/voice-parse-types";
-import { extensionForMimeType } from "@/lib/expenses/voice-record";
+import { parseTranscriptLocally } from "@/lib/expenses/voice-parse-local";
+import type { ParsedVoiceTransaction, VoiceCategoryHint } from "@/lib/expenses/voice-parse-types";
 import type { Category } from "@/lib/types/database";
 
 export type VoiceParseClientResult = {
@@ -24,59 +24,22 @@ export function voiceTransactionsToDrafts(
   }));
 }
 
-export async function parseVoiceExpenseRecording(input: {
-  blob: Blob;
-  accessToken: string;
+function toHints(categories: Category[]): VoiceCategoryHint[] {
+  return categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    parent_category_id: category.parent_category_id,
+    flow: category.flow,
+    special_key: category.special_key ?? null,
+  }));
+}
+
+export function parseVoiceTranscriptLocally(input: {
+  transcript: string;
   categories: Category[];
-}): Promise<VoiceParseClientResult> {
-  const mimeType = input.blob.type || "audio/webm";
-  const filename = `voice.${extensionForMimeType(mimeType)}`;
-  const form = new FormData();
-  form.append("audio", input.blob, filename);
-  form.append(
-    "categories",
-    JSON.stringify(
-      input.categories.map((category) => ({
-        id: category.id,
-        name: category.name,
-        parent_category_id: category.parent_category_id,
-        flow: category.flow,
-        special_key: category.special_key ?? null,
-      })),
-    ),
-  );
-
-  const response = await fetch("/api/expenses/parse-voice", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.accessToken}`,
-    },
-    body: form,
-  });
-
-  const rawText = await response.text();
-  let payload: {
-    transcript?: string;
-    transactions?: ParsedVoiceTransaction[];
-    error?: string;
-  } | null = null;
-
-  try {
-    payload = rawText ? (JSON.parse(rawText) as typeof payload) : null;
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const fallback =
-      rawText && rawText.length < 200
-        ? rawText
-        : `تعذر تحليل التسجيل (رمز ${response.status}).`;
-    throw new Error(payload?.error?.trim() || fallback);
-  }
-
-  const transactions = Array.isArray(payload?.transactions) ? payload.transactions : [];
-  const transcript = payload?.transcript?.trim() ?? "";
+}): VoiceParseClientResult {
+  const transcript = input.transcript.trim();
+  const transactions = parseTranscriptLocally(transcript, toHints(input.categories));
 
   return {
     transcript,

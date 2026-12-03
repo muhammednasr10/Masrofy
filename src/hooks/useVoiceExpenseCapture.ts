@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseVoiceExpenseRecording } from "@/lib/expenses/voice-parse";
+import { parseVoiceTranscriptLocally } from "@/lib/expenses/voice-parse";
 import {
-  startVoiceRecording,
-  VOICE_MAX_SECONDS,
-  type VoiceRecorderSession,
-} from "@/lib/expenses/voice-record";
-import { createClient } from "@/lib/supabase/client";
+  isSpeechRecognitionSupported,
+  startVoiceSpeech,
+  VOICE_SPEECH_MAX_SECONDS,
+  type VoiceSpeechSession,
+} from "@/lib/expenses/voice-speech";
 import type { Category } from "@/lib/types/database";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
 
@@ -20,7 +20,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
   const [transcript, setTranscript] = useState("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [drafts, setDrafts] = useState<TransactionDraftLine[] | null>(null);
-  const sessionRef = useRef<VoiceRecorderSession | null>(null);
+  const sessionRef = useRef<VoiceSpeechSession | null>(null);
   const timerRef = useRef<number | null>(null);
   const autoStopRef = useRef<number | null>(null);
 
@@ -75,36 +75,28 @@ export function useVoiceExpenseCapture(categories: Category[]) {
     setError(null);
 
     try {
-      const blob = await session.stop();
+      const spoken = await session.stop();
       sessionRef.current = null;
 
-      if (blob.size <= 0) {
-        throw new Error("التسجيل فاضي. حاول تاني.");
-      }
-
-      const supabase = createClient();
-      const {
-        data: { session: authSession },
-      } = await supabase.auth.getSession();
-
-      if (!authSession?.access_token) {
-        throw new Error("لازم تكون مسجّل دخول.");
-      }
-
-      const result = await parseVoiceExpenseRecording({
-        blob,
-        accessToken: authSession.access_token,
+      const result = parseVoiceTranscriptLocally({
+        transcript: spoken,
         categories,
       });
 
-      if (result.transactions.length === 0) {
-        setTranscript(result.transcript);
+      if (!result.transcript) {
         setPhase("error");
-        setError("مفهمتش معاملات من الكلام. حاول تقول المبلغ والفئة بوضوح.");
+        setError("مفيش كلام واضح. جرّب تاني وقول المبلغ والفئة.");
         return;
       }
 
       setTranscript(result.transcript);
+
+      if (result.transactions.length === 0) {
+        setPhase("error");
+        setError("مفهمتش معاملات من الكلام. حاول تقول المبلغ والفئة بوضوح، مثلًا: أكل 120.");
+        return;
+      }
+
       setDrafts(result.drafts);
       setPhase("done");
     } catch (captureError) {
@@ -119,8 +111,17 @@ export function useVoiceExpenseCapture(categories: Category[]) {
     setTranscript("");
     setDrafts(null);
 
+    if (!isSpeechRecognitionSupported()) {
+      setPhase("error");
+      setError("المتصفح مش بيدعم التعرف على الصوت. جرّب Chrome أو Edge.");
+      return;
+    }
+
     try {
-      const session = await startVoiceRecording();
+      const session = await startVoiceSpeech({
+        lang: "ar-EG",
+        onTranscript: (live) => setTranscript(live),
+      });
       sessionRef.current = session;
       setPhase("recording");
       setElapsedSeconds(0);
@@ -131,7 +132,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
 
       autoStopRef.current = window.setTimeout(() => {
         void stopAndParse();
-      }, VOICE_MAX_SECONDS * 1000);
+      }, VOICE_SPEECH_MAX_SECONDS * 1000);
     } catch (captureError) {
       setPhase("error");
       setError(
@@ -148,7 +149,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
     error,
     transcript,
     elapsedSeconds,
-    maxSeconds: VOICE_MAX_SECONDS,
+    maxSeconds: VOICE_SPEECH_MAX_SECONDS,
     drafts,
     openCapture,
     close,

@@ -1,4 +1,5 @@
 import type { MonthlySummary, Transaction } from "@/lib/types/database";
+import { isBudgetNeutralType } from "@/lib/transactions/budget-neutral";
 
 export function summarizeTransactions(
   transactions: Transaction[],
@@ -13,7 +14,7 @@ export function summarizeTransactions(
   for (const transaction of transactions) {
     const amount = Number(transaction.amount);
 
-    if (transaction.type === "transfer") {
+    if (isBudgetNeutralType(transaction.type)) {
       continue;
     }
 

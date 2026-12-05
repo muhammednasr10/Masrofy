@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Investment, Transaction, Wallet, WalletReconciliation } from "@/lib/types/database";
 import {
   buildWalletDisplayRows,
@@ -19,6 +20,7 @@ export function useWalletsDerivedData(
   investments: Investment[],
   reconciliations: WalletReconciliation[],
   editingWalletId: string | null,
+  custodyAllocations: CustodyAllocation[] = [],
 ) {
   const operationalWallets = useMemo(() => getOperationalWallets(wallets), [wallets]);
   const defaultWalletId = useMemo(
@@ -55,8 +57,14 @@ export function useWalletsDerivedData(
     [reconciliations],
   );
   const portfolioSummary = useMemo(
-    () => summarizePortfolioWealth(operationalWallets, transactions, investments),
-    [operationalWallets, transactions, investments],
+    () =>
+      summarizePortfolioWealth(
+        operationalWallets,
+        transactions,
+        investments,
+        custodyAllocations,
+      ),
+    [custodyAllocations, operationalWallets, transactions, investments],
   );
   const takenInvestmentIds = useMemo(
     () =>

@@ -1,5 +1,7 @@
 "use client";
 
+import CustodyModals from "@/components/custody/CustodyModals";
+import CustodySection from "@/components/custody/CustodySection";
 import DependentWalletsList from "@/components/friends/DependentWalletsList";
 import InternalTransfersList from "@/components/wallets/InternalTransfersList";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
@@ -46,6 +48,7 @@ export default function WalletsPage() {
           monthStartDay={page.monthStartDay}
           investments={page.investments}
           currency={page.currency}
+          custodyAllocations={page.custodyAllocations}
           reconcilableWalletIds={page.reconcilableWalletIds}
           latestReconciliations={page.latestReconciliations}
           onAddSubWallet={page.openAddModal}
@@ -54,6 +57,15 @@ export default function WalletsPage() {
           onDeleteWallet={page.handleDelete}
         />
       </section>
+
+      <CustodySection
+        rows={page.custodyRows}
+        currency={page.currency}
+        onReceive={page.openCustodyReceive}
+        onAllocate={page.openCustodyAllocate}
+        onReturn={page.openCustodyReturn}
+        onTransfer={page.openCustodyTransfer}
+      />
 
       {page.dependentWallets.length > 0 ? (
         <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
@@ -114,6 +126,18 @@ export default function WalletsPage() {
         onEditSubmit={page.handleEditSubmit}
         onTransferSubmit={page.handleTransferSubmit}
         onInventoryComplete={page.loadData}
+      />
+
+      <CustodyModals
+        kind={page.custodyModalKind}
+        form={page.custodyForm}
+        wallets={page.transferableWallets}
+        openRows={page.custodyOpenRows}
+        submitting={page.custodySubmitting}
+        error={page.error}
+        onChange={page.setCustodyForm}
+        onSubmit={() => void page.handleCustodySubmit()}
+        onClose={page.closeCustodyModal}
       />
     </div>
   );

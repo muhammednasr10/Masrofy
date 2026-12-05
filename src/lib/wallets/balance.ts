@@ -1,6 +1,26 @@
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
+import {
+  getWalletCustodyTotal,
+  getWalletPersonalAvailable,
+  type CustodyAllocation,
+} from "@/lib/custody/balance";
 import { roundMoney } from "@/lib/utils/money";
 import { getInvestmentWalletBalance, isInvestmentWallet } from "@/lib/wallets/investment-link";
+
+export { getWalletCustodyTotal, getWalletPersonalAvailable };
+export type { CustodyAllocation };
+
+export function getWalletPersonalAvailableBalance(
+  wallet: Wallet,
+  transactions: Transaction[],
+  allocations: CustodyAllocation[],
+  investments: Investment[] = [],
+  asOf?: string,
+) {
+  const actual = calculateWalletBalance(wallet, transactions, investments, asOf);
+  const custody = getWalletCustodyTotal(wallet.id, allocations);
+  return getWalletPersonalAvailable(actual, custody);
+}
 
 export function isCreditWallet(wallet: Pick<Wallet, "card_kind">): boolean {
   return wallet.card_kind === "credit";
@@ -28,7 +48,7 @@ export function getWalletTransactionNet(
 
     const amount = Number(transaction.amount);
 
-    if (transaction.type === "transfer") {
+    if (transaction.type === "transfer" || transaction.type === "custody") {
       net += transaction.transfer_role === "in" ? amount : -amount;
       continue;
     }

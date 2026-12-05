@@ -61,6 +61,7 @@ export default function ExpensesToolbar({
     const messages = {
       typeIncome: t("expenses.typeIncome"),
       typeTransfer: t("wallets.transferTransaction"),
+      typeCustody: t("custody.typeBadge"),
       noCategory: t("expenses.noCategory"),
     };
     const rows = transactions.map((transaction) => {
@@ -75,7 +76,9 @@ export default function ExpensesToolbar({
           ? t("expenses.typeExpense")
           : transaction.type === "income"
             ? t("expenses.typeIncome")
-            : t("wallets.transferTransaction");
+            : transaction.type === "custody"
+              ? t("custody.typeBadge")
+              : t("wallets.transferTransaction");
 
       return [
         formatDate(transaction.transaction_date),

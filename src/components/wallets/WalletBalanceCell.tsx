@@ -1,5 +1,11 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import {
+  getWalletCustodyTotal,
+  getWalletPersonalAvailable,
+  type CustodyAllocation,
+} from "@/lib/custody/balance";
 import {
   calculateWalletBalance,
   getCreditAvailable,
@@ -18,6 +24,7 @@ type WalletBalanceCellProps = {
   investments?: Investment[];
   currency: string;
   aggregatedSummary?: ParentWalletBalanceSummary | null;
+  custodyAllocations?: CustodyAllocation[];
   /** List/table view: same font size as surrounding text */
   compact?: boolean;
 };
@@ -31,8 +38,10 @@ function WalletBalanceCellComponent({
   investments = [],
   currency,
   aggregatedSummary = null,
+  custodyAllocations = [],
   compact = false,
 }: WalletBalanceCellProps) {
+  const t = useTranslations();
   const amountClass = compact ? listAmountClass : detailAmountClass;
 
   if (aggregatedSummary) {
@@ -41,6 +50,17 @@ function WalletBalanceCellComponent({
         <p className={amountClass}>
           {formatCurrency(aggregatedSummary.assetTotal, currency)}
         </p>
+        {aggregatedSummary.custodyTotal > 0 ? (
+          <p className="wrap-text text-xs text-sky-700">
+            {t("wallets.custodyOnWallet", {
+              amount: formatCurrency(aggregatedSummary.custodyTotal, currency),
+            })}
+            {" · "}
+            {t("wallets.personalOnWallet", {
+              amount: formatCurrency(aggregatedSummary.personalAvailable, currency),
+            })}
+          </p>
+        ) : null}
         {!compact ? (
           <>
             <p className="wrap-text text-sm leading-6 text-slate-500">
@@ -103,10 +123,21 @@ function WalletBalanceCellComponent({
     );
   }
 
+  const actual = calculateWalletBalance(wallet, transactions, investments);
+  const custody = getWalletCustodyTotal(wallet.id, custodyAllocations);
+  const personal = getWalletPersonalAvailable(actual, custody);
+
   return (
-    <p className={`${amountClass}${compact ? " text-end" : ""}`}>
-      {formatCurrency(calculateWalletBalance(wallet, transactions, investments), currency)}
-    </p>
+    <div className={compact ? "text-end" : "space-y-1"}>
+      <p className={amountClass}>{formatCurrency(actual, currency)}</p>
+      {custody > 0 ? (
+        <p className="wrap-text text-xs text-sky-700">
+          {t("wallets.custodyOnWallet", { amount: formatCurrency(custody, currency) })}
+          {" · "}
+          {t("wallets.personalOnWallet", { amount: formatCurrency(personal, currency) })}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

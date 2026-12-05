@@ -1,4 +1,9 @@
 import type { Investment, Transaction, Wallet, WalletReconciliation } from "@/lib/types/database";
+import {
+  getWalletCustodyTotal,
+  getWalletPersonalAvailable,
+  type CustodyAllocation,
+} from "@/lib/custody/balance";
 import { roundMoney } from "@/lib/utils/money";
 import {
   calculateWalletBalance,
@@ -135,10 +140,12 @@ export function summarizePortfolioWealth(
   wallets: Wallet[],
   transactions: Transaction[],
   investments: Investment[] = [],
+  allocations: CustodyAllocation[] = [],
 ): ParentWalletBalanceSummary {
   const creditNotes: ParentWalletBalanceSummary["creditNotes"] = [];
   let liquidTotal = 0;
   let investmentTotal = 0;
+  let custodyTotal = 0;
   let parentOwnBalance = 0;
 
   for (const wallet of getOperationalWallets(normalizeWallets(wallets))) {
@@ -149,9 +156,16 @@ export function summarizePortfolioWealth(
     }
 
     if (walletHasChildren(wallet.id, wallets)) {
-      const summary = getAggregatedSubWalletSummary(wallet.id, wallets, transactions, investments);
+      const summary = getAggregatedSubWalletSummary(
+        wallet.id,
+        wallets,
+        transactions,
+        investments,
+        allocations,
+      );
       liquidTotal += summary.liquidTotal;
       investmentTotal += summary.investmentTotal;
+      custodyTotal += summary.custodyTotal;
       parentOwnBalance += summary.parentOwnBalance;
       creditNotes.push(...summary.creditNotes);
       continue;
@@ -168,15 +182,19 @@ export function summarizePortfolioWealth(
     }
 
     liquidTotal += calculateWalletBalance(wallet, transactions, investments);
+    custodyTotal += getWalletCustodyTotal(wallet.id, allocations);
   }
 
   const creditTotal = creditNotes.reduce((total, note) => total + note.owed, 0);
+  custodyTotal = roundMoney(custodyTotal);
 
   return {
     liquidTotal,
     investmentTotal,
     creditTotal,
     assetTotal: liquidTotal + investmentTotal,
+    custodyTotal,
+    personalAvailable: getWalletPersonalAvailable(liquidTotal, custodyTotal),
     parentOwnBalance,
     creditNotes,
   };

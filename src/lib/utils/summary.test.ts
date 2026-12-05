@@ -3,7 +3,7 @@ import { summarizeTransactions } from "@/lib/utils/summary";
 import { makeTransaction } from "@/test/factories";
 
 describe("summarizeTransactions", () => {
-  it("totals income and expenses while ignoring transfers", () => {
+  it("totals income and expenses while ignoring transfers and custody", () => {
     const summary = summarizeTransactions([
       makeTransaction({ type: "income", amount: 1000 }),
       makeTransaction({ id: "tx-2", type: "expense", amount: 300 }),
@@ -13,6 +13,13 @@ describe("summarizeTransactions", () => {
         type: "transfer",
         transfer_role: "out",
         amount: 500,
+        category_id: null,
+      }),
+      makeTransaction({
+        id: "tx-5",
+        type: "custody",
+        transfer_role: "in",
+        amount: 2500,
         category_id: null,
       }),
     ]);

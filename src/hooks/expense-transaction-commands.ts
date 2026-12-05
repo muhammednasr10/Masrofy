@@ -18,8 +18,13 @@ import {
   type OfflineTransaction,
 } from "@/lib/offline";
 import { syncMonthStartFromCategoryTransaction } from "@/lib/calendar";
+import {
+  checkPersonalAvailableSpend,
+  confirmPersonalAvailableDeficit,
+} from "@/lib/custody/personal-available-warning";
 import { getLoanCategoryKind, isLoanLinkedCategory } from "@/lib/debts/loan-categories";
 import { applyLoanCategoryTransaction } from "@/lib/debts/loan-from-transaction";
+import { formatCurrency } from "@/lib/utils/format";
 
 type BalanceTransaction = Pick<
   Transaction,
@@ -114,6 +119,36 @@ export async function submitExpenseTransaction(
       context.setError("فئة السلفة للمصروف أو الإيراد فقط.");
       context.setSubmitting(false);
       return;
+    }
+
+    if (context.type === "expense" && !isEditing) {
+      const { data: allocationRows } = await supabase
+        .from("custody_wallet_balances")
+        .select("custody_id, wallet_id, amount_remaining");
+      const wallet = context.data.wallets.find((item) => item.id === context.walletId);
+      const check = checkPersonalAvailableSpend({
+        wallet,
+        transactions: context.data.balanceTransactions as Transaction[],
+        allocations: (allocationRows ?? []).map((row) => ({
+          custody_id: row.custody_id as string,
+          wallet_id: row.wallet_id as string,
+          amount_remaining: Number(row.amount_remaining),
+        })),
+        amount: Number(context.amount),
+      });
+
+      if (check.exceeds) {
+        const availableLabel = formatCurrency(check.personalAvailable, context.data.currency);
+        const allowed = confirmPersonalAvailableDeficit(check, {
+          warning: `المبلغ أكبر من المتاح الشخصي (${availableLabel}). حقوق الأمانة مش هتتخصم تلقائي — المتابعة تعني عجز شخصي.`,
+          confirm: "متابعة على أي حال؟",
+        });
+
+        if (!allowed) {
+          context.setSubmitting(false);
+          return;
+        }
+      }
     }
 
     const payload = {

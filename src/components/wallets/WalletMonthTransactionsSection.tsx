@@ -43,6 +43,7 @@ export default function WalletMonthTransactionsSection({
               primaryLabel={getTransactionCategoryLabel(transaction, {
                 typeIncome: t("expenses.typeIncome"),
                 typeTransfer: t("wallets.transferTransaction"),
+                typeCustody: t("custody.typeBadge"),
                 noCategory: t("expenses.noCategory"),
               })}
               secondaryLabel={transaction.note ?? undefined}

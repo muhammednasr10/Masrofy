@@ -6,6 +6,7 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import WalletDetailModal from "@/components/wallets/WalletDetailModal";
 import WalletListItem from "@/components/wallets/WalletListItem";
 import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Investment, Transaction, Wallet, WalletReconciliation } from "@/lib/types/database";
 import type { WalletDisplayRow } from "@/lib/wallets/hierarchy";
 import { getVisibleWalletTableRows } from "@/lib/wallets";
@@ -18,6 +19,7 @@ type WalletsTableProps = {
   monthStartDay: number;
   investments?: Investment[];
   currency: string;
+  custodyAllocations?: CustodyAllocation[];
   reconcilableWalletIds: Set<string>;
   latestReconciliations: Map<string, WalletReconciliation>;
   onAddSubWallet: (parentWalletId: string) => void;
@@ -34,6 +36,7 @@ export default function WalletsTable({
   monthStartDay,
   investments = [],
   currency,
+  custodyAllocations = [],
   reconcilableWalletIds,
   latestReconciliations,
   onAddSubWallet,
@@ -101,6 +104,7 @@ export default function WalletsTable({
                 transactions={transactions}
                 investments={investments}
                 currency={currency}
+                custodyAllocations={custodyAllocations}
                 expandedParents={expandedParents}
                 onToggleExpand={toggleParent}
                 onOpenDetails={setSelectedWalletId}

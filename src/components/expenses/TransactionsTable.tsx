@@ -157,6 +157,7 @@ export default function TransactionsTable({
   const categoryMessages = {
     typeIncome: t("expenses.typeIncome"),
     typeTransfer: t("wallets.transferTransaction"),
+    typeCustody: t("custody.typeBadge"),
     noCategory: t("expenses.noCategory"),
   };
   const groupedTransactions = useMemo(
@@ -245,6 +246,7 @@ export default function TransactionsTable({
               <option value="all">{t("expenses.typeAll")}</option>
               <option value="expense">{t("expenses.typeExpense")}</option>
               <option value="income">{t("expenses.typeIncome")}</option>
+              <option value="custody">{t("custody.typeBadge")}</option>
             </select>
           </label>
           <label className="block space-y-1">
@@ -325,6 +327,7 @@ export default function TransactionsTable({
                   <option value="all">{t("expenses.typeAll")}</option>
                   <option value="expense">{t("expenses.typeExpense")}</option>
                   <option value="income">{t("expenses.typeIncome")}</option>
+                  <option value="custody">{t("custody.typeBadge")}</option>
                 </select>
               </th>
               <th className="px-1.5 py-2 text-start align-top font-medium">
@@ -366,6 +369,7 @@ export default function TransactionsTable({
                 const canEdit =
                   transaction.groupCount === 1 &&
                   transaction.type !== "transfer" &&
+                  transaction.type !== "custody" &&
                   !transaction.offlinePending;
                 const note = transaction.note?.trim() || "";
                 const hasNote = note.length > 0;
@@ -373,7 +377,28 @@ export default function TransactionsTable({
                   .map((id) => attachmentUrls[id])
                   .find(Boolean);
                 const hasAttachment = Boolean(attachmentUrl);
-                const amountText = `${transaction.type === "expense" ? "-" : "+"}${formatCurrency(Number(transaction.amount), currency)}`;
+                const isOutflow =
+                  transaction.type === "expense" ||
+                  (transaction.type === "custody" && transaction.transfer_role === "out") ||
+                  (transaction.type === "transfer" && transaction.transfer_role === "out");
+                const amountText = `${isOutflow ? "-" : "+"}${formatCurrency(Number(transaction.amount), currency)}`;
+                const typeBadge =
+                  transaction.type === "expense"
+                    ? { label: t("expenses.typeExpense"), className: "bg-red-50 text-red-700" }
+                    : transaction.type === "income"
+                      ? { label: t("expenses.typeIncome"), className: "bg-emerald-50 text-emerald-700" }
+                      : transaction.type === "custody"
+                        ? {
+                            label:
+                              transaction.transfer_role === "out"
+                                ? t("custody.typeBadgeOut")
+                                : t("custody.typeBadgeIn"),
+                            className: "bg-sky-50 text-sky-800",
+                          }
+                        : {
+                            label: t("wallets.transferTransaction"),
+                            className: "bg-indigo-50 text-indigo-700",
+                          };
 
                 return (
                   <tr
@@ -398,7 +423,7 @@ export default function TransactionsTable({
                         </div>
                         <p
                           className={`shrink-0 text-base font-semibold md:hidden ${
-                            transaction.type === "expense" ? "text-red-600" : "text-emerald-600"
+                            isOutflow ? "text-red-600" : "text-emerald-600"
                           }`}
                         >
                           {amountText}
@@ -426,15 +451,9 @@ export default function TransactionsTable({
                       className="px-0 py-0 md:px-1.5 md:py-1.5"
                     >
                       <span
-                        className={`inline-flex max-w-full truncate rounded-full px-2 py-0.5 text-xs font-medium ${
-                          transaction.type === "expense"
-                            ? "bg-red-50 text-red-700"
-                            : "bg-emerald-50 text-emerald-700"
-                        }`}
+                        className={`inline-flex max-w-full truncate rounded-full px-2 py-0.5 text-xs font-medium ${typeBadge.className}`}
                       >
-                        {transaction.type === "expense"
-                          ? t("expenses.typeExpense")
-                          : t("expenses.typeIncome")}
+                        {typeBadge.label}
                       </span>
                       {transaction.offlinePending ? (
                         <span className="mt-1 block truncate rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
@@ -452,7 +471,7 @@ export default function TransactionsTable({
                     <td
                       data-label={t("expenses.tableAmount")}
                       className={`max-md:!hidden font-semibold md:table-cell md:truncate md:px-1.5 md:py-1.5 ${
-                        transaction.type === "expense" ? "text-red-600" : "text-emerald-600"
+                        isOutflow ? "text-red-600" : "text-emerald-600"
                       }`}
                       title={
                         transaction.groupCount > 1

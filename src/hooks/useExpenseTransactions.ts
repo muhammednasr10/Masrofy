@@ -171,8 +171,12 @@ export function useExpenseTransactions({
   }
 
   function openEditTransaction(transaction: OfflineTransaction) {
-    if (transaction.type === "transfer") {
-      setError("لا يمكن تعديل عمليات التحويل من هنا.");
+    if (transaction.type === "transfer" || transaction.type === "custody") {
+      setError(
+        transaction.type === "custody"
+          ? "لا يمكن تعديل حركات الأمانة من هنا."
+          : "لا يمكن تعديل عمليات التحويل من هنا.",
+      );
       return;
     }
 

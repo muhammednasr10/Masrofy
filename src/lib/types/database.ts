@@ -1,6 +1,16 @@
-export type TransactionType = "expense" | "income" | "transfer";
+export type TransactionType = "expense" | "income" | "transfer" | "custody";
 
 export type TransferRole = "out" | "in";
+
+export type CustodyStatus = "open" | "closed";
+
+export type CustodyMovementKind =
+  | "receive"
+  | "allocate"
+  | "return"
+  | "transfer_out"
+  | "transfer_in"
+  | "adjust";
 
 export type SubscriptionStatus = "trial" | "active" | "suspended" | "expired";
 
@@ -415,6 +425,40 @@ export type DebtPayment = {
   transaction_id: string | null;
   amount: number;
   paid_on: string;
+  created_at: string;
+};
+
+export type Custody = {
+  id: string;
+  user_id: string;
+  person_name: string;
+  purpose: string | null;
+  status: CustodyStatus;
+  created_at: string;
+};
+
+export type CustodyWalletBalance = {
+  id: string;
+  user_id: string;
+  custody_id: string;
+  wallet_id: string;
+  amount_remaining: number;
+  created_at: string;
+  updated_at: string;
+  wallets?: Pick<Wallet, "name" | "icon" | "color"> | null;
+};
+
+export type CustodyMovement = {
+  id: string;
+  user_id: string;
+  custody_id: string;
+  wallet_id: string;
+  related_wallet_id: string | null;
+  amount: number;
+  kind: CustodyMovementKind;
+  transaction_id: string | null;
+  movement_date: string;
+  note: string | null;
   created_at: string;
 };
 

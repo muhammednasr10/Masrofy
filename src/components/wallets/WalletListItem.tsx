@@ -4,6 +4,7 @@ import { memo } from "react";
 import WalletBalanceCell from "@/components/wallets/WalletBalanceCell";
 import WalletTypeBadge from "@/components/wallets/WalletTypeBadge";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
 import type { WalletDisplayRow } from "@/lib/wallets/hierarchy";
 import {
@@ -18,6 +19,7 @@ export type WalletListItemProps = {
   transactions: Transaction[];
   investments: Investment[];
   currency: string;
+  custodyAllocations?: CustodyAllocation[];
   expandedParents: Set<string>;
   onToggleExpand: (parentId: string) => void;
   onOpenDetails: (walletId: string) => void;
@@ -29,11 +31,18 @@ function getWalletRowData(
   transactions: Transaction[],
   investments: Investment[],
   expandedParents: Set<string>,
+  custodyAllocations: CustodyAllocation[] = [],
 ) {
   const { wallet, depth, hasChildren } = row;
   const typeLabel = resolveWalletDisplayLabel(wallet);
   const aggregatedSummary = hasChildren
-    ? getAggregatedSubWalletSummary(wallet.id, wallets, transactions, investments)
+    ? getAggregatedSubWalletSummary(
+        wallet.id,
+        wallets,
+        transactions,
+        investments,
+        custodyAllocations,
+      )
     : null;
 
   return {
@@ -53,12 +62,20 @@ const WalletListItem = memo(function WalletListItem({
   transactions,
   investments,
   currency,
+  custodyAllocations = [],
   expandedParents,
   onToggleExpand,
   onOpenDetails,
 }: WalletListItemProps) {
   const t = useTranslations();
-  const data = getWalletRowData(row, wallets, transactions, investments, expandedParents);
+  const data = getWalletRowData(
+    row,
+    wallets,
+    transactions,
+    investments,
+    expandedParents,
+    custodyAllocations,
+  );
   const { wallet, depth, hasChildren, typeLabel, aggregatedSummary, isExpanded } = data;
   const isChild = depth > 0;
   const rowPad = isChild ? "py-0.5" : "py-1.5";
@@ -133,6 +150,7 @@ const WalletListItem = memo(function WalletListItem({
           investments={investments}
           currency={currency}
           aggregatedSummary={aggregatedSummary}
+          custodyAllocations={custodyAllocations}
           compact
         />
       </td>

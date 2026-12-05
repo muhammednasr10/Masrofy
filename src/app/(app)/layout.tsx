@@ -1,4 +1,3 @@
-import { AppNav } from "@/components/layout/AppNav";
 import AppShell from "@/components/layout/AppShell";
 import { SelectedMonthProvider } from "@/components/month/SelectedMonthProvider";
 import OfflineProvider from "@/components/offline/OfflineProvider";

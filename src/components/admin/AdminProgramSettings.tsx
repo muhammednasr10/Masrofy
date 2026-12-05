@@ -83,7 +83,7 @@ export default function AdminProgramSettings() {
           actingId={page.actingId}
           onReview={(id, approve, edits) => void page.review(id, approve, edits)}
           onReviewMany={(ids, approve) => void page.reviewMany(ids, approve)}
-          onSaveEdits={(id, edits) => void page.saveEdits(id, edits)}
+          onSaveEdits={(id, edits) => page.saveEdits(id, edits)}
         />
       ) : null}
     </div>

@@ -108,7 +108,6 @@ export default function InvestmentFormFields({
       }),
     );
     // Recalculate once when the live quote arrives or karat/grams change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional field sync
   }, [form.goldKarat, form.quantity, goldQuote, isGold]);
 
   function applyGoldFields(patch: Partial<InvestmentFormState>) {

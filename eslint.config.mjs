@@ -3,7 +3,13 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist/**", "node_modules/**", ".next/**", "coverage/**"]),
+  globalIgnores([
+    "dist/**",
+    "node_modules/**",
+    ".next/**",
+    "coverage/**",
+    "api/**",
+  ]),
   eslint.configs.recommended,
   tseslint.configs.recommended,
   {
@@ -15,6 +21,25 @@ export default defineConfig([
         fetch: "readonly",
         self: "readonly",
         URL: "readonly",
+      },
+    },
+  },
+  {
+    files: ["scripts/**/*.{js,mjs,cjs,ts}", "server/**/*.{js,mjs,cjs,ts}"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        Buffer: "readonly",
+        __dirname: "readonly",
+        __filename: "readonly",
+        module: "readonly",
+        require: "readonly",
+        exports: "readonly",
+        URL: "readonly",
+        fetch: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
       },
     },
   },

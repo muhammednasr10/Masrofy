@@ -195,4 +195,39 @@ describe("plan category rollup", () => {
     expect(plans.food).toBe("40");
     expect(plans.groceries).toBe("");
   });
+
+  it("ignores transfer transactions when totaling income and expenses", () => {
+    const comparison = buildPlanComparison({
+      categories: [parent],
+      plan: { planned_income: 1000 } as never,
+      planItems: [{ category_id: "food", planned_amount: 200 }] as PlanItem[],
+      transactions: [
+        {
+          category_id: "food",
+          amount: 50,
+          type: "expense",
+          transaction_date: "2026-09-12",
+        },
+        {
+          category_id: null,
+          amount: 400,
+          type: "transfer",
+          transfer_role: "out",
+          transaction_date: "2026-09-12",
+        },
+        {
+          category_id: null,
+          amount: 1000,
+          type: "income",
+          transaction_date: "2026-09-01",
+        },
+      ] as Transaction[],
+      referenceDate: new Date("2026-09-15T12:00:00.000Z"),
+      monthStartDay: 1,
+    });
+
+    expect(comparison.income.actual).toBe(1000);
+    expect(comparison.expenses.actual).toBe(50);
+    expect(comparison.expenseRows[0]?.actual).toBe(50);
+  });
 });

@@ -11,6 +11,12 @@ import { getSiteUrl } from "@/lib/supabase/site-url";
 import type { RecurringTransaction } from "@/lib/types/database";
 import { fetchLiveGoldPrices, type GoldPriceQuote } from "@/lib/investments/gold-price";
 import {
+  extractTransactionsFromImage,
+  IMAGE_PARSE_MAX_BYTES,
+  validateImageUpload,
+  type ImageCategoryHint,
+} from "@/lib/expenses/image-parse-server";
+import {
   hasOpenAiKey,
   parseVoiceExpenseAudio,
   type VoiceCategoryHint,
@@ -296,6 +302,29 @@ async function handleDueNotifications(request: Request) {
   return Response.json({ ok: true, sent, due: dueRecurrings.length });
 }
 
+function parseCategoryHints(raw: FormDataEntryValue | null): VoiceCategoryHint[] | { error: string } {
+  if (typeof raw !== "string" || !raw.trim()) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return { error: "قائمة الفئات غير صالحة." };
+    }
+
+    return parsed.filter(
+      (item): item is VoiceCategoryHint =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as VoiceCategoryHint).id === "string" &&
+        typeof (item as VoiceCategoryHint).name === "string",
+    );
+  } catch {
+    return { error: "قائمة الفئات غير صالحة." };
+  }
+}
+
 async function handleParseVoiceExpense(request: Request) {
   try {
     const auth = await getRequestUser(request);
@@ -329,25 +358,11 @@ async function handleParseVoiceExpense(request: Request) {
       return Response.json({ error: "التسجيل كبير أوي (الحد 4 ميجا)." }, { status: 413 });
     }
 
-    let categories: VoiceCategoryHint[] = [];
-    const categoriesRaw = form.get("categories");
-
-    if (typeof categoriesRaw === "string" && categoriesRaw.trim()) {
-      try {
-        const parsed = JSON.parse(categoriesRaw) as unknown;
-        if (Array.isArray(parsed)) {
-          categories = parsed.filter(
-            (item): item is VoiceCategoryHint =>
-              Boolean(item) &&
-              typeof item === "object" &&
-              typeof (item as VoiceCategoryHint).id === "string" &&
-              typeof (item as VoiceCategoryHint).name === "string",
-          );
-        }
-      } catch {
-        return Response.json({ error: "قائمة الفئات غير صالحة." }, { status: 400 });
-      }
+    const categoriesOrError = parseCategoryHints(form.get("categories"));
+    if ("error" in categoriesOrError) {
+      return Response.json({ error: categoriesOrError.error }, { status: 400 });
     }
+    const categories = categoriesOrError;
 
     const filename =
       "name" in audioBlob && typeof (audioBlob as File).name === "string" && (audioBlob as File).name
@@ -369,6 +384,59 @@ async function handleParseVoiceExpense(request: Request) {
     return Response.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر تحليل التسجيل.";
+    return Response.json({ error: message }, { status: 500 });
+  }
+}
+
+async function handleParseImageExpense(request: Request) {
+  try {
+    const auth = await getRequestUser(request);
+
+    if (!auth) {
+      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+    }
+
+    if (!hasOpenAiKey()) {
+      return Response.json(
+        { error: "تحليل الصور غير مفعّل: ضيف OPENAI_API_KEY على السيرفر." },
+        { status: 503 },
+      );
+    }
+
+    const form = await request.formData();
+    const imageEntry = form.get("image");
+
+    if (typeof imageEntry === "string" || !imageEntry || typeof imageEntry.arrayBuffer !== "function") {
+      return Response.json({ error: "ملف الصورة مطلوب." }, { status: 400 });
+    }
+
+    const imageBlob = imageEntry as Blob;
+    const mimeType = (imageBlob.type || "application/octet-stream").toLowerCase();
+    const size = Number(imageBlob.size) || 0;
+    const validationError = validateImageUpload({ type: mimeType, size });
+
+    if (validationError) {
+      const status = size > IMAGE_PARSE_MAX_BYTES ? 413 : 400;
+      return Response.json({ error: validationError }, { status });
+    }
+
+    const categoriesOrError = parseCategoryHints(form.get("categories"));
+    if ("error" in categoriesOrError) {
+      return Response.json({ error: categoriesOrError.error }, { status: 400 });
+    }
+    const categories = categoriesOrError as ImageCategoryHint[];
+
+    const bytes = await imageBlob.arrayBuffer();
+    // Do not log image content. Bytes are used for the OpenAI request only and discarded after.
+    const result = await extractTransactionsFromImage({
+      bytes,
+      mimeType,
+      categories,
+    });
+
+    return Response.json(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "تعذر تحليل الصورة.";
     return Response.json({ error: message }, { status: 500 });
   }
 }
@@ -398,6 +466,10 @@ export async function handleApiRequest(request: Request) {
 
   if (pathname === "/api/expenses/parse-voice" && request.method === "POST") {
     return handleParseVoiceExpense(request);
+  }
+
+  if (pathname === "/api/expenses/parse-image" && request.method === "POST") {
+    return handleParseImageExpense(request);
   }
 
   return Response.json({ error: "not_found" }, { status: 404 });

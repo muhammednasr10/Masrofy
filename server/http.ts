@@ -25,7 +25,7 @@ export function applySecurityHeaders(res: ServerResponse) {
 
 function maxBodyBytesForUrl(url: string | undefined) {
   const path = (url ?? "").split("?")[0] ?? "";
-  if (path === "/api/expenses/parse-voice") {
+  if (path === "/api/expenses/parse-voice" || path === "/api/expenses/parse-image") {
     return VOICE_MAX_BODY_BYTES;
   }
   return DEFAULT_MAX_BODY_BYTES;

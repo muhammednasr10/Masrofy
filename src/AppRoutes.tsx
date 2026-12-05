@@ -7,6 +7,7 @@ import DashboardPage from "@/app/(app)/dashboard/page";
 import DebtsPage from "@/app/(app)/debts/page";
 import ExpensesPage from "@/app/(app)/expenses/page";
 import FriendsPage from "@/app/(app)/friends/page";
+import GuidePage from "@/app/(app)/guide/page";
 import InvestmentsPage from "@/app/(app)/investments/page";
 import AppLayout from "@/app/(app)/layout";
 import PlanPage from "@/app/(app)/plan/page";
@@ -69,6 +70,7 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedApp />}>
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/guide" element={<GuidePage />} />
         <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/wallets" element={<WalletsPage />} />
         <Route path="/plan" element={<PlanPage />} />

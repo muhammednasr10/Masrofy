@@ -33,6 +33,7 @@
     "admin": "Admin",
     "adminSettings": "Admin",
     "account": "Account",
+    "guide": "User guide",
     "more": "More",
     "primarySection": "Main"
   },
@@ -789,6 +790,157 @@
     "categoryBudgetOverTitle": "{name} is over budget",
     "categoryBudgetOverDesc": "Spent {amount} more than planned",
     "categoryBudgetAction": "Open category"
+  },
+  "guide": {
+    "eyebrow": "User guide",
+    "title": "Get started with Masrofy in clear steps",
+    "subtitle": "Track money and expenses, know what’s available, and organize your budget. This guide explains the basics without blocking the app.",
+    "welcome": {
+      "eyebrow": "Welcome",
+      "title": "Let’s show you around Masrofy",
+      "body": "The tour is short and focuses on the main controls. Start now, or postpone and come back from the guide anytime.",
+      "startTour": "Start the tour",
+      "later": "Later",
+      "goHome": "Go to home"
+    },
+    "tourSection": {
+      "title": "Interactive tour",
+      "subtitle": "Highlights key controls with a short tip. Ending the tour is separate from finishing account setup.",
+      "vsSetup": "Ending the educational tour ≠ completing account setup.",
+      "start": "Start the tour",
+      "restart": "Restart the tour"
+    },
+    "setup": {
+      "title": "Getting started",
+      "subtitle": "Status comes from your real account data, not from opening a card.",
+      "progress": "Completed {done} of {total} steps",
+      "statusTodo": "Not started",
+      "statusDone": "Done",
+      "learnBadge": "Learning step",
+      "gotIt": "Got it",
+      "openAgain": "Open page",
+      "noBlock": "Incomplete setup does not block using the app.",
+      "steps": {
+        "wallet": {
+          "title": "Add your first wallet",
+          "body": "Add the places your money lives — cash, bank, or e-wallet.",
+          "hint": "Opening balance is what you have there now. Zero is allowed.",
+          "cta": "Add wallet"
+        },
+        "categories": {
+          "title": "Review categories",
+          "body": "Categories show where money goes — food, transport, bills, and more.",
+          "hint": "If ready categories exist, use them. You don’t have to add a new one.",
+          "cta": "Open categories"
+        },
+        "transaction": {
+          "title": "Add your first transaction",
+          "body": "Log income or an expense so you can track cash flow.",
+          "hint": "Add manually, or use voice capture from the transactions page.",
+          "cta": "Add transaction"
+        },
+        "plan": {
+          "title": "Add your first plan",
+          "body": "The plan sets expected income and spending limits by category for the month.",
+          "hint": "Edit planned income and amounts on the Plan tab; changes apply to the month.",
+          "cta": "Open plan"
+        },
+        "reports": {
+          "title": "Follow the summary and reports",
+          "body": "Home shows a quick summary; Reports shows breakdowns, trends, and plan progress.",
+          "hint": "This is a learning step: tap Got it after you know where summary and reports live.",
+          "cta": "Open reports"
+        }
+      }
+    },
+    "features": {
+      "title": "Extra features already available",
+      "subtitle": "Not required to finish getting started — useful when you need them.",
+      "open": "Open",
+      "items": {
+        "savings": {
+          "title": "Savings goals",
+          "body": "Set a goal and track progress as you save."
+        },
+        "debts": {
+          "title": "Debts",
+          "body": "Track what you owe or are owed, with payments."
+        },
+        "investments": {
+          "title": "Investments",
+          "body": "Record assets and current value alongside wallets."
+        },
+        "friends": {
+          "title": "Relationships",
+          "body": "Share activity or transfer between linked accounts based on your settings."
+        },
+        "voice": {
+          "title": "Voice capture",
+          "body": "From Transactions, record speech and review drafts before saving."
+        }
+      }
+    },
+    "tour": {
+      "stepOf": "Step {current} of {total}",
+      "prev": "Back",
+      "next": "Next",
+      "finish": "Finish",
+      "end": "End tour",
+      "waiting": "Preparing the highlight…",
+      "tryNowHint": "Try now: the highlighted control stays clickable during the tour.",
+      "dashboard-hub": {
+        "title": "Your summary in one place",
+        "body": "See a quick month overview and remaining budget, then jump to any section."
+      },
+      "fab-add-expense": {
+        "title": "Quick add button",
+        "body": "The floating button opens the add-transaction form. Try it — the tour never auto-saves data."
+      },
+      "nav-wallets": {
+        "title": "Wallets",
+        "body": "Wallets are where your money lives. Open the page, or continue with Next."
+      },
+      "wallets-add": {
+        "title": "Add a wallet",
+        "body": "Add cash, bank, or e-wallet here. Opening balance can be zero."
+      },
+      "nav-categories": {
+        "title": "Categories",
+        "body": "Categories group income and expenses so plans and reports stay clear."
+      },
+      "categories-ready": {
+        "title": "Ready-made categories",
+        "body": "Import defaults if you want. You’re not forced to create a new category."
+      },
+      "nav-expenses": {
+        "title": "Transactions",
+        "body": "Log income and expenses and review your activity."
+      },
+      "expenses-add": {
+        "title": "Add a transaction",
+        "body": "Manual entry is the clearest path. Open the form, check the fields, then save when ready."
+      },
+      "expenses-voice": {
+        "title": "Voice capture",
+        "body": "Prefer speaking? Record, then review drafts before anything is saved."
+      },
+      "nav-plan": {
+        "title": "Plan",
+        "body": "Set expected income and spending limits, then compare with reality."
+      },
+      "plan-income": {
+        "title": "Planned income",
+        "body": "Adjust income and category amounts here. The tour never creates transactions for you."
+      },
+      "nav-reports": {
+        "title": "Reports",
+        "body": "See breakdowns, trends, and how your plan compares with actual spending."
+      },
+      "guide-restart": {
+        "title": "Restart anytime",
+        "body": "From the user guide, tap restart. Ending the tour does not mean setup is complete."
+      }
+    }
   },
   "pwa": {
     "installTitle": "Install Masrofy on your device",

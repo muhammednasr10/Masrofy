@@ -14,6 +14,7 @@ export const PRIMARY_NAV_LINKS: AppNavLink[] = [
 
 /** Progressive disclosure — still available, not in the main strip */
 export const MORE_NAV_LINKS: AppNavLink[] = [
+  { href: "/guide", key: "nav.guide", icon: "📘" },
   { href: "/reports", key: "nav.reports", icon: "📊" },
   { href: "/investments", key: "nav.investments", icon: "📈" },
   { href: "/savings", key: "nav.savings", icon: "🎯" },

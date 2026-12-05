@@ -22,6 +22,9 @@ export type Profile = {
   currency: string;
   default_wallet_id: string | null;
   onboarding_completed: boolean;
+  guide_welcome_seen?: boolean;
+  guide_tour_completed?: boolean;
+  guide_reports_ack?: boolean;
   locale: "ar" | "en";
   month_start_day: number;
   month_start_mode?: "fixed" | "category";

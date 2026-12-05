@@ -54,7 +54,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div data-tour="reports-heading">
         <p className="text-sm text-emerald-700">{t("reports.eyebrow")}</p>
         <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">{t("reports.title")}</h1>
         <p className="mt-1 text-sm text-slate-500">{t("reports.subtitle")}</p>

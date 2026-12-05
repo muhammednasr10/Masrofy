@@ -133,6 +133,7 @@ export function AppNav() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  data-tour={`nav-${link.href.replace(/^\//, "")}`}
                   className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition lg:px-4 lg:py-2 ${
                     active
                       ? "bg-emerald-600 text-white"
@@ -147,6 +148,7 @@ export function AppNav() {
             <div ref={moreRef} className="relative">
               <button
                 type="button"
+                data-tour="nav-more"
                 onClick={() => setMoreOpen((current) => !current)}
                 aria-expanded={moreOpen}
                 className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition lg:px-4 lg:py-2 ${

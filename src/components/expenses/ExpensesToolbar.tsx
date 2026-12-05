@@ -118,6 +118,7 @@ export default function ExpensesToolbar({
       <PlanDueReminderButton />
       <button
         type="button"
+        data-tour="expenses-add"
         onClick={onAddTransaction}
         aria-label={t("expenses.addTransaction")}
         title={t("expenses.addTransaction")}
@@ -128,6 +129,7 @@ export default function ExpensesToolbar({
       {onVoiceCapture ? (
         <button
           type="button"
+          data-tour="expenses-voice"
           onClick={onVoiceCapture}
           aria-label={t("expenses.voiceCapture")}
           title={t("expenses.voiceCapture")}

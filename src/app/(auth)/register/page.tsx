@@ -48,7 +48,7 @@ export default function RegisterPage() {
       email,
       password,
       options: {
-        emailRedirectTo: getAuthCallbackUrl("/dashboard"),
+        emailRedirectTo: getAuthCallbackUrl("/guide?welcome=1"),
         data: {
           full_name: fullName,
           phone: phone.trim(),
@@ -63,7 +63,7 @@ export default function RegisterPage() {
     }
 
     if (data.session) {
-      router.push("/dashboard");
+      router.push("/guide?welcome=1");
       router.refresh();
       return;
     }

@@ -20,13 +20,24 @@ export default function OnboardingWizard() {
     setPlannedIncome,
     setPlanNotes,
     completeOnboarding,
+    skipOnboarding,
   } = useOnboardingContext();
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4">
       <section className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white bg-white p-5 shadow-xl sm:max-h-[90vh] sm:max-w-2xl sm:rounded-3xl sm:p-8">
         <div className="mb-6">
-          <p className="text-sm text-emerald-700">مرحباً بك في مصروفي</p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm text-emerald-700">مرحباً بك في مصروفي</p>
+            <button
+              type="button"
+              onClick={skipOnboarding}
+              disabled={submitting}
+              className="shrink-0 rounded-full px-3 py-1 text-xs text-slate-500 transition hover:bg-slate-100 disabled:opacity-60"
+            >
+              لاحقاً
+            </button>
+          </div>
           <h1 className="mt-1 text-2xl font-semibold text-slate-900">إعداد حسابك في 3 خطوات</h1>
           <div className="mt-4 flex gap-2">
             {[1, 2, 3].map((item) => (
@@ -94,7 +105,19 @@ export default function OnboardingWizard() {
               {submitting ? "جاري الإعداد..." : "ابدأ استخدام مصروفي"}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={skipOnboarding}
+            disabled={submitting}
+            className="rounded-2xl px-5 py-3 text-sm font-medium text-slate-500 transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            تخطي — أكمل من دليل المستخدم
+          </button>
         </div>
+        <p className="mt-4 text-xs text-slate-400">
+          تقدر تتخطى دلوقتي وتكمّل من تبويب دليل المستخدم في أي وقت. عدم اكتمال الإعداد مش بيمنعك تستخدم البرنامج.
+        </p>
       </section>
     </div>
   );

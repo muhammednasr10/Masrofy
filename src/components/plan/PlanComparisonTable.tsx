@@ -110,7 +110,7 @@ export default function PlanComparisonTable({
                 planned={planned}
                 actual={row.actual}
                 difference={row.actual - planned}
-                progressPercent={planned > 0 ? Math.min(100, (row.actual / planned) * 100) : null}
+                progressPercent={planned > 0 ? (row.actual / planned) * 100 : null}
                 currency={currency}
                 open={openIds.has(row.categoryId)}
                 children={children}

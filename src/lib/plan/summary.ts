@@ -113,7 +113,7 @@ export function buildPlanComparison({
         planned,
         actual,
         difference: actual - planned,
-        progressPercent: planned > 0 ? Math.min(100, (actual / planned) * 100) : null,
+        progressPercent: planned > 0 ? (actual / planned) * 100 : null,
         children: buildComparisonChildren(category, categories, plannedByCategory, actualByCategory),
       };
     });
@@ -160,7 +160,7 @@ export function buildPlanComparison({
         planned: plannedIncome,
         actual: actualIncome,
         difference: actualIncome - plannedIncome,
-        progressPercent: plannedIncome > 0 ? Math.min(100, (actualIncome / plannedIncome) * 100) : null,
+        progressPercent: plannedIncome > 0 ? (actualIncome / plannedIncome) * 100 : null,
         children: buildIncomeSourceRows(categories, incomeActualByCategory, uncategorizedIncome),
       },
     ],

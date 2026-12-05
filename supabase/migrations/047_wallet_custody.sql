@@ -98,8 +98,10 @@ as $$
       when type = 'expense' then -amount
       when type = 'transfer' and transfer_role = 'in' then amount
       when type = 'transfer' then -amount
-      when type = 'custody' and transfer_role = 'in' then amount
-      when type = 'custody' then -amount
+      -- Compare via text so a freshly-added enum label can be used in the
+      -- same SQL-editor transaction (PG: new enum values need commit otherwise).
+      when type::text = 'custody' and transfer_role = 'in' then amount
+      when type::text = 'custody' then -amount
       else 0
     end
   ), 0)
@@ -141,8 +143,8 @@ as $$
           when t.type = 'income' then t.amount
           when t.type = 'transfer' and t.transfer_role = 'in' then t.amount
           when t.type = 'transfer' then -t.amount
-          when t.type = 'custody' and t.transfer_role = 'in' then t.amount
-          when t.type = 'custody' then -t.amount
+          when t.type::text = 'custody' and t.transfer_role = 'in' then t.amount
+          when t.type::text = 'custody' then -t.amount
           when t.type = 'expense' then -t.amount
           else -t.amount
         end

@@ -518,7 +518,9 @@
     "imageReplace": "Replace image",
     "imageRetry": "Try another image",
     "imageReady": "Found {count} possible transactions — nothing is saved yet.",
+    "imageTranscript": "Text read from the image",
     "imageReview": "Review {count} transactions",
+
     "categoryMissingTitle": "Category not found",
     "categoryMissingPrompt": "Category [{name}] does not exist. Do you want to add it?",
     "categoryMissingCreate": "Create category",

@@ -89,6 +89,7 @@ export default function AddTransactionCaptureHost({
         previewUrl={image.previewUrl}
         drafts={image.drafts}
         warnings={image.warnings}
+        transcript={image.transcript}
         progressPercent={image.progressPercent}
         onClose={() => {
           image.resetState();
@@ -100,9 +101,10 @@ export default function AddTransactionCaptureHost({
           image.resetState();
         }}
         onUseDrafts={(drafts) => {
+          const transcript = image.transcript;
           image.resetState();
           entry.closeImage();
-          entry.beginCategoryResolution(drafts);
+          entry.beginCategoryResolution(drafts, transcript);
         }}
       />
 

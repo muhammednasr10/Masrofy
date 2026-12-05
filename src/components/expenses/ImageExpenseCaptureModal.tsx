@@ -12,6 +12,7 @@ type ImageExpenseCaptureModalProps = {
   previewUrl: string | null;
   drafts: TransactionDraftLine[] | null;
   warnings: string[];
+  transcript: string;
   progressPercent: number | null;
   onClose: () => void;
   onFileChange: (file: File | null) => void;
@@ -27,6 +28,7 @@ export default function ImageExpenseCaptureModal({
   previewUrl,
   drafts,
   warnings,
+  transcript,
   progressPercent,
   onClose,
   onFileChange,
@@ -110,6 +112,13 @@ export default function ImageExpenseCaptureModal({
               <li key={warning}>{warning}</li>
             ))}
           </ul>
+        ) : null}
+
+        {transcript && (phase === "done" || phase === "error") ? (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <p className="text-xs font-medium text-slate-500">{t("expenses.imageTranscript")}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{transcript}</p>
+          </div>
         ) : null}
 
         {phase === "done" && drafts ? (

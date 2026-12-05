@@ -21,6 +21,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<TransactionDraftLine[] | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [transcript, setTranscript] = useState("");
   const [progressPercent, setProgressPercent] = useState<number | null>(null);
 
   const clearPreview = useCallback(() => {
@@ -39,6 +40,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     setFile(null);
     setDrafts(null);
     setWarnings([]);
+    setTranscript("");
     setProgressPercent(null);
   }, [clearPreview]);
 
@@ -47,6 +49,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       setError(null);
       setDrafts(null);
       setWarnings([]);
+      setTranscript("");
       setProgressPercent(null);
       clearPreview();
 
@@ -96,9 +99,11 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
         onProgress: (percent) => setProgressPercent(percent),
       });
 
+      setTranscript(result.transcript);
+
       if (result.transactions.length === 0) {
         setPhase("error");
-        setError("مفيش معاملات واضحة في الصورة. جرّب صورة أوضح أو عدّل القائمة يدويًا.");
+        setError("مفيش معاملات واضحة في الصورة. جرّب صورة أوضح للإيصال أو عدّل يدويًا.");
         setWarnings(result.warnings);
         return;
       }
@@ -123,6 +128,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     previewUrl,
     drafts,
     warnings,
+    transcript,
     progressPercent,
     maxBytes: IMAGE_PARSE_MAX_BYTES,
     selectFile,

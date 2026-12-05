@@ -1,39 +1,13 @@
-import { parseTranscriptLocally } from "@/lib/expenses/voice-parse-local";
+import { preprocessImageForOcr } from "@/lib/expenses/image-ocr-preprocess";
+import { recognizeReceiptText } from "@/lib/expenses/image-ocr-recognize";
+import { parseReceiptOcrText } from "@/lib/expenses/image-receipt-parse";
 import type {
   ImageCategoryHint,
   ImageParseResult,
-  ParsedImageTransaction,
 } from "@/lib/expenses/image-parse-types";
 
-function normalizeOcrText(text: string) {
-  return text
-    .replace(/\u200f|\u200e/g, "")
-    .replace(/[|]/g, " ")
-    .replace(/[^\S\n]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-function toImageTransactions(
-  hints: ImageCategoryHint[],
-  transcript: string,
-): ParsedImageTransaction[] {
-  const rows = parseTranscriptLocally(transcript, hints);
-
-  return rows.map((row) => ({
-    type: row.type,
-    amount: row.amount,
-    amountNeedsReview: false,
-    categoryId: row.categoryId,
-    categoryName: row.categoryName,
-    note: row.note,
-    transactionDate: null,
-    walletName: null,
-  }));
-}
-
 /**
- * Free on-device OCR (Tesseract) + local amount/category parsing.
+ * Free on-device OCR (Tesseract) + receipt-oriented local parsing.
  * No OpenAI / server credits required.
  */
 export async function parseExpenseImageLocally(input: {
@@ -41,50 +15,27 @@ export async function parseExpenseImageLocally(input: {
   categories: ImageCategoryHint[];
   onProgress?: (percent: number) => void;
 }): Promise<ImageParseResult & { transcript: string }> {
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("ara+eng", 1, {
-    logger: (message) => {
-      if (message.status === "recognizing text" && typeof message.progress === "number") {
-        input.onProgress?.(Math.round(message.progress * 100));
-      }
-    },
-  });
-
-  let rawText = "";
-
-  try {
-    const result = await worker.recognize(input.file);
-    rawText = normalizeOcrText(result.data.text || "");
-  } finally {
-    await worker.terminate();
-  }
-
-  const warnings: string[] = [];
+  const prepared = await preprocessImageForOcr(input.file);
+  const rawText = await recognizeReceiptText(prepared, input.onProgress);
+  input.onProgress?.(100);
 
   if (!rawText) {
     return {
       transcript: "",
       transactions: [],
-      warnings: ["مفيش نص واضح في الصورة. جرّب صورة أوضح أو إضاءة أحسن."],
+      warnings: ["مفيش نص واضح في الصورة. جرّب صورة أوضح أو أقرب للكاميرا."],
     };
   }
 
-  // Prefer line-joined text so multi-item receipts still split on amounts.
-  const flattened = rawText.replace(/\n+/g, " و ");
-  let transactions = toImageTransactions(input.categories, flattened);
+  const parsed = parseReceiptOcrText(rawText, input.categories);
 
-  if (transactions.length === 0) {
-    transactions = toImageTransactions(input.categories, rawText);
+  if (parsed.transactions.length === 0) {
+    parsed.warnings.push(`النص المقروء: ${rawText.slice(0, 280)}`);
   }
 
-  if (transactions.length === 0) {
-    warnings.push(
-      "قرأنا النص لكن مقدرناش نطلع مبالغ/فئات بوضوح. راجع النص وعدّل يدويًا لو لزم.",
-    );
-    warnings.push(rawText.slice(0, 280));
-  } else if (transactions.some((row) => !row.categoryId)) {
-    warnings.push("بعض السطور من غير فئة واضحة — راجعها قبل الحفظ.");
-  }
-
-  return { transcript: rawText, transactions, warnings };
+  return {
+    transcript: rawText,
+    transactions: parsed.transactions,
+    warnings: parsed.warnings,
+  };
 }

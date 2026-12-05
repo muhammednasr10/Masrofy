@@ -1,8 +1,10 @@
 import { createTransactionDraftLine, type TransactionDraftLine } from "@/lib/expenses/batch-draft";
-import { resolveDraftCategoryIds } from "@/lib/expenses/draft-category-resolution";
+import {
+  normalizeCategoryLabel,
+  resolveDraftCategoryIds,
+} from "@/lib/expenses/draft-category-resolution";
 import type { ImageCategoryHint, ParsedImageTransaction } from "@/lib/expenses/image-parse-types";
 import type { Category, Wallet } from "@/lib/types/database";
-import { normalizeCategoryLabel } from "@/lib/expenses/draft-category-resolution";
 
 export function categoriesToImageHints(categories: Category[]): ImageCategoryHint[] {
   return categories.map((category) => ({

@@ -518,7 +518,9 @@
     "imageReplace": "تبديل الصورة",
     "imageRetry": "جرّب صورة تانية",
     "imageReady": "لقينا {count} معاملة محتملة — مفيش حاجة اتحفظت لسه.",
+    "imageTranscript": "النص المقروء من الصورة",
     "imageReview": "راجع {count} معاملة",
+
     "categoryMissingTitle": "الفئة غير موجودة",
     "categoryMissingPrompt": "الفئة [{name}] غير موجودة، هل تريد إضافتها؟",
     "categoryMissingCreate": "إنشاء الفئة",

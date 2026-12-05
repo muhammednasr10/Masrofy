@@ -24,7 +24,7 @@ export type AlertInputs = {
 
 function filterMonthTransactions(transactions: Transaction[] | null | undefined) {
   return ((transactions ?? []) as Transaction[]).filter(
-    (transaction) => transaction.type !== "transfer",
+    (transaction) => transaction.type !== "transfer" && transaction.type !== "custody",
   );
 }
 

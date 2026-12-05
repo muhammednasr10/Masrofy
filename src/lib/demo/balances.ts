@@ -26,7 +26,7 @@ export function assertDemoBalancesConsistent(
 
       const amount = Number(transaction.amount);
 
-      if (transaction.type === "transfer") {
+      if (transaction.type === "transfer" || transaction.type === "custody") {
         net += transaction.transfer_role === "in" ? amount : -amount;
         continue;
       }

@@ -60,6 +60,28 @@ describe("getWalletTransactionNet", () => {
 
     expect(getWalletTransactionNet(wallet.id, transactions, "2026-12-31")).toBe(100);
   });
+
+  it("includes custody in and out roles in wallet net like transfers", () => {
+    const wallet = makeWallet();
+    const transactions = [
+      makeTransaction({
+        id: "custody-in",
+        type: "custody",
+        transfer_role: "in",
+        amount: 400,
+        category_id: null,
+      }),
+      makeTransaction({
+        id: "custody-out",
+        type: "custody",
+        transfer_role: "out",
+        amount: 100,
+        category_id: null,
+      }),
+    ];
+
+    expect(getWalletTransactionNet(wallet.id, transactions, "2026-12-31")).toBe(300);
+  });
 });
 
 describe("calculateWalletBalance", () => {

@@ -3,7 +3,7 @@ import { summarizeTransactionsByWallet } from "@/lib/reports/summaries";
 import { makeTransaction, makeWallet } from "@/test/factories";
 
 describe("summarizeTransactionsByWallet", () => {
-  it("skips transfer rows so they do not inflate income or expenses", () => {
+  it("skips transfer and custody rows so they do not inflate income or expenses", () => {
     const wallet = makeWallet({ id: "wallet-1", name: "بنك" });
     const rows = summarizeTransactionsByWallet(
       [
@@ -25,6 +25,14 @@ describe("summarizeTransactionsByWallet", () => {
           type: "transfer",
           transfer_role: "out",
           amount: 250,
+          category_id: null,
+        }),
+        makeTransaction({
+          id: "tx-4",
+          wallet_id: wallet.id,
+          type: "custody",
+          transfer_role: "in",
+          amount: 900,
           category_id: null,
         }),
       ],

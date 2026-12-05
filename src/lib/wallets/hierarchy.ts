@@ -1,5 +1,10 @@
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
 import {
+  getWalletCustodyTotal,
+  getWalletPersonalAvailable,
+  type CustodyAllocation,
+} from "@/lib/custody/balance";
+import {
   calculateWalletBalance,
   getCreditAvailable,
   getCreditOwed,
@@ -7,6 +12,7 @@ import {
 } from "@/lib/wallets/balance";
 import { getOperationalWallets, isInvestmentWallet } from "@/lib/wallets/investment-link";
 import { getWalletParentId, normalizeWallets } from "@/lib/wallets/normalize";
+import { roundMoney } from "@/lib/utils/money";
 
 export type WalletBalanceSortContext = {
   transactions: Transaction[];
@@ -147,6 +153,10 @@ export type ParentWalletBalanceSummary = {
   creditTotal: number;
   /** Liquid + investment (still excludes credit). */
   assetTotal: number;
+  /** Custody already included in liquid/asset totals — shown separately, never added again. */
+  custodyTotal: number;
+  /** liquidTotal − custodyTotal (personal spendable among liquid wallets). */
+  personalAvailable: number;
   /**
    * Parent ledger not allocated to sub-wallets.
    * Positive amounts count in asset totals (e.g. transfer onto the bank).
@@ -172,10 +182,12 @@ export function getAggregatedSubWalletSummary(
   wallets: Wallet[],
   transactions: Transaction[],
   investments: Investment[] = [],
+  allocations: CustodyAllocation[] = [],
 ): ParentWalletBalanceSummary {
   const creditNotes: ParentWalletBalanceSummary["creditNotes"] = [];
   let liquidTotal = 0;
   const investmentTotal = 0;
+  let custodyTotal = 0;
   let parentOwnBalance = 0;
 
   for (const child of getDirectChildWallets(parentId, wallets)) {
@@ -194,6 +206,7 @@ export function getAggregatedSubWalletSummary(
     }
 
     liquidTotal += calculateWalletBalance(child, transactions, investments);
+    custodyTotal += getWalletCustodyTotal(child.id, allocations);
   }
 
   const parent = normalizeWallets(wallets).find((wallet) => wallet.id === parentId);
@@ -209,16 +222,20 @@ export function getAggregatedSubWalletSummary(
     } else {
       parentOwnBalance = calculateWalletBalance(parent, transactions, investments);
       liquidTotal += parentOwnWealthContribution(parentOwnBalance);
+      custodyTotal += getWalletCustodyTotal(parent.id, allocations);
     }
   }
 
   const creditTotal = creditNotes.reduce((total, note) => total + note.owed, 0);
+  custodyTotal = roundMoney(custodyTotal);
 
   return {
     liquidTotal,
     investmentTotal,
     creditTotal,
     assetTotal: liquidTotal + investmentTotal,
+    custodyTotal,
+    personalAvailable: getWalletPersonalAvailable(liquidTotal, custodyTotal),
     parentOwnBalance,
     creditNotes,
   };

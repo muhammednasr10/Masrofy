@@ -4,6 +4,7 @@ import type { Category, Transaction } from "@/lib/types/database";
 type TransactionLabelMessages = {
   typeIncome: string;
   typeTransfer: string;
+  typeCustody?: string;
   noCategory: string;
 };
 
@@ -25,6 +26,10 @@ export function getTransactionCategoryLabel(
 
   if (transaction.type === "transfer") {
     return messages.typeTransfer;
+  }
+
+  if (transaction.type === "custody") {
+    return messages.typeCustody ?? "Custody";
   }
 
   return messages.noCategory;
@@ -62,6 +67,10 @@ export function getTransactionAmountTone(transaction: Transaction) {
   }
 
   if (transaction.type === "transfer" && transaction.transfer_role === "out") {
+    return "expense" as const;
+  }
+
+  if (transaction.type === "custody" && transaction.transfer_role === "out") {
     return "expense" as const;
   }
 

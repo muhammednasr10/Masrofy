@@ -55,7 +55,7 @@ export function buildPlanComparison({
   let uncategorizedIncome = 0;
 
   for (const transaction of monthTransactions) {
-    if (transaction.type === "transfer") {
+    if (transaction.type === "transfer" || transaction.type === "custody") {
       continue;
     }
 

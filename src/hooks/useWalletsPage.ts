@@ -7,6 +7,7 @@ import { usePageFeedback } from "@/hooks/usePageFeedback";
 import { useWalletModals } from "@/hooks/useWalletModals";
 import { useWalletMutations } from "@/hooks/useWalletMutations";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
+import { useWalletCustody } from "@/hooks/useWalletCustody";
 import { useWalletTransfers } from "@/hooks/useWalletTransfers";
 import { useWalletsDerivedData } from "@/hooks/useWalletsDerivedData";
 import { createClient } from "@/lib/supabase/client";
@@ -28,6 +29,9 @@ export function useWalletsPage() {
   const [reconciliations, setReconciliations] = useState<WalletReconciliation[]>([]);
   const [dependentWallets, setDependentWallets] = useState<DependentWallet[]>([]);
   const [loading, setLoading] = useState(true);
+  const [custodyAllocations, setCustodyAllocations] = useState<
+    Array<{ custody_id: string; wallet_id: string; amount_remaining: number }>
+  >([]);
 
   const modals = useWalletModals(transactions, investments, clearFeedback);
 
@@ -37,6 +41,7 @@ export function useWalletsPage() {
     investments,
     reconciliations,
     modals.editingWalletId,
+    custodyAllocations,
   );
 
   const reloadRef = useRef<() => Promise<void>>(async () => {});
@@ -44,11 +49,30 @@ export function useWalletsPage() {
   const transfers = useWalletTransfers({
     defaultWalletId: derived.defaultWalletId,
     transferableWalletIds: derived.transferableWalletIds,
+    wallets,
+    transactions,
+    currency,
     onTransferred: () => reloadRef.current(),
     setError,
     setMessage,
     clearFeedback,
   });
+
+  const custody = useWalletCustody({
+    wallets,
+    transactions,
+    defaultWalletId: derived.defaultWalletId,
+    onChanged: async () => {
+      await reloadRef.current();
+    },
+    setError,
+    setMessage,
+    clearFeedback,
+  });
+
+  useEffect(() => {
+    setCustodyAllocations(custody.allocations);
+  }, [custody.allocations]);
 
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
     if (!options?.silent) {
@@ -116,6 +140,19 @@ export function useWalletsPage() {
     monthTransactions,
     monthStartDay,
     reconciliations,
+    custodyAllocations,
+    custodyRows: custody.rows,
+    custodyOpenRows: custody.openRows,
+    custodyModalKind: custody.modalKind,
+    custodyForm: custody.form,
+    custodySubmitting: custody.submitting,
+    setCustodyForm: custody.setForm,
+    openCustodyReceive: custody.openReceive,
+    openCustodyAllocate: custody.openAllocate,
+    openCustodyReturn: custody.openReturn,
+    openCustodyTransfer: custody.openTransfer,
+    closeCustodyModal: custody.closeModal,
+    handleCustodySubmit: custody.handleSubmit,
     internalTransfers: transfers.internalTransfers,
     transferableWallets: derived.transferableWallets,
     walletRows: derived.walletRows,

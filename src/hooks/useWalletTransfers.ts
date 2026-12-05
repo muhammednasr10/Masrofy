@@ -1,6 +1,10 @@
 "use client";
 
 import { FormEvent, useCallback, useState } from "react";
+import {
+  checkPersonalAvailableSpend,
+  confirmPersonalAvailableDeficit,
+} from "@/lib/custody/personal-available-warning";
 import { createClient } from "@/lib/supabase/client";
 import {
   executeWalletTransfer,
@@ -10,11 +14,15 @@ import {
   prefillWalletTransferForm,
   type WalletTransferFormState,
 } from "@/lib/wallets/transfer";
-import type { InternalWalletTransfer } from "@/lib/types/database";
+import type { InternalWalletTransfer, Transaction, Wallet } from "@/lib/types/database";
+import { formatCurrency } from "@/lib/utils/format";
 
 type UseWalletTransfersOptions = {
   defaultWalletId: string;
   transferableWalletIds: string[];
+  wallets?: Wallet[];
+  transactions?: Transaction[];
+  currency?: string;
   onTransferred: () => Promise<void> | void;
   setError: (message: string | null) => void;
   setMessage: (message: string | null) => void;
@@ -24,6 +32,9 @@ type UseWalletTransfersOptions = {
 export function useWalletTransfers({
   defaultWalletId,
   transferableWalletIds,
+  wallets = [],
+  transactions = [],
+  currency = "EGP",
   onTransferred,
   setError,
   setMessage,
@@ -58,6 +69,34 @@ export function useWalletTransfers({
 
     try {
       const supabase = createClient();
+      const fromWallet = wallets.find((wallet) => wallet.id === transferForm.fromWalletId);
+      const { data: allocationRows } = await supabase
+        .from("custody_wallet_balances")
+        .select("custody_id, wallet_id, amount_remaining");
+      const check = checkPersonalAvailableSpend({
+        wallet: fromWallet,
+        transactions,
+        allocations: (allocationRows ?? []).map((row) => ({
+          custody_id: row.custody_id as string,
+          wallet_id: row.wallet_id as string,
+          amount_remaining: Number(row.amount_remaining),
+        })),
+        amount: Number(transferForm.amount),
+      });
+
+      if (check.exceeds) {
+        const availableLabel = formatCurrency(check.personalAvailable, currency);
+        const allowed = confirmPersonalAvailableDeficit(check, {
+          warning: `المبلغ أكبر من المتاح الشخصي (${availableLabel}). حقوق الأمانة مش هتتخصم تلقائي — المتابعة تعني عجز شخصي.`,
+          confirm: "متابعة على أي حال؟",
+        });
+
+        if (!allowed) {
+          setTransferring(false);
+          return;
+        }
+      }
+
       const { transfer } = await executeWalletTransfer(supabase, transferForm);
 
       if (transfer) {

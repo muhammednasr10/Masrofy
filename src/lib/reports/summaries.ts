@@ -56,7 +56,7 @@ export function summarizeTransactionsByWallet(
   >();
 
   for (const transaction of transactions) {
-    if (transaction.type === "transfer") {
+    if (transaction.type === "transfer" || transaction.type === "custody") {
       continue;
     }
 

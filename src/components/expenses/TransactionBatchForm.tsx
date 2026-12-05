@@ -11,12 +11,15 @@ import { useCategoryForm } from "@/hooks/useCategoryForm";
 import {
   createTransactionDraftLine,
   parseTransactionDrafts,
+  summarizeDraftTotals,
   type ReadyTransactionDraft,
   type TransactionDraftLine,
 } from "@/lib/expenses/batch-draft";
+import { createSaveGuard, endSave, tryBeginSave } from "@/lib/expenses/save-guard";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
 import type { Category } from "@/lib/types/database";
 import type { Wallet } from "@/lib/types/database";
+import { useFormat } from "@/hooks/useFormat";
 
 type WalletSnapshot = ReturnType<typeof getSelectedWalletSnapshot>;
 
@@ -61,6 +64,7 @@ export default function TransactionBatchForm({
   onSave,
 }: TransactionBatchFormProps) {
   const t = useTranslations();
+  const { formatCurrency } = useFormat();
   const [lines, setLines] = useState<TransactionDraftLine[]>(() =>
     initialLines && initialLines.length > 0 ? initialLines : [createTransactionDraftLine()],
   );
@@ -69,11 +73,12 @@ export default function TransactionBatchForm({
   const [formError, setFormError] = useState<string | null>(null);
   const amountRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const seededKeyRef = useRef<string | null>(null);
+  const saveGuardRef = useRef(createSaveGuard());
   const categoryForm = useCategoryForm(categories, (category) => {
     onCategoryCreated?.(category);
     setLines((current) =>
       current.map((line) =>
-        line.id === activeLineId ? { ...line, categoryId: category.id } : line,
+        line.id === activeLineId ? { ...line, categoryId: category.id, categoryName: null } : line,
       ),
     );
   });
@@ -89,11 +94,18 @@ export default function TransactionBatchForm({
     }
 
     seededKeyRef.current = key;
-    setLines(initialLines);
+    setLines(initialLines.filter((line) => !line.excluded));
     setFormError(null);
   }, [initialLines]);
 
-  const readyCount = parseTransactionDrafts(lines, categories).lines.length;
+  useEffect(() => {
+    if (!submitting) {
+      endSave(saveGuardRef.current);
+    }
+  }, [submitting]);
+
+  const draftSummary = summarizeDraftTotals(lines);
+  const readyCount = draftSummary.readyCount;
 
   function updateLine(lineId: string, patch: Partial<TransactionDraftLine>) {
     setLines((current) =>
@@ -131,9 +143,14 @@ export default function TransactionBatchForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || !tryBeginSave(saveGuardRef.current)) {
+      return;
+    }
+
     const parsed = parseTransactionDrafts(lines, categories);
 
     if (parsed.error) {
+      endSave(saveGuardRef.current);
       setFormError(parsed.error);
       return;
     }
@@ -187,6 +204,16 @@ export default function TransactionBatchForm({
           </div>
         ) : null}
 
+        {readyCount > 0 || draftSummary.incompleteCount > 0 ? (
+          <p className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            {t("expenses.draftSummary", {
+              count: String(readyCount + draftSummary.incompleteCount),
+              expenses: formatCurrency(draftSummary.expenseTotal, currency),
+              income: formatCurrency(draftSummary.incomeTotal, currency),
+            })}
+          </p>
+        ) : null}
+
         <div className="space-y-2">
           {lines.map((line, index) => (
             <TransactionDraftLineRow
@@ -210,6 +237,7 @@ export default function TransactionBatchForm({
               partyPlaceholder={t("expenses.formPartyPlaceholder")}
               debtParties={debtParties}
               removeLabel={t("expenses.removeLine")}
+              amountNeedsReviewLabel={t("expenses.amountNeedsReview")}
               onChange={(patch) => updateLine(line.id, patch)}
               onPicked={() => {
                 setFocusLineId(null);

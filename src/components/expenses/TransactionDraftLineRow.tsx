@@ -38,6 +38,7 @@ export default function TransactionDraftLineRow({
   partyPlaceholder,
   debtParties = [],
   removeLabel,
+  amountNeedsReviewLabel,
   onChange,
   onPicked,
   onCreateCategory,
@@ -61,6 +62,7 @@ export default function TransactionDraftLineRow({
   partyPlaceholder: string;
   debtParties?: string[];
   removeLabel: string;
+  amountNeedsReviewLabel?: string;
   onChange: (patch: Partial<TransactionDraftLine>) => void;
   onPicked: () => void;
   onCreateCategory: (name: string) => void;
@@ -75,7 +77,18 @@ export default function TransactionDraftLineRow({
   const partyListId = `debt-party-line-${line.id}`;
 
   return (
-    <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-2 sm:space-y-0 sm:p-2">
+    <div
+      className={`space-y-2 rounded-2xl border p-2 sm:space-y-0 sm:p-2 ${
+        line.amountNeedsReview
+          ? "border-amber-300 bg-amber-50/70"
+          : "border-slate-200 bg-slate-50/70"
+      }`}
+    >
+      {line.amountNeedsReview ? (
+        <p className="text-xs font-medium text-amber-800 sm:ms-[4.25rem]">
+          {amountNeedsReviewLabel ?? "المبلغ محتاج مراجعة"}
+        </p>
+      ) : null}
       <div className="flex items-start gap-1.5 sm:items-center sm:gap-2">
         <div className="flex shrink-0 rounded-xl bg-white p-0.5">
           <button
@@ -111,12 +124,16 @@ export default function TransactionDraftLineRow({
           <CategorySearchSelect
             categories={selectableCategories}
             value={line.categoryId}
-            onChange={(categoryId) => onChange({ categoryId })}
+            onChange={(categoryId) => onChange({ categoryId, categoryName: null })}
             onPicked={onPicked}
             autoFocus={autoFocus}
             allowEmpty
             listInFlow
-            placeholder={categoryPlaceholder}
+            placeholder={
+              line.categoryName && !line.categoryId
+                ? line.categoryName
+                : categoryPlaceholder
+            }
             className={fieldClass}
             onCreateNew={onCreateCategory}
           />
@@ -143,14 +160,23 @@ export default function TransactionDraftLineRow({
           value={line.amount}
           placeholder={amountLabel}
           aria-label={`${amountLabel} ${index + 1}`}
-          onChange={(event) => onChange({ amount: event.target.value })}
+          onChange={(event) =>
+            onChange({
+              amount: event.target.value,
+              amountNeedsReview: false,
+            })
+          }
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
               onAddAfter();
             }
           }}
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-24 sm:flex-none sm:px-3 sm:py-2"
+          className={`min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-24 sm:flex-none sm:px-3 sm:py-2 ${
+            line.amountNeedsReview
+              ? "border-amber-400 ring-1 ring-amber-200"
+              : "border-slate-200"
+          }`}
         />
         <input
           type="text"

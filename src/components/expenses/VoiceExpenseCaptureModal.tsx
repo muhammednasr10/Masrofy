@@ -129,13 +129,22 @@ export default function VoiceExpenseCaptureModal({
           ) : null}
 
           {phase === "recording" ? (
-            <button
-              type="button"
-              onClick={onStop}
-              className="rounded-2xl bg-rose-600 px-5 py-3 text-sm font-medium text-white hover:bg-rose-700"
-            >
-              {t("expenses.voiceStop")}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onStop}
+                className="rounded-2xl bg-rose-600 px-5 py-3 text-sm font-medium text-white hover:bg-rose-700"
+              >
+                {t("expenses.voiceStop")}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t("common.cancel")}
+              </button>
+            </>
           ) : null}
 
           {phase === "done" && drafts ? (

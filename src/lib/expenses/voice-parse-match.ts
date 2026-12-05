@@ -1,3 +1,4 @@
+import { matchExtractedCategoryName } from "@/lib/expenses/draft-category-resolution";
 import { buildCategorySearchIndex, normalizeSearchText, searchCategoryItems } from "@/lib/categories/search";
 import type { VoiceCategoryHint } from "@/lib/expenses/voice-parse-types";
 import type { Category } from "@/lib/types/database";
@@ -17,24 +18,12 @@ function asCategory(hint: VoiceCategoryHint): Category {
   };
 }
 
+/** Strong catalog match for an extracted category label (image / LLM / consent). */
 export function matchCategoryId(categoryName: string | null | undefined, hints: VoiceCategoryHint[]) {
-  const query = (categoryName ?? "").trim();
-  if (!query || hints.length === 0) {
-    return null;
-  }
-
-  const categories = hints.map(asCategory);
-  const index = buildCategorySearchIndex(categories);
-  const hits = searchCategoryItems(query, index);
-  if (hits[0]) {
-    return hits[0].id;
-  }
-
-  const normalized = normalizeSearchText(query);
-  const exact = categories.find((category) => normalizeSearchText(category.name) === normalized);
-  return exact?.id ?? null;
+  return matchExtractedCategoryName(categoryName, hints);
 }
 
+/** Find a category mentioned inside free-form speech text. */
 export function findBestCategoryInText(text: string, hints: VoiceCategoryHint[]) {
   const query = text.trim();
   if (!query || hints.length === 0) {
@@ -42,6 +31,12 @@ export function findBestCategoryInText(text: string, hints: VoiceCategoryHint[])
   }
 
   const categories = hints.map(asCategory);
+  const strongId = matchExtractedCategoryName(query, hints);
+  if (strongId) {
+    const matched = categories.find((category) => category.id === strongId);
+    return matched ? { id: matched.id, name: matched.name } : null;
+  }
+
   const index = buildCategorySearchIndex(categories);
   const hits = searchCategoryItems(query, index);
   if (hits[0]) {

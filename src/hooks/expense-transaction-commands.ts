@@ -309,12 +309,12 @@ export async function saveExpenseLines(
     });
 
     const payloads = lines.map((line) => ({
-      wallet_id: context.walletId,
+      wallet_id: line.walletId || context.walletId,
       category_id: line.categoryId,
       amount: line.amount,
       type: line.type,
       note: line.note,
-      transaction_date: context.transactionDate,
+      transaction_date: line.transactionDate || context.transactionDate,
     }));
 
     if (!isBrowserOnline()) {
@@ -360,18 +360,26 @@ export async function saveExpenseLines(
       return;
     }
 
-    const { data: insertedRows, error: insertError } = await supabase
-      .from("transactions")
-      .insert(payloads.map((payload) => ({ user_id: user.id, ...payload })))
-      .select("*, categories(name, icon, color, special_key), wallets(name, icon, color)");
+    // Save one-by-one so a mid-batch failure can report saved vs failed without re-saving successes.
+    const savedTransactions: Transaction[] = [];
+    const failedIndexes: number[] = [];
+    let nextSnapshot = context.data;
 
-    if (insertError) {
-      throw insertError;
-    }
+    for (let index = 0; index < payloads.length; index += 1) {
+      const payload = payloads[index];
+      const { data: insertedRows, error: insertError } = await supabase
+        .from("transactions")
+        .insert({ user_id: user.id, ...payload })
+        .select("*, categories(name, icon, color, special_key), wallets(name, icon, color)");
 
-    const savedTransactions = (insertedRows ?? []) as Transaction[];
+      if (insertError || !insertedRows?.[0]) {
+        failedIndexes.push(index);
+        continue;
+      }
 
-    for (const savedTransaction of savedTransactions) {
+      const savedTransaction = insertedRows[0] as Transaction;
+      savedTransactions.push(savedTransaction);
+
       await syncMonthStartFromCategoryTransaction(
         supabase,
         user.id,
@@ -407,11 +415,7 @@ export async function saveExpenseLines(
           transactionId: savedTransaction.id,
         });
       }
-    }
 
-    let nextSnapshot = context.data;
-
-    for (const savedTransaction of savedTransactions) {
       nextSnapshot = {
         ...nextSnapshot,
         ...appendTransactionToSnapshot(
@@ -423,7 +427,7 @@ export async function saveExpenseLines(
       };
     }
 
-    if (context.receiptFile && savedTransactions.length === 1) {
+    if (context.receiptFile && savedTransactions.length === 1 && failedIndexes.length === 0) {
       const signedUrl = await uploadTransactionReceipt(
         supabase,
         user.id,
@@ -439,7 +443,22 @@ export async function saveExpenseLines(
       }
     }
 
-    applySnapshot(context, nextSnapshot);
+    if (savedTransactions.length > 0) {
+      applySnapshot(context, nextSnapshot);
+    }
+
+    if (failedIndexes.length > 0 && savedTransactions.length > 0) {
+      context.resetTransactionForm();
+      context.setMessage(`اتحفظ ${savedTransactions.length}. فشل ${failedIndexes.length}.`);
+      context.setError(`تعذر حفظ ${failedIndexes.length} سطر.`);
+      context.router.refresh();
+      return;
+    }
+
+    if (failedIndexes.length > 0) {
+      throw new Error(`تعذر حفظ ${failedIndexes.length} سطر.`);
+    }
+
     context.resetTransactionForm();
     context.setMessage(
       savedTransactions.length === 1

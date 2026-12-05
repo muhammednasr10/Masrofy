@@ -19,6 +19,7 @@ export function voiceTransactionsToDrafts(
   return transactions.map((transaction) => ({
     ...createTransactionDraftLine(transaction.type),
     categoryId: transaction.categoryId ?? "",
+    categoryName: transaction.categoryName,
     amount: String(transaction.amount),
     note: transaction.note ?? "",
   }));

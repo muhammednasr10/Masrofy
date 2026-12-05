@@ -6,6 +6,10 @@
     "api/expenses/parse-voice.js": {
       "maxDuration": 60,
       "memory": 1024
+    },
+    "api/expenses/parse-image.js": {
+      "maxDuration": 60,
+      "memory": 1024
     }
   },
   "rewrites": [

@@ -89,8 +89,7 @@ export default function AddTransactionCaptureHost({
         previewUrl={image.previewUrl}
         drafts={image.drafts}
         warnings={image.warnings}
-        consentAcknowledged={image.consentAcknowledged}
-        onConsentChange={image.setConsentAcknowledged}
+        progressPercent={image.progressPercent}
         onClose={() => {
           image.resetState();
           entry.closeImage();

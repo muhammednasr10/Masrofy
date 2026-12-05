@@ -1,19 +1,20 @@
 "use client";
 
-import Link from "@/components/router/Link";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import type { GuideSetupProgress } from "@/lib/guide/types";
+import type { GuideSetupProgress, GuideSetupStepId } from "@/lib/guide/types";
 
 type GuideSetupStepsProps = {
   progress: GuideSetupProgress;
   busy: boolean;
   onAcknowledgeReports: () => void;
+  onOpenStep: (stepId: GuideSetupStepId) => void;
 };
 
 export default function GuideSetupSteps({
   progress,
   busy,
   onAcknowledgeReports,
+  onOpenStep,
 }: GuideSetupStepsProps) {
   const t = useTranslations();
 
@@ -96,12 +97,13 @@ export default function GuideSetupSteps({
                       {t("guide.setup.gotIt")}
                     </button>
                   ) : null}
-                  <Link
-                    href={step.href}
+                  <button
+                    type="button"
+                    onClick={() => onOpenStep(step.id)}
                     className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-center text-sm font-medium text-emerald-800 transition hover:bg-emerald-100"
                   >
                     {done ? t("guide.setup.openAgain") : t(`guide.setup.steps.${step.id}.cta`)}
-                  </Link>
+                  </button>
                 </div>
               </div>
             </li>

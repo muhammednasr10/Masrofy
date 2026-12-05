@@ -11,8 +11,9 @@ import {
   type ReactNode,
 } from "react";
 import TourOverlay from "@/components/guide/TourOverlay";
-import { GUIDE_TOUR_STEPS } from "@/lib/guide/steps";
+import { GUIDE_SETUP_HIGHLIGHTS, GUIDE_TOUR_STEPS } from "@/lib/guide/steps";
 import { markGuideTourCompleted } from "@/lib/guide/profile";
+import type { GuideSetupStepId, GuideTourStepDefinition } from "@/lib/guide/types";
 import { createClient } from "@/lib/supabase/client";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { usePathname, useRouter } from "@/lib/router/navigation";
@@ -22,6 +23,7 @@ type TourContextValue = {
   stepIndex: number;
   stepCount: number;
   startTour: () => void;
+  startSetupHighlight: (stepId: GuideSetupStepId) => void;
   endTour: (options?: { markCompleted?: boolean }) => void;
   nextStep: () => void;
   prevStep: () => void;
@@ -38,64 +40,93 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [steps, setSteps] = useState<GuideTourStepDefinition[]>(GUIDE_TOUR_STEPS);
   const [targetElement, setTargetElement] = useState<Element | null>(null);
   const [waitingForTarget, setWaitingForTarget] = useState(false);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const endingRef = useRef(false);
+  const modeRef = useRef<"full" | "setup">("full");
 
-  const step = active ? GUIDE_TOUR_STEPS[stepIndex] ?? null : null;
+  const step = active ? steps[stepIndex] ?? null : null;
 
-  const endTour = useCallback(
-    async (options?: { markCompleted?: boolean }) => {
-      if (endingRef.current) {
+  const endTour = useCallback(async (options?: { markCompleted?: boolean }) => {
+    if (endingRef.current) {
+      return;
+    }
+
+    endingRef.current = true;
+    const shouldMark =
+      options?.markCompleted !== undefined
+        ? options.markCompleted
+        : modeRef.current === "full";
+
+    setActive(false);
+    setTargetElement(null);
+    setWaitingForTarget(false);
+    setStepIndex(0);
+    setSteps(GUIDE_TOUR_STEPS);
+    modeRef.current = "full";
+
+    if (shouldMark) {
+      try {
+        const supabase = createClient();
+        const user = await requireAuthenticatedUser(supabase);
+        await markGuideTourCompleted(supabase, user.id);
+      } catch {
+        // Non-fatal — tour UI still closes.
+      }
+    }
+
+    const restore = returnFocusRef.current;
+    returnFocusRef.current = null;
+    window.setTimeout(() => {
+      restore?.focus?.();
+      endingRef.current = false;
+    }, 0);
+  }, []);
+
+  const beginTour = useCallback(
+    (nextSteps: GuideTourStepDefinition[], mode: "full" | "setup") => {
+      if (nextSteps.length === 0) {
         return;
       }
 
-      endingRef.current = true;
-      setActive(false);
+      returnFocusRef.current =
+        typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      modeRef.current = mode;
+      setSteps(nextSteps);
+      setStepIndex(0);
       setTargetElement(null);
       setWaitingForTarget(false);
-      setStepIndex(0);
+      setActive(true);
+      endingRef.current = false;
 
-      if (options?.markCompleted !== false) {
-        try {
-          const supabase = createClient();
-          const user = await requireAuthenticatedUser(supabase);
-          await markGuideTourCompleted(supabase, user.id);
-        } catch {
-          // Non-fatal — tour UI still closes.
-        }
+      const first = nextSteps[0];
+      if (first && pathname !== first.route) {
+        router.push(first.route);
       }
-
-      const restore = returnFocusRef.current;
-      returnFocusRef.current = null;
-      window.setTimeout(() => {
-        restore?.focus?.();
-        endingRef.current = false;
-      }, 0);
     },
-    [],
+    [pathname, router],
   );
 
   const startTour = useCallback(() => {
-    returnFocusRef.current =
-      typeof document !== "undefined" && document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    setStepIndex(0);
-    setActive(true);
-    endingRef.current = false;
-    const first = GUIDE_TOUR_STEPS[0];
-    if (first && pathname !== first.route) {
-      router.push(first.route);
-    }
-  }, [pathname, router]);
+    beginTour(GUIDE_TOUR_STEPS, "full");
+  }, [beginTour]);
+
+  const startSetupHighlight = useCallback(
+    (stepId: GuideSetupStepId) => {
+      beginTour(GUIDE_SETUP_HIGHLIGHTS[stepId] ?? [], "setup");
+    },
+    [beginTour],
+  );
 
   const goToStep = useCallback(
     (nextIndex: number) => {
-      const next = GUIDE_TOUR_STEPS[nextIndex];
+      const next = steps[nextIndex];
       if (!next) {
-        void endTour({ markCompleted: true });
+        void endTour({ markCompleted: modeRef.current === "full" });
         return;
       }
 
@@ -105,7 +136,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         router.push(next.route);
       }
     },
-    [endTour, pathname, router],
+    [endTour, pathname, router, steps],
   );
 
   const nextStep = useCallback(() => {
@@ -152,7 +183,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
       if (Date.now() - startedAt >= TARGET_WAIT_MS) {
         setWaitingForTarget(false);
         if (step.optional || !found) {
-          // Auto-advance past missing optional/unavailable targets.
           goToStep(stepIndex + 1);
         }
       }
@@ -175,7 +205,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        void endTour({ markCompleted: true });
+        void endTour({ markCompleted: modeRef.current === "full" });
       }
     }
 
@@ -187,8 +217,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
     () => ({
       active,
       stepIndex,
-      stepCount: GUIDE_TOUR_STEPS.length,
+      stepCount: steps.length,
       startTour,
+      startSetupHighlight,
       endTour: (options) => {
         void endTour(options);
       },
@@ -196,7 +227,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
       prevStep,
       skipMissingTarget,
     }),
-    [active, endTour, nextStep, prevStep, skipMissingTarget, startTour, stepIndex],
+    [
+      active,
+      endTour,
+      nextStep,
+      prevStep,
+      skipMissingTarget,
+      startSetupHighlight,
+      startTour,
+      stepIndex,
+      steps.length,
+    ],
   );
 
   return (
@@ -206,13 +247,13 @@ export function TourProvider({ children }: { children: ReactNode }) {
         <TourOverlay
           step={step}
           stepIndex={stepIndex}
-          stepCount={GUIDE_TOUR_STEPS.length}
+          stepCount={steps.length}
           targetElement={targetElement}
           waitingForTarget={waitingForTarget}
           onNext={nextStep}
           onPrev={prevStep}
           onEnd={() => {
-            void endTour({ markCompleted: true });
+            void endTour({ markCompleted: modeRef.current === "full" });
           }}
         />
       ) : null}

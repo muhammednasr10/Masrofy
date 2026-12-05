@@ -6,9 +6,8 @@ import {
   categoriesToImageHints,
   prepareImageDrafts,
 } from "@/lib/expenses/image-parse";
-import type { ImageParseResult } from "@/lib/expenses/image-parse-types";
+import { parseExpenseImageLocally } from "@/lib/expenses/image-ocr-local";
 import { IMAGE_PARSE_MAX_BYTES, validateImageUpload } from "@/lib/expenses/image-parse-shared";
-import { createClient } from "@/lib/supabase/client";
 import type { Category, Wallet } from "@/lib/types/database";
 
 export type ImageCapturePhase = "idle" | "preview" | "processing" | "done" | "error";
@@ -22,7 +21,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<TransactionDraftLine[] | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [consentAcknowledged, setConsentAcknowledged] = useState(false);
+  const [progressPercent, setProgressPercent] = useState<number | null>(null);
 
   const clearPreview = useCallback(() => {
     setPreviewUrl((current) => {
@@ -40,7 +39,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     setFile(null);
     setDrafts(null);
     setWarnings([]);
-    setConsentAcknowledged(false);
+    setProgressPercent(null);
   }, [clearPreview]);
 
   const selectFile = useCallback(
@@ -48,6 +47,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       setError(null);
       setDrafts(null);
       setWarnings([]);
+      setProgressPercent(null);
       clearPreview();
 
       if (!next) {
@@ -80,64 +80,41 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
   );
 
   const analyze = useCallback(async () => {
-    if (!file || !consentAcknowledged) {
+    if (!file) {
       return;
     }
 
     setPhase("processing");
     setError(null);
     setDrafts(null);
+    setProgressPercent(0);
 
     try {
-      const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        throw new Error("يجب تسجيل الدخول أولاً.");
-      }
-
-      const form = new FormData();
-      form.append("image", file, file.name || "receipt.jpg");
-      form.append("categories", JSON.stringify(categoriesToImageHints(categories)));
-
-      const response = await fetch("/api/expenses/parse-image", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: form,
+      const result = await parseExpenseImageLocally({
+        file,
+        categories: categoriesToImageHints(categories),
+        onProgress: (percent) => setProgressPercent(percent),
       });
 
-      const payload = (await response.json().catch(() => null)) as
-        | (ImageParseResult & { error?: string })
-        | null;
-
-      if (!response.ok) {
-        throw new Error(payload?.error || `تعذر تحليل الصورة (رمز ${response.status}).`);
-      }
-
-      const transactions = payload?.transactions ?? [];
-      if (transactions.length === 0) {
+      if (result.transactions.length === 0) {
         setPhase("error");
         setError("مفيش معاملات واضحة في الصورة. جرّب صورة أوضح أو عدّل القائمة يدويًا.");
-        setWarnings(payload?.warnings ?? []);
+        setWarnings(result.warnings);
         return;
       }
 
-      const nextDrafts = prepareImageDrafts(transactions, categories, wallets);
+      const nextDrafts = prepareImageDrafts(result.transactions, categories, wallets);
       setDrafts(nextDrafts);
-      setWarnings(payload?.warnings ?? []);
+      setWarnings(result.warnings);
       setPhase("done");
     } catch (analyzeError) {
       setPhase("error");
       setError(analyzeError instanceof Error ? analyzeError.message : "تعذر تحليل الصورة.");
     } finally {
-      // Drop the local file reference after processing by default; preview may remain until close.
+      setProgressPercent(null);
       setFile(null);
     }
-  }, [categories, consentAcknowledged, file, wallets]);
+  }, [categories, file, wallets]);
 
   return {
     phase,
@@ -146,9 +123,8 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     previewUrl,
     drafts,
     warnings,
-    consentAcknowledged,
+    progressPercent,
     maxBytes: IMAGE_PARSE_MAX_BYTES,
-    setConsentAcknowledged,
     selectFile,
     analyze,
     resetState,

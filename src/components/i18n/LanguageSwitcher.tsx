@@ -7,12 +7,29 @@ type LanguageSwitcherProps = {
   onChanged?: (locale: Locale) => void;
   persistProfile?: boolean;
   compact?: boolean;
+  /** Single header icon that toggles AR ↔ EN. */
+  iconOnly?: boolean;
 };
+
+function GlobeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M3.5 12h17M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9s1.3-6.4 3.8-9Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function LanguageSwitcher({
   onChanged,
   persistProfile = false,
   compact = false,
+  iconOnly = false,
 }: LanguageSwitcherProps) {
   const { locale, setLocale } = useLocale();
   const t = useTranslations();
@@ -20,6 +37,26 @@ export default function LanguageSwitcher({
   async function handleChange(nextLocale: Locale) {
     await setLocale(nextLocale, { persistProfile });
     onChanged?.(nextLocale);
+  }
+
+  if (iconOnly) {
+    const nextLocale: Locale = locale === "ar" ? "en" : "ar";
+    const label = `${t("common.language")}: ${localeLabels[nextLocale]}`;
+
+    return (
+      <button
+        type="button"
+        onClick={() => void handleChange(nextLocale)}
+        className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 text-slate-700 transition hover:bg-slate-50"
+        aria-label={label}
+        title={label}
+      >
+        <GlobeIcon className="h-5 w-5" />
+        <span className="absolute -bottom-0.5 -end-0.5 rounded-md bg-emerald-600 px-1 text-[9px] font-bold leading-4 text-white">
+          {locale.toUpperCase()}
+        </span>
+      </button>
+    );
   }
 
   if (compact) {

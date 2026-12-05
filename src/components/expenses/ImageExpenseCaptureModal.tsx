@@ -12,8 +12,7 @@ type ImageExpenseCaptureModalProps = {
   previewUrl: string | null;
   drafts: TransactionDraftLine[] | null;
   warnings: string[];
-  consentAcknowledged: boolean;
-  onConsentChange: (value: boolean) => void;
+  progressPercent: number | null;
   onClose: () => void;
   onFileChange: (file: File | null) => void;
   onAnalyze: () => void;
@@ -28,8 +27,7 @@ export default function ImageExpenseCaptureModal({
   previewUrl,
   drafts,
   warnings,
-  consentAcknowledged,
-  onConsentChange,
+  progressPercent,
   onClose,
   onFileChange,
   onAnalyze,
@@ -82,21 +80,24 @@ export default function ImageExpenseCaptureModal({
           </div>
         ) : null}
 
-        {phase === "preview" || phase === "processing" || phase === "done" ? (
-          <label className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
-            <input
-              type="checkbox"
-              checked={consentAcknowledged}
-              disabled={phase === "processing" || phase === "done"}
-              onChange={(event) => onConsentChange(event.target.checked)}
-              className="mt-1"
-            />
-            <span>{t("expenses.imageExternalConsent")}</span>
-          </label>
+        {phase === "preview" || phase === "processing" ? (
+          <p className="rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
+            {t("expenses.imageLocalHint")}
+          </p>
         ) : null}
 
         {phase === "processing" ? (
-          <p className="text-sm font-medium text-amber-700">{t("expenses.imageProcessing")}</p>
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-amber-700">{t("expenses.imageProcessing")}</p>
+            {progressPercent != null ? (
+              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-[width]"
+                  style={{ width: `${Math.min(100, progressPercent)}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {error ? (
@@ -136,9 +137,8 @@ export default function ImageExpenseCaptureModal({
               </button>
               <button
                 type="button"
-                disabled={!consentAcknowledged}
                 onClick={() => void onAnalyze()}
-                className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700"
               >
                 {t("expenses.imageAnalyze")}
               </button>

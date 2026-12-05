@@ -3,6 +3,7 @@
 import GuideFeatureHints from "@/components/guide/GuideFeatureHints";
 import GuideSetupSteps from "@/components/guide/GuideSetupSteps";
 import GuideWelcomeCard from "@/components/guide/GuideWelcomeCard";
+import { useTour } from "@/components/guide/TourProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useGuidePage } from "@/hooks/useGuidePage";
@@ -10,6 +11,7 @@ import { useGuidePage } from "@/hooks/useGuidePage";
 export default function GuidePage() {
   const t = useTranslations();
   const page = useGuidePage();
+  const { startSetupHighlight } = useTour();
 
   if (page.loading || !page.data) {
     return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
@@ -58,6 +60,7 @@ export default function GuidePage() {
         progress={page.data.progress}
         busy={page.busy}
         onAcknowledgeReports={() => void page.acknowledgeReports()}
+        onOpenStep={startSetupHighlight}
       />
 
       <GuideFeatureHints />

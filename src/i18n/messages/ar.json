@@ -507,13 +507,14 @@
     "voiceTranscript": "النص المفرَّغ",
     "voiceReview": "راجع {count} معاملة",
     "imageTitle": "إضافة من صورة",
-    "imageSubtitle": "ارفع قائمة أو إيصال، راجع السطور المستخرجة، وبعدين احفظ.",
+    "imageSubtitle": "مجاني على جهازك — ارفع قائمة أو إيصال، راجع السطور، وبعدين احفظ.",
     "imagePick": "اختَر صورة",
     "imagePickHint": "JPEG أو PNG أو WebP — حد أقصى 4 ميجا",
     "imagePreviewAlt": "معاينة الصورة المختارة",
+    "imageLocalHint": "التحليل يتم على جهازك مجانًا (OCR) من غير OpenAI ولا رصيد.",
     "imageExternalConsent": "فاهم إن الصورة هتتبعت لخدمة معالجة خارجية للتحليل، ومش هتتسيب على سيرفراتنا بعد المعالجة.",
     "imageAnalyze": "تحليل الصورة",
-    "imageProcessing": "جاري تحليل الصورة...",
+    "imageProcessing": "جاري قراءة النص من الصورة...",
     "imageReplace": "تبديل الصورة",
     "imageRetry": "جرّب صورة تانية",
     "imageReady": "لقينا {count} معاملة محتملة — مفيش حاجة اتحفظت لسه.",
@@ -818,7 +819,8 @@
       "statusDone": "مكتملة",
       "learnBadge": "خطوة تعليمية",
       "gotIt": "فهمت",
-      "openAgain": "افتح الصفحة",
+      "openAgain": "افتح مع الشرح",
+
       "noBlock": "عدم اكتمال الإعداد لا يمنع استخدام البرنامج.",
       "steps": {
         "wallet": {

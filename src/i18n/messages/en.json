@@ -507,13 +507,14 @@
     "voiceTranscript": "Transcript",
     "voiceReview": "Review {count} transactions",
     "imageTitle": "Add from image",
-    "imageSubtitle": "Upload a list or receipt, review extracted rows, then save.",
+    "imageSubtitle": "Free on your device — upload a list or receipt, review rows, then save.",
     "imagePick": "Choose image",
     "imagePickHint": "JPEG, PNG, or WebP — up to 4MB",
     "imagePreviewAlt": "Selected image preview",
+    "imageLocalHint": "Analysis runs on your device for free (OCR). No OpenAI credits needed.",
     "imageExternalConsent": "I understand this image will be sent to an external processing service for analysis. It is not kept on our servers after processing.",
     "imageAnalyze": "Analyze image",
-    "imageProcessing": "Analyzing image...",
+    "imageProcessing": "Reading text from the image...",
     "imageReplace": "Replace image",
     "imageRetry": "Try another image",
     "imageReady": "Found {count} possible transactions — nothing is saved yet.",
@@ -818,7 +819,8 @@
       "statusDone": "Done",
       "learnBadge": "Learning step",
       "gotIt": "Got it",
-      "openAgain": "Open page",
+      "openAgain": "Open with tips",
+
       "noBlock": "Incomplete setup does not block using the app.",
       "steps": {
         "wallet": {

@@ -9,6 +9,7 @@ import AppNavMoreMenu from "@/components/layout/AppNavMoreMenu";
 import AppNavSidebar from "@/components/layout/AppNavSidebar";
 import HeaderAlertsBell from "@/components/layout/HeaderAlertsBell";
 import HeaderMonthSwitcher from "@/components/layout/HeaderMonthSwitcher";
+import HeaderNotificationsToggle from "@/components/layout/HeaderNotificationsToggle";
 import HeaderPwaInstallButton from "@/components/layout/HeaderPwaInstallButton";
 import { MasrofyLogo } from "@/components/layout/MasrofyLogo";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -163,20 +164,37 @@ export function AppNav() {
             </div>
           </nav>
 
-          <div className="ms-auto flex shrink-0 items-center gap-2 md:ms-0">
+          <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2 md:ms-0">
             <div className="hidden md:block">
               <HeaderMonthSwitcher />
             </div>
-            <LanguageSwitcher compact persistProfile />
+            <LanguageSwitcher iconOnly persistProfile />
+            <HeaderNotificationsToggle />
             <HeaderPwaInstallButton />
             <HeaderAlertsBell />
 
             <button
               type="button"
               onClick={handleSignOut}
-              className="hidden rounded-full px-3 py-1.5 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 md:inline-flex lg:px-4 lg:py-2 lg:text-sm"
+              className="hidden h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 md:inline-flex"
+              aria-label={t("common.signOutFull")}
+              title={t("common.signOutFull")}
             >
-              {t("common.signOut")}
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
+                <path
+                  d="M10 7V5.5A1.5 1.5 0 0 1 11.5 4h7A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 10 18.5V17"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M4 12h10m0 0-3-3m3 3-3 3"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           </div>
         </div>

@@ -55,7 +55,7 @@ export default function PlanMonthPanel({
       </div>
 
       <div className="mt-6 space-y-8">
-        <div className="space-y-3">
+        <div data-tour="plan-income" className="space-y-3">
           <h3 className="text-lg font-semibold text-slate-900">الدخل</h3>
           <PlanComparisonTable
             comparison={comparison}

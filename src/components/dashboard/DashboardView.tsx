@@ -13,7 +13,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
+      <div data-tour="dashboard-hub" className="space-y-1">
         <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
           {greetingName
             ? t("dashboard.hubHelloName", { name: greetingName })

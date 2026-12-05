@@ -183,6 +183,7 @@ export default function DashboardAddExpenseButton() {
     <>
       <button
         type="button"
+        data-tour="fab-add-expense"
         onClick={() => {
           closeQuickAdd();
           setFlowMethod("chooser");

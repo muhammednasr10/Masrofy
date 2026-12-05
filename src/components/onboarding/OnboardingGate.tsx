@@ -1,23 +1,21 @@
 "use client";
 
-import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
-import { OnboardingProvider, useOnboardingContext } from "@/components/onboarding/OnboardingProvider";
+import GuideWelcomeRedirect from "@/components/guide/GuideWelcomeRedirect";
+import { TourProvider } from "@/components/guide/TourProvider";
+import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 
-function OnboardingOverlay() {
-  const { loading, needsOnboarding } = useOnboardingContext();
-
-  if (loading || !needsOnboarding) {
-    return null;
-  }
-
-  return <OnboardingWizard />;
-}
-
+/**
+ * Soft onboarding: the blocking wizard is no longer forced.
+ * First-run UX lives in the User Guide (welcome + checklist + tour).
+ * OnboardingProvider remains available for any legacy helpers.
+ */
 export default function OnboardingGate({ children }: { children: React.ReactNode }) {
   return (
     <OnboardingProvider>
-      {children}
-      <OnboardingOverlay />
+      <TourProvider>
+        {children}
+        <GuideWelcomeRedirect />
+      </TourProvider>
     </OnboardingProvider>
   );
 }

@@ -99,6 +99,7 @@ function SidebarLink({
     <li>
       <Link
         href={link.href}
+        data-tour={`nav-${link.href.replace(/^\//, "")}`}
         className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition ${
           active
             ? "bg-emerald-50 font-medium text-emerald-700"

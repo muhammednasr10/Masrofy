@@ -94,6 +94,13 @@ export default function PlanPage() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 data-tour="plan-heading" className="text-2xl font-semibold text-slate-900">
+          {t("nav.plan")}
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">{t("guide.setup.steps.plan.body")}</p>
+      </div>
+
       <FeedbackBanner error={error} message={message} />
 
       <PlanOverviewCards comparison={comparison} currency={currency} />

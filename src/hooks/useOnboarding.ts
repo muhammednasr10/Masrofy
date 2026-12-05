@@ -85,6 +85,32 @@ export function useOnboarding() {
     }
   }
 
+  /** Soft skip — does not create wallets/categories; guide checklist covers the rest. */
+  async function skipOnboarding() {
+    setSubmitting(true);
+    clearFeedback();
+
+    try {
+      const supabase = createClient();
+      const user = await requireAuthenticatedUser(supabase);
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ onboarding_completed: true })
+        .eq("id", user.id);
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      setNeedsOnboarding(false);
+      router.refresh();
+    } catch (skipError) {
+      setError(skipError instanceof Error ? skipError.message : "تعذر تخطي الإعداد.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return {
     loading,
     needsOnboarding,
@@ -103,5 +129,6 @@ export function useOnboarding() {
     setPlannedIncome,
     setPlanNotes,
     completeOnboarding,
+    skipOnboarding,
   };
 }

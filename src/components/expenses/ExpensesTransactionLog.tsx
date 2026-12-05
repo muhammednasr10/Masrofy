@@ -41,7 +41,9 @@ export default function ExpensesTransactionLog({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-slate-900">{t("expenses.transactionLog")}</h2>
+        <h2 data-tour="expenses-heading" className="text-base font-semibold text-slate-900">
+          {t("expenses.transactionLog")}
+        </h2>
 
         <ExpensesToolbar
           transactions={transactions}

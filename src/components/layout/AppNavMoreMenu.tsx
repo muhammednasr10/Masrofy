@@ -22,6 +22,7 @@ export default function AppNavMoreMenu({
           <Link
             key={link.href}
             href={link.href}
+            data-tour={`nav-${link.href.replace(/^\//, "")}`}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
               active
                 ? "bg-emerald-50 font-medium text-emerald-700"

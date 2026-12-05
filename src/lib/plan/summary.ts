@@ -55,6 +55,10 @@ export function buildPlanComparison({
   let uncategorizedIncome = 0;
 
   for (const transaction of monthTransactions) {
+    if (transaction.type === "transfer") {
+      continue;
+    }
+
     const amount = Number(transaction.amount);
 
     if (transaction.type === "income") {
@@ -69,6 +73,10 @@ export function buildPlanComparison({
         uncategorizedIncome += amount;
       }
 
+      continue;
+    }
+
+    if (transaction.type !== "expense") {
       continue;
     }
 

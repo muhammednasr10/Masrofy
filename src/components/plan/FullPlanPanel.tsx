@@ -81,7 +81,6 @@ export default function FullPlanPanel({
       }
     }
     // Sync derived parent amount/dates when children change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onLineChange identity is unstable
   }, [scopedCategories, lines]);
 
   function toggleParent(categoryId: string) {

@@ -13,7 +13,8 @@ export function resolveInsideRoot(root: string, urlPath: string) {
     return null;
   }
 
-  const relative = decoded.replace(/^[/\\]+/, "");
+  // Normalize Windows-style separators so `..\` segments cannot bypass the root check.
+  const relative = decoded.replace(/\\/g, "/").replace(/^\/+/, "");
   const rootPath = path.resolve(root);
   const filePath = path.resolve(rootPath, relative);
 

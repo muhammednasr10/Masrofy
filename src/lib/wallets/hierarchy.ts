@@ -175,7 +175,7 @@ export function getAggregatedSubWalletSummary(
 ): ParentWalletBalanceSummary {
   const creditNotes: ParentWalletBalanceSummary["creditNotes"] = [];
   let liquidTotal = 0;
-  let investmentTotal = 0;
+  const investmentTotal = 0;
   let parentOwnBalance = 0;
 
   for (const child of getDirectChildWallets(parentId, wallets)) {

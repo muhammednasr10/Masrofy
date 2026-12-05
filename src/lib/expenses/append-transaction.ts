@@ -16,12 +16,12 @@ export type ExpensesPageSnapshot = {
   >[];
 };
 
-export function appendTransactionToSnapshot(
-  snapshot: ExpensesPageSnapshot,
+export function appendTransactionToSnapshot<T extends ExpensesPageSnapshot>(
+  snapshot: T,
   savedTransaction: OfflineTransaction,
   monthStart: string,
   monthEnd: string,
-): ExpensesPageSnapshot {
+): T {
   const nextTransactions = sortTransactionsNewestFirst([
     savedTransaction,
     ...snapshot.transactions,
@@ -51,10 +51,10 @@ export function appendTransactionToSnapshot(
   };
 }
 
-export function removeTransactionFromSnapshot(
-  snapshot: ExpensesPageSnapshot,
+export function removeTransactionFromSnapshot<T extends ExpensesPageSnapshot>(
+  snapshot: T,
   transactionId: string,
-): ExpensesPageSnapshot {
+): T {
   return {
     ...snapshot,
     transactions: snapshot.transactions.filter((item) => item.id !== transactionId),
@@ -65,12 +65,12 @@ export function removeTransactionFromSnapshot(
   };
 }
 
-export function updateTransactionInSnapshot(
-  snapshot: ExpensesPageSnapshot,
+export function updateTransactionInSnapshot<T extends ExpensesPageSnapshot>(
+  snapshot: T,
   updatedTransaction: OfflineTransaction,
   monthStart: string,
   monthEnd: string,
-): ExpensesPageSnapshot {
+): T {
   const nextTransactions = sortTransactionsNewestFirst(
     snapshot.transactions.map((item) =>
       item.id === updatedTransaction.id ? updatedTransaction : item,

@@ -56,6 +56,10 @@ export function summarizeTransactionsByWallet(
   >();
 
   for (const transaction of transactions) {
+    if (transaction.type === "transfer") {
+      continue;
+    }
+
     const walletId = transaction.wallet_id;
     const wallet = walletId ? walletMap.get(walletId) : null;
     const key = walletId ?? "none";

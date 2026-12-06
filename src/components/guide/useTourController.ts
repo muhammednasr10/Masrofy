@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTourTarget } from "@/components/guide/useTourTarget";
 import { useAddonAccess } from "@/hooks/useAddonAccess";
 import { markGuideTourCompleted } from "@/lib/guide/profile";
-import { GUIDE_SETUP_HIGHLIGHTS, GUIDE_TOUR_STEPS } from "@/lib/guide/steps";
+import { GUIDE_QUICK_TOUR_STEPS, GUIDE_SETUP_HIGHLIGHTS, GUIDE_TOUR_STEPS } from "@/lib/guide/steps";
 import type { GuideSetupStepId, GuideTourStepDefinition } from "@/lib/guide/types";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
 import { usePathname, useRouter } from "@/lib/router/navigation";
+
+type TourMode = "full" | "setup" | "quick";
 
 function accessibleTourSteps(tourSteps: GuideTourStepDefinition[]) {
   return tourSteps.length > 0 ? tourSteps : GUIDE_TOUR_STEPS;
@@ -23,7 +25,7 @@ export function useTourController() {
   const [steps, setSteps] = useState<GuideTourStepDefinition[]>(GUIDE_TOUR_STEPS);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const endingRef = useRef(false);
-  const modeRef = useRef<"full" | "setup">("full");
+  const modeRef = useRef<TourMode>("full");
 
   const step = active ? steps[stepIndex] ?? null : null;
   const defaultSteps = accessibleTourSteps(tourSteps);
@@ -38,7 +40,7 @@ export function useTourController() {
       const shouldMark =
         options?.markCompleted !== undefined
           ? options.markCompleted
-          : modeRef.current === "full";
+          : modeRef.current === "full"; // quick/setup do not re-mark completion
 
       setActive(false);
       setStepIndex(0);
@@ -66,7 +68,7 @@ export function useTourController() {
   );
 
   const beginTour = useCallback(
-    (nextSteps: GuideTourStepDefinition[], mode: "full" | "setup") => {
+    (nextSteps: GuideTourStepDefinition[], mode: TourMode) => {
       const filtered = filterTourSteps(nextSteps);
       if (filtered.length === 0) {
         return;
@@ -93,6 +95,10 @@ export function useTourController() {
   const startTour = useCallback(() => {
     beginTour(defaultSteps, "full");
   }, [beginTour, defaultSteps]);
+
+  const startQuickTour = useCallback(() => {
+    beginTour(GUIDE_QUICK_TOUR_STEPS, "quick");
+  }, [beginTour]);
 
   const startSetupHighlight = useCallback(
     (stepId: GuideSetupStepId) => {
@@ -168,6 +174,7 @@ export function useTourController() {
       targetElement,
       waitingForTarget,
       startTour,
+      startQuickTour,
       startSetupHighlight,
       endTour: (options?: { markCompleted?: boolean }) => {
         void endTour(options);
@@ -184,6 +191,7 @@ export function useTourController() {
       nextStep,
       prevStep,
       skipMissingTarget,
+      startQuickTour,
       startSetupHighlight,
       startTour,
       step,

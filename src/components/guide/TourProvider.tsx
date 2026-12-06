@@ -10,6 +10,7 @@ type TourContextValue = {
   stepIndex: number;
   stepCount: number;
   startTour: () => void;
+  startQuickTour: () => void;
   startSetupHighlight: (stepId: GuideSetupStepId) => void;
   endTour: (options?: { markCompleted?: boolean }) => void;
   nextStep: () => void;
@@ -28,6 +29,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       stepIndex: tour.stepIndex,
       stepCount: tour.stepCount,
       startTour: tour.startTour,
+      startQuickTour: tour.startQuickTour,
       startSetupHighlight: tour.startSetupHighlight,
       endTour: tour.endTour,
       nextStep: tour.nextStep,
@@ -40,6 +42,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       tour.nextStep,
       tour.prevStep,
       tour.skipMissingTarget,
+      tour.startQuickTour,
       tour.startSetupHighlight,
       tour.startTour,
       tour.stepCount,

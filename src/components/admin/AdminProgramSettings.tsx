@@ -1,10 +1,15 @@
 "use client";
 
+import AdminAddonPacksPanel from "@/components/admin/AdminAddonPacksPanel";
+import AdminAddonReceiptsPanel from "@/components/admin/AdminAddonReceiptsPanel";
+import AdminAddonRequestsPanel from "@/components/admin/AdminAddonRequestsPanel";
 import AdminAddonsPanel from "@/components/admin/AdminAddonsPanel";
+import AdminAddonUsagePanel from "@/components/admin/AdminAddonUsagePanel";
 import AdminDefaultsPanel from "@/components/admin/AdminDefaultsPanel";
 import AdminPricingPanel from "@/components/admin/AdminPricingPanel";
 import AdminSubscribersPanel from "@/components/admin/AdminSubscribersPanel";
 import AdminSupportPanel from "@/components/admin/AdminSupportPanel";
+import AddonPackCompareMatrix from "@/components/subscriptions/AddonPackCompareMatrix";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useAdminProgramPage, type AdminProgramTab } from "@/hooks/useAdminProgramPage";
 
@@ -20,9 +25,18 @@ export default function AdminProgramSettings() {
     return null;
   }
 
+  const pendingCount = page.requests.filter((row) => row.status === "pending").length;
+
   const tabs: Array<{ id: AdminProgramTab; label: string }> = [
     { id: "subscribers", label: t("admin.tabSubscribers") },
     { id: "pricing", label: t("admin.tabPricing") },
+    {
+      id: "requests",
+      label:
+        pendingCount > 0
+          ? t("admin.tabRequestsCount", { count: String(pendingCount) })
+          : t("admin.tabRequests"),
+    },
     { id: "defaults", label: t("admin.tabDefaults") },
     { id: "support", label: t("admin.tabSupport") },
   ];
@@ -87,6 +101,43 @@ export default function AdminProgramSettings() {
             error={page.error}
             message={page.message}
             onSave={(input) => page.saveAddon(input)}
+          />
+          <AdminAddonPacksPanel
+            packs={page.packs}
+            currency={page.pricing.currency}
+            actingId={page.actingId}
+            error={page.error}
+            message={page.message}
+            onSave={(input) => page.savePack(input)}
+          />
+          {page.packs.some((pack) => pack.is_active) ? (
+            <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
+              <AddonPackCompareMatrix
+                addons={page.addons}
+                packs={page.packs}
+                currency={page.pricing.currency}
+              />
+            </section>
+          ) : null}
+          <AdminAddonUsagePanel summaries={page.usageSummaries} addons={page.addons} />
+        </div>
+      ) : null}
+
+      {page.activeTab === "requests" ? (
+        <div className="space-y-6">
+          <AdminAddonRequestsPanel
+            requests={page.requests}
+            addons={page.addons}
+            packs={page.packs}
+            actingId={page.actingId}
+            error={page.error}
+            message={page.message}
+            onResolve={(input) => page.resolveRequest(input)}
+          />
+          <AdminAddonReceiptsPanel
+            receipts={page.receipts}
+            addons={page.addons}
+            packs={page.packs}
           />
         </div>
       ) : null}

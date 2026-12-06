@@ -1,64 +1,67 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "@/components/router/Link";
 import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
+import AddonLockedRelatedPacks from "@/components/subscriptions/AddonLockedRelatedPacks";
+import { useAddonLockedPanel } from "@/hooks/useAddonLockedPanel";
 import { useFormat } from "@/hooks/useFormat";
 import { addonTitle, type SubscriptionAddon } from "@/lib/subscriptions/addons";
-import { createClient } from "@/lib/supabase/client";
 
 export default function AddonLockedPanel({ addon }: { addon: SubscriptionAddon }) {
   const t = useTranslations();
   const { locale } = useLocale();
   const { formatCurrency } = useFormat();
-  const [currency, setCurrency] = useState("EGP");
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadCurrency() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        return;
-      }
-
-      const { data } = await supabase
-        .from("profiles")
-        .select("currency")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (!cancelled && data?.currency) {
-        setCurrency(data.currency);
-      }
-    }
-
-    void loadCurrency();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const lang = locale === "en" ? "en" : "ar";
+  const panel = useAddonLockedPanel(addon);
 
   return (
-    <section className="mx-auto max-w-lg rounded-3xl border border-amber-100 bg-white p-6 shadow-sm">
-      <p className="text-sm font-medium text-amber-800">{t("subscription.addonLockedEyebrow")}</p>
-      <h1 className="mt-2 text-xl font-semibold text-slate-900">
-        {addonTitle(addon, locale === "en" ? "en" : "ar")}
-      </h1>
-      <p className="mt-2 text-sm text-slate-600">{t("subscription.addonLockedDesc")}</p>
-      <p className="mt-4 text-lg font-semibold text-emerald-800">
-        {formatCurrency(addon.price, currency)}
-      </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link
-          href="/account"
-          className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700"
+    <section className="mx-auto max-w-lg space-y-4 rounded-3xl border border-amber-100 bg-white p-6 shadow-sm">
+      <div>
+        <p className="text-sm font-medium text-amber-800">{t("subscription.addonLockedEyebrow")}</p>
+        <h1 className="mt-2 text-xl font-semibold text-slate-900">{addonTitle(addon, lang)}</h1>
+        <p className="mt-2 text-sm text-slate-600">{t("subscription.addonLockedDesc")}</p>
+        <p className="mt-4 text-lg font-semibold text-emerald-800">
+          {formatCurrency(addon.price, panel.currency)}
+        </p>
+      </div>
+
+      {panel.error ? (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{panel.error}</p>
+      ) : null}
+      {panel.message ? (
+        <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          {panel.message}
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-3">
+        {!panel.hasUsedTrial ? (
+          <button
+            type="button"
+            disabled={panel.busyKey === "trial"}
+            onClick={() => void panel.startTrial()}
+            className="rounded-2xl bg-sky-600 px-5 py-3 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-60"
+          >
+            {t("subscription.addonStartTrial")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          disabled={
+            panel.pendingFeature || panel.busyKey === `feature:${addon.feature_key}`
+          }
+          onClick={() => void panel.submitRequest({ featureKey: addon.feature_key })}
+          className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
         >
-          {t("subscription.addonContactSupport")}
+          {panel.pendingFeature
+            ? t("subscription.addonRequestPending")
+            : t("subscription.addonRequestUnlock")}
+        </button>
+        <Link
+          href="/account?tab=addons"
+          className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          {t("subscription.addonMyRequests")}
         </Link>
         <Link
           href="/dashboard"
@@ -67,6 +70,14 @@ export default function AddonLockedPanel({ addon }: { addon: SubscriptionAddon }
           {t("subscription.addonBackHome")}
         </Link>
       </div>
+
+      <AddonLockedRelatedPacks
+        packs={panel.relatedPacks}
+        currency={panel.currency}
+        pendingPackKeys={panel.pendingPackKeys}
+        busyKey={panel.busyKey}
+        onRequestPack={(packKey) => void panel.submitRequest({ packKey })}
+      />
     </section>
   );
 }

@@ -92,8 +92,9 @@ export function canAccessAddon(input: {
   addon: SubscriptionAddon | null;
   unlockedKeys: Set<string>;
   isAdmin: boolean;
+  trialKeys?: Set<string>;
 }) {
-  const { addon, unlockedKeys, isAdmin } = input;
+  const { addon, unlockedKeys, isAdmin, trialKeys } = input;
 
   if (!addon || !addon.is_active) {
     return true;
@@ -103,5 +104,9 @@ export function canAccessAddon(input: {
     return true;
   }
 
-  return unlockedKeys.has(addon.feature_key);
+  if (unlockedKeys.has(addon.feature_key)) {
+    return true;
+  }
+
+  return Boolean(trialKeys?.has(addon.feature_key));
 }

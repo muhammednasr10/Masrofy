@@ -2,30 +2,17 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { useLocale } from "@/components/i18n/LocaleProvider";
-import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
-import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
-import { useDueRecurringNotifications } from "@/hooks/useDueRecurringNotifications";
-import { loadHeaderAlerts } from "@/lib/alerts/load-alerts";
 import type { DashboardAlert } from "@/lib/alerts/dashboard";
 import type { DuePlanLine } from "@/lib/plan/expected-day";
-import { writePlanDueAnswer } from "@/lib/plan/expected-day";
-import { loadDuePlanLines, notifyDuePlanLines } from "@/lib/plan/load-due-plan-lines";
-import { recordPlanDueTransaction } from "@/lib/plan/record-plan-due";
-import {
-  registerRecurringDueTransaction,
-  skipRecurringDueTransaction,
-} from "@/lib/recurring/due-actions";
-import { createClient } from "@/lib/supabase/client";
 import type { RecurringTransaction } from "@/lib/types/database";
-import { usePathname, useRouter } from "@/lib/router/navigation";
+import { useAlertsLoader } from "@/hooks/useAlertsLoader";
+import { useAlertsPlanDueActions } from "@/hooks/useAlertsPlanDueActions";
+import { useAlertsRecurringActions } from "@/hooks/useAlertsRecurringActions";
 
 export type AlertsPanelSource = "header" | "fab";
 
@@ -52,170 +39,54 @@ type AlertsContextValue = {
 const AlertsContext = createContext<AlertsContextValue | null>(null);
 
 export function AlertsProvider({ children }: { children: ReactNode }) {
-  const { locale } = useLocale();
-  const { referenceDate } = useSelectedMonth();
-  const pathname = usePathname();
-  const router = useRouter();
-  const isArabic = locale !== "en";
-
-  const [alerts, setAlerts] = useState<DashboardAlert[]>([]);
-  const [dueRecurrings, setDueRecurrings] = useState<RecurringTransaction[]>([]);
-  const [duePlanLines, setDuePlanLines] = useState<DuePlanLine[]>([]);
-  const [currency, setCurrency] = useState("EGP");
-  const [walletNames, setWalletNames] = useState<Record<string, string>>({});
-  const [actingId, setActingId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const loader = useAlertsLoader();
+  const recurring = useAlertsRecurringActions(loader.loadAlerts);
+  const planDue = useAlertsPlanDueActions({
+    setDuePlanLines: loader.setDuePlanLines,
+    setActingId: recurring.setActingId,
+    setActionError: recurring.setActionError,
+  });
   const [panelSource, setPanelSource] = useState<AlertsPanelSource | null>(null);
 
-  const loadAlerts = useCallback(async () => {
-    try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      const [payload, duePlans, { data: walletRows }] = await Promise.all([
-        loadHeaderAlerts(supabase, user?.id, locale, referenceDate),
-        loadDuePlanLines(),
-        supabase.from("wallets").select("id, name"),
-      ]);
-
-      setAlerts(payload.alerts ?? []);
-      setDueRecurrings(payload.dueRecurrings ?? []);
-      setDuePlanLines(duePlans);
-      setCurrency(payload.currency ?? "EGP");
-      setWalletNames(
-        Object.fromEntries((walletRows ?? []).map((wallet) => [wallet.id, wallet.name])),
-      );
-      await notifyDuePlanLines(duePlans, isArabic);
-    } catch {
-      // Ignore alert fetch failures in the shell.
-    }
-  }, [isArabic, locale, referenceDate]);
-
-  useEffect(() => {
-    void loadAlerts();
-  }, [pathname, loadAlerts]);
-
-  useSyncCompleteListener(loadAlerts);
-  useDueRecurringNotifications(dueRecurrings, locale);
-
-  const registerDue = useCallback(
-    async (recurring: RecurringTransaction) => {
-      setActingId(recurring.id);
-      setActionError(null);
-
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setActionError("auth_required");
-        setActingId(null);
-        return;
-      }
-
-      const result = await registerRecurringDueTransaction(supabase, user.id, recurring);
-
-      if (!result.ok) {
-        setActionError(result.error);
-        setActingId(null);
-        return;
-      }
-
-      await loadAlerts();
-      router.refresh();
-      setActingId(null);
-    },
-    [loadAlerts, router],
-  );
-
-  const skipDue = useCallback(
-    async (recurring: RecurringTransaction) => {
-      setActingId(recurring.id);
-      setActionError(null);
-
-      const supabase = createClient();
-      const result = await skipRecurringDueTransaction(supabase, recurring);
-
-      if (!result.ok) {
-        setActionError(result.error);
-        setActingId(null);
-        return;
-      }
-
-      await loadAlerts();
-      router.refresh();
-      setActingId(null);
-    },
-    [loadAlerts, router],
-  );
-
-  const confirmPlanDue = useCallback(
-    async (line: DuePlanLine) => {
-      setActingId(line.answerId);
-      setActionError(null);
-
-      try {
-        await recordPlanDueTransaction(createClient(), line);
-        writePlanDueAnswer(line.answerId, "yes");
-        setDuePlanLines((current) => current.filter((item) => item.answerId !== line.answerId));
-        router.refresh();
-      } catch (caught) {
-        setActionError(caught instanceof Error ? caught.message : "تعذر تسجيل المبلغ.");
-      } finally {
-        setActingId(null);
-      }
-    },
-    [router],
-  );
-
-  const dismissPlanDue = useCallback(async (line: DuePlanLine) => {
-    setActingId(line.answerId);
-    setActionError(null);
-    writePlanDueAnswer(line.answerId, "no");
-    setDuePlanLines((current) => current.filter((item) => item.answerId !== line.answerId));
-    setActingId(null);
-  }, []);
-
-  const totalCount = alerts.length + dueRecurrings.length + duePlanLines.length;
+  const totalCount =
+    loader.alerts.length + loader.dueRecurrings.length + loader.duePlanLines.length;
 
   const value = useMemo<AlertsContextValue>(
     () => ({
-      alerts,
-      dueRecurrings,
-      duePlanLines,
-      currency,
-      walletNames,
-      actingId,
-      actionError,
+      alerts: loader.alerts,
+      dueRecurrings: loader.dueRecurrings,
+      duePlanLines: loader.duePlanLines,
+      currency: loader.currency,
+      walletNames: loader.walletNames,
+      actingId: recurring.actingId,
+      actionError: recurring.actionError,
       totalCount,
       panelSource,
       openPanel: (source) => setPanelSource(source),
       closePanel: () => setPanelSource(null),
       togglePanel: (source) =>
         setPanelSource((current) => (current === source ? null : source)),
-      registerDue,
-      skipDue,
-      confirmPlanDue,
-      dismissPlanDue,
-      reload: loadAlerts,
+      registerDue: recurring.registerDue,
+      skipDue: recurring.skipDue,
+      confirmPlanDue: planDue.confirmPlanDue,
+      dismissPlanDue: planDue.dismissPlanDue,
+      reload: loader.loadAlerts,
     }),
     [
-      actionError,
-      actingId,
-      alerts,
-      confirmPlanDue,
-      currency,
-      dismissPlanDue,
-      duePlanLines,
-      dueRecurrings,
-      loadAlerts,
+      loader.alerts,
+      loader.currency,
+      loader.duePlanLines,
+      loader.dueRecurrings,
+      loader.loadAlerts,
+      loader.walletNames,
+      planDue.confirmPlanDue,
+      planDue.dismissPlanDue,
       panelSource,
-      registerDue,
-      skipDue,
+      recurring.actionError,
+      recurring.actingId,
+      recurring.registerDue,
+      recurring.skipDue,
       totalCount,
-      walletNames,
     ],
   );
 

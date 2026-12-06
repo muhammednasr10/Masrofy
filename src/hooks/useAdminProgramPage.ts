@@ -1,27 +1,43 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "@/lib/router/navigation";
+import { useRouter, useSearchParams } from "@/lib/router/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { loadAdminProfiles } from "@/lib/admin/subscriptions";
-import { loadPendingCategorySuggestions } from "@/lib/admin/suggestions";
+import { loadAdminProgramPageData } from "@/lib/admin/program-page-load";
 import { useAdminAddons } from "@/hooks/useAdminAddons";
 import { useAdminPricing } from "@/hooks/useAdminPricing";
 import { useAdminSubscribers } from "@/hooks/useAdminSubscribers";
 import { useAdminSuggestions } from "@/hooks/useAdminSuggestions";
 import { useAdminSupportContact } from "@/hooks/useAdminSupportContact";
-import { loadSubscriptionAddons } from "@/lib/subscriptions/addons-api";
+import type { SubscriptionAddonPack } from "@/lib/subscriptions/addon-packs";
+import type { AddonUnlockReceiptAdminRow } from "@/lib/subscriptions/addon-receipts";
+import type { AddonUnlockRequestAdminRow } from "@/lib/subscriptions/addon-requests";
 import type { SubscriptionAddon } from "@/lib/subscriptions/addons";
-import { loadSubscriptionPricing } from "@/lib/subscriptions/pricing-api";
+import type { AddonUsageSummary } from "@/lib/subscriptions/addon-usage";
 import { DEFAULT_SUBSCRIPTION_PRICING } from "@/lib/subscriptions/pricing";
 import { buildSupportContactDraft, type SupportContact } from "@/lib/support/contact";
-import { loadSupportContactDraft } from "@/lib/support/contact-api";
 import type { CategorySuggestion, DefaultCategory, Profile } from "@/lib/types/database";
 
-export type AdminProgramTab = "subscribers" | "defaults" | "pricing" | "support";
+export type AdminProgramTab =
+  | "subscribers"
+  | "defaults"
+  | "pricing"
+  | "requests"
+  | "support";
+
+function isAdminProgramTab(value: string): value is AdminProgramTab {
+  return (
+    value === "subscribers" ||
+    value === "defaults" ||
+    value === "pricing" ||
+    value === "requests" ||
+    value === "support"
+  );
+}
 
 export function useAdminProgramPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<AdminProgramTab>("subscribers");
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
@@ -33,54 +49,50 @@ export function useAdminProgramPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [pricing, setPricing] = useState(DEFAULT_SUBSCRIPTION_PRICING);
   const [addons, setAddons] = useState<SubscriptionAddon[]>([]);
+  const [packs, setPacks] = useState<SubscriptionAddonPack[]>([]);
+  const [requests, setRequests] = useState<AddonUnlockRequestAdminRow[]>([]);
+  const [receipts, setReceipts] = useState<AddonUnlockReceiptAdminRow[]>([]);
+  const [usageSummaries, setUsageSummaries] = useState<AddonUsageSummary[]>([]);
   const [supportContact, setSupportContact] = useState<SupportContact>(() =>
     buildSupportContactDraft(null),
   );
 
   const load = useCallback(async () => {
-    const supabase = createClient();
-    const { data: isAdmin } = await supabase.rpc("is_admin");
+    const data = await loadAdminProgramPageData(createClient());
 
-    if (!isAdmin) {
+    if (data.forbidden) {
       setForbidden(true);
       setLoading(false);
       return;
     }
 
-    const [
-      suggestionRows,
-      { data: catalogRows },
-      accountsResult,
-      pricingResult,
-      supportResult,
-      addonsResult,
-    ] = await Promise.all([
-      loadPendingCategorySuggestions(supabase),
-      supabase.from("default_categories").select("*").eq("is_active", true).order("sort_order"),
-      loadAdminProfiles(supabase),
-      loadSubscriptionPricing(supabase),
-      loadSupportContactDraft(supabase),
-      loadSubscriptionAddons(supabase),
-    ]);
-
-    if (accountsResult.error) {
-      setError(accountsResult.error);
-    } else if (addonsResult.error) {
-      setError(addonsResult.error);
+    if (data.error) {
+      setError(data.error);
     }
 
-    setSuggestions(suggestionRows);
-    setCatalog((catalogRows ?? []) as DefaultCategory[]);
-    setProfiles(accountsResult.profiles);
-    setPricing(pricingResult.pricing);
-    setSupportContact(supportResult.contact);
-    setAddons(addonsResult.addons);
+    setSuggestions(data.suggestions);
+    setCatalog(data.catalog);
+    setProfiles(data.profiles);
+    setPricing(data.pricing);
+    setSupportContact(data.supportContact);
+    setAddons(data.addons);
+    setPacks(data.packs);
+    setRequests(data.requests);
+    setReceipts(data.receipts);
+    setUsageSummaries(data.usageSummaries);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab && isAdminProgramTab(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!loading && forbidden) {
@@ -104,7 +116,17 @@ export function useAdminProgramPage() {
     setError,
     setMessage,
   );
-  const addonActions = useAdminAddons(addons, setAddons, setActingId, setError, setMessage);
+  const addonActions = useAdminAddons(
+    addons,
+    setAddons,
+    packs,
+    setPacks,
+    setRequests,
+    setReceipts,
+    setActingId,
+    setError,
+    setMessage,
+  );
 
   return {
     activeTab,
@@ -121,6 +143,10 @@ export function useAdminProgramPage() {
     setSubscriberQuery: subscribers.setSubscriberQuery,
     pricing,
     addons,
+    packs,
+    requests,
+    receipts,
+    usageSummaries,
     supportContact,
     clearFeedback: () => {
       setError(null);
@@ -133,7 +159,9 @@ export function useAdminProgramPage() {
     deleteSubscriber: subscribers.deleteSubscriber,
     savePricing: pricingActions.savePricing,
     saveAddon: addonActions.saveAddon,
+    savePack: addonActions.savePack,
     setProfileAddon: addonActions.setProfileAddon,
+    resolveRequest: addonActions.resolveRequest,
     saveSupportContact: supportActions.saveSupportContact,
   };
 }

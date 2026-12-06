@@ -1,6 +1,7 @@
 export type AccountSettingsTab =
   | "profile"
   | "preferences"
+  | "addons"
   | "security"
   | "data"
   | "support";
@@ -8,6 +9,7 @@ export type AccountSettingsTab =
 export const ACCOUNT_SETTINGS_TABS: AccountSettingsTab[] = [
   "profile",
   "preferences",
+  "addons",
   "security",
   "data",
   "support",

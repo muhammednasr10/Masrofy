@@ -12,7 +12,8 @@ import { useGuidePage } from "@/hooks/useGuidePage";
 export default function GuidePage() {
   const t = useTranslations();
   const page = useGuidePage();
-  const { startSetupHighlight } = useTour();
+  const { startSetupHighlight, startQuickTour } = useTour();
+  const tourCompleted = Boolean(page.data?.flags.guide_tour_completed);
 
   if (page.loading || !page.data) {
     return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
@@ -43,17 +44,31 @@ export default function GuidePage() {
             <h2 className="text-lg font-semibold text-slate-900">{t("guide.tourSection.title")}</h2>
             <p className="mt-1 text-sm text-slate-500">{t("guide.tourSection.subtitle")}</p>
             <p className="mt-2 text-xs text-slate-400">{t("guide.tourSection.vsSetup")}</p>
+            {tourCompleted ? (
+              <p className="mt-2 text-xs text-emerald-700">{t("guide.tourSection.quickHint")}</p>
+            ) : null}
           </div>
-          <button
-            type="button"
-            data-tour="guide-restart-tour"
-            onClick={page.restartTour}
-            className="min-h-12 shrink-0 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700"
-          >
-            {page.data.flags.guide_tour_completed
-              ? t("guide.tourSection.restart")
-              : t("guide.tourSection.start")}
-          </button>
+          <div className="flex shrink-0 flex-col gap-2 sm:items-stretch">
+            <button
+              type="button"
+              data-tour="guide-restart-tour"
+              onClick={page.restartTour}
+              className="min-h-12 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700"
+            >
+              {tourCompleted
+                ? t("guide.tourSection.restart")
+                : t("guide.tourSection.start")}
+            </button>
+            {tourCompleted ? (
+              <button
+                type="button"
+                onClick={startQuickTour}
+                className="min-h-11 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100"
+              >
+                {t("guide.tourSection.quick")}
+              </button>
+            ) : null}
+          </div>
         </div>
       </section>
 

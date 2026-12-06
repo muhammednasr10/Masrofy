@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AccountProfileHeader from "@/components/account/AccountProfileHeader";
 import AccountSettingsPanels from "@/components/account/AccountSettingsPanels";
 import AccountSettingsTabs from "@/components/account/AccountSettingsTabs";
@@ -9,12 +9,24 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import PageLoading from "@/components/ui/PageLoading";
 import { useAccountPage } from "@/hooks/useAccountPage";
-import type { AccountSettingsTab } from "@/lib/account/settings-tabs";
+import {
+  isAccountSettingsTab,
+  type AccountSettingsTab,
+} from "@/lib/account/settings-tabs";
+import { useSearchParams } from "@/lib/router/navigation";
 
 export default function AccountPage() {
   const account = useAccountPage();
   const t = useTranslations();
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<AccountSettingsTab>("profile");
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab && isAccountSettingsTab(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   if (account.loading) {
     return <PageLoading label={t("account.loading")} />;

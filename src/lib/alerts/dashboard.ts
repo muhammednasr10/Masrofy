@@ -3,6 +3,7 @@ import {
   getDaysUntilCollection,
 } from "@/lib/investments/utils";
 import type { Translator } from "@/i18n/translate";
+import { buildAdminAlerts } from "@/lib/alerts/builders/admin-alerts";
 import { CATEGORY_BUDGET_WARNING_RATIO } from "@/lib/plan/budget-warning";
 import type { PlanComparison } from "@/lib/types/database";
 import type { Investment, Wallet, WalletReconciliation } from "@/lib/types/database";
@@ -19,6 +20,8 @@ export type DashboardAlert = {
   description: string;
   actionLabel: string;
   href: string;
+  /** Optional numeric payload (e.g. pending admin request count). */
+  metaCount?: number;
 };
 
 export function buildDashboardAlerts({
@@ -31,6 +34,7 @@ export function buildDashboardAlerts({
   upcomingCollectionDays = 7,
   t,
   pendingCategorySuggestions = 0,
+  pendingAddonUnlockRequests = 0,
 }: {
   planComparison: PlanComparison;
   investments: Investment[];
@@ -41,6 +45,7 @@ export function buildDashboardAlerts({
   upcomingCollectionDays?: number;
   t: Translator;
   pendingCategorySuggestions?: number;
+  pendingAddonUnlockRequests?: number;
 }): DashboardAlert[] {
   const alerts: DashboardAlert[] = [];
 
@@ -179,19 +184,11 @@ export function buildDashboardAlerts({
     });
   }
 
-  if (pendingCategorySuggestions > 0) {
-    alerts.unshift({
-      id: "category-suggestions",
-      tone: "indigo",
-      icon: "🏷️",
-      title: t("alertItems.categorySuggestionTitle"),
-      description: t("alertItems.categorySuggestionDesc", {
-        count: String(pendingCategorySuggestions),
-      }),
-      actionLabel: t("alertItems.categorySuggestionAction"),
-      href: "/admin/settings",
-    });
-  }
+  const adminAlerts = buildAdminAlerts({
+    t,
+    pendingCategorySuggestions,
+    pendingAddonUnlockRequests,
+  });
 
-  return alerts;
+  return [...adminAlerts, ...alerts];
 }

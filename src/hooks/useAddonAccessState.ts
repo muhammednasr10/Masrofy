@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import type { AddonAccessInput } from "@/lib/guide/filter-by-addons";
+import { activeTrialFeatureKeys, type ProfileAddonTrial } from "@/lib/subscriptions/addon-trials";
 import type { SubscriptionAddon } from "@/lib/subscriptions/addons";
 import {
+  loadMyAddonTrials,
   loadMyUnlockedAddons,
   loadSubscriptionAddons,
 } from "@/lib/subscriptions/addons-api";
@@ -15,6 +17,7 @@ export function useAddonAccessState() {
   const [loading, setLoading] = useState(true);
   const [addons, setAddons] = useState<SubscriptionAddon[]>([]);
   const [unlockedKeys, setUnlockedKeys] = useState<Set<string>>(() => new Set());
+  const [trials, setTrials] = useState<ProfileAddonTrial[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,11 +28,14 @@ export function useAddonAccessState() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      const [addonsResult, unlockedResult] = await Promise.all([
+      const [addonsResult, unlockedResult, trialsResult] = await Promise.all([
         loadSubscriptionAddons(supabase),
         user
           ? loadMyUnlockedAddons(supabase, user.id)
           : Promise.resolve({ unlocked: [], error: null }),
+        user
+          ? loadMyAddonTrials(supabase, user.id)
+          : Promise.resolve({ trials: [], error: null }),
       ]);
 
       if (cancelled) {
@@ -38,6 +44,7 @@ export function useAddonAccessState() {
 
       setAddons(addonsResult.addons);
       setUnlockedKeys(new Set(unlockedResult.unlocked.map((row) => row.feature_key)));
+      setTrials(trialsResult.trials);
       setLoading(false);
     }
 
@@ -47,16 +54,22 @@ export function useAddonAccessState() {
     };
   }, []);
 
+  const trialKeys = useMemo(() => activeTrialFeatureKeys(trials), [trials]);
+
   const accessInput = useMemo<AddonAccessInput>(
-    () => ({ addons, unlockedKeys, isAdmin }),
-    [addons, unlockedKeys, isAdmin],
+    () => ({ addons, unlockedKeys, isAdmin, trialKeys }),
+    [addons, unlockedKeys, isAdmin, trialKeys],
   );
 
   return {
     loading: loading || adminLoading,
     addons,
     unlockedKeys,
+    trialKeys,
+    trials,
+    hasUsedTrial: trials.length > 0,
     isAdmin,
     accessInput,
+    refreshTrials: setTrials,
   };
 }

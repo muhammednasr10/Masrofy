@@ -4,6 +4,7 @@ import Link from "@/components/router/Link";
 import { useRouter } from "@/lib/router/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import SiteFooter from "@/components/layout/SiteFooter";
+import RegisterAddonPacksPreview from "@/components/subscriptions/RegisterAddonPacksPreview";
 import SubscriptionPricingCards from "@/components/subscriptions/SubscriptionPricingCards";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { enableNotificationsForNewAccount } from "@/lib/notifications/defaults";
@@ -87,6 +88,7 @@ export default function RegisterPage() {
 
           <div className="mt-5">
             <SubscriptionPricingCards pricing={pricing} />
+            <RegisterAddonPacksPreview currency={pricing.currency} />
           </div>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-4">

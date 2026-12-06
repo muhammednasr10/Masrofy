@@ -15,6 +15,7 @@ export type AddonAccessInput = {
   addons: SubscriptionAddon[];
   unlockedKeys: Set<string>;
   isAdmin: boolean;
+  trialKeys: Set<string>;
 };
 
 const ALWAYS_OPEN_ROUTES = new Set([
@@ -44,6 +45,7 @@ export function canAccessGuideRoute(input: AddonAccessInput & { pathname: string
     addon,
     unlockedKeys: input.unlockedKeys,
     isAdmin: input.isAdmin,
+    trialKeys: input.trialKeys,
   });
 }
 

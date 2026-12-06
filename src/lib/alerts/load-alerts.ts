@@ -36,6 +36,7 @@ export async function loadHeaderAlerts(
     formatAmount,
     t,
     pendingCategorySuggestions: inputs.pendingCategorySuggestions,
+    pendingAddonUnlockRequests: inputs.pendingAddonUnlockRequests,
   });
 
   return { alerts, dueRecurrings, currency };

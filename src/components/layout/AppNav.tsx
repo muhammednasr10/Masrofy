@@ -15,6 +15,7 @@ import { MasrofyLogo } from "@/components/layout/MasrofyLogo";
 import { useAddonAccess } from "@/hooks/useAddonAccess";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { createClient } from "@/lib/supabase/client";
+import { isRouteOpenWithoutAddon } from "@/lib/guide/filter-by-addons";
 import {
   ADMIN_NAV_LINK,
   isNavLinkActive,
@@ -39,7 +40,10 @@ export function AppNav() {
       links.splice(links.length - 1, 0, ADMIN_NAV_LINK);
     }
     if (addonLoading) {
-      return links;
+      return links.filter(
+        (link) =>
+          link.href === ADMIN_NAV_LINK.href || isRouteOpenWithoutAddon(link.href),
+      );
     }
     return links.filter(
       (link) => link.href === ADMIN_NAV_LINK.href || canAccessRoute(link.href),

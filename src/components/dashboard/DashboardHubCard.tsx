@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/router/Link";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { DashboardHubCard as HubCard } from "@/hooks/useDashboardHubCards";
 
 const toneClasses = {
@@ -28,13 +29,26 @@ export default function DashboardHubCard({
   stats,
   tone,
   tourTarget,
+  locked,
 }: HubCard) {
+  const t = useTranslations();
+
   return (
     <Link
       href={href}
       data-tour={tourTarget}
-      className={`group block rounded-3xl border border-white bg-gradient-to-br ${toneClasses[tone]} p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5`}
+      className={`group relative block rounded-3xl border bg-gradient-to-br p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 ${
+        locked
+          ? "border-amber-100 from-slate-50 to-white opacity-80 hover:border-amber-200"
+          : `border-white ${toneClasses[tone]}`
+      }`}
     >
+      {locked ? (
+        <span className="absolute end-3 top-3 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+          {t("dashboard.hubLockedBadge")}
+        </span>
+      ) : null}
+
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/90 text-2xl shadow-sm">
@@ -50,7 +64,9 @@ export default function DashboardHubCard({
         </span>
       </div>
 
-      {stats && stats.length > 0 ? (
+      {locked ? (
+        <p className="mt-4 text-sm font-medium text-amber-800">{t("dashboard.hubUnlockCta")}</p>
+      ) : stats && stats.length > 0 ? (
         <dl className="mt-4 space-y-2">
           {stats.map((stat) => (
             <div

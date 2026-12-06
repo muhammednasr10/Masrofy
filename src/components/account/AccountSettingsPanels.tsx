@@ -1,5 +1,6 @@
 "use client";
 
+import AccountAddonRequestsSection from "@/components/account/AccountAddonRequestsSection";
 import AccountAppSection from "@/components/account/AccountAppSection";
 import AccountDataSection from "@/components/account/AccountDataSection";
 import AccountLanguageSection from "@/components/account/AccountLanguageSection";
@@ -57,6 +58,10 @@ export default function AccountSettingsPanels({
         <AccountAppSection />
       </div>
     );
+  }
+
+  if (tab === "addons") {
+    return <AccountAddonRequestsSection />;
   }
 
   if (tab === "security") {

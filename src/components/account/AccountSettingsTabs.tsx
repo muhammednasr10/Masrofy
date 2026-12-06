@@ -9,6 +9,7 @@ import {
 const TAB_LABEL_KEYS: Record<AccountSettingsTab, string> = {
   profile: "account.tabProfile",
   preferences: "account.tabPreferences",
+  addons: "account.tabAddons",
   security: "account.tabSecurity",
   data: "account.tabData",
   support: "account.tabSupport",

@@ -20,6 +20,7 @@ export type AlertInputs = {
   reconciliations: WalletReconciliation[];
   dueRecurrings: RecurringTransaction[];
   pendingCategorySuggestions: number;
+  pendingAddonUnlockRequests: number;
 };
 
 function filterMonthTransactions(transactions: Transaction[] | null | undefined) {
@@ -83,13 +84,21 @@ export async function fetchAlertInputs(
   );
 
   let pendingCategorySuggestions = 0;
+  let pendingAddonUnlockRequests = 0;
 
   if (profile?.is_admin) {
-    const { count } = await supabase
-      .from("category_suggestions")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending");
-    pendingCategorySuggestions = count ?? 0;
+    const [{ count: suggestionCount }, { count: requestCount }] = await Promise.all([
+      supabase
+        .from("category_suggestions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending"),
+      supabase
+        .from("addon_unlock_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending"),
+    ]);
+    pendingCategorySuggestions = suggestionCount ?? 0;
+    pendingAddonUnlockRequests = requestCount ?? 0;
   }
 
   return {
@@ -100,5 +109,6 @@ export async function fetchAlertInputs(
     reconciliations: (reconciliationRows ?? []) as WalletReconciliation[],
     dueRecurrings: (dueRecurringRows ?? []) as RecurringTransaction[],
     pendingCategorySuggestions,
+    pendingAddonUnlockRequests,
   };
 }

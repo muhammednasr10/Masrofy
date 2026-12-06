@@ -14,6 +14,7 @@ export type DashboardHubCard = {
   stats?: DashboardHubStat[];
   tone: "emerald" | "red" | "indigo" | "amber" | "slate" | "sky";
   tourTarget?: string;
+  locked?: boolean;
 };
 
 export function hubTourTarget(href: string) {

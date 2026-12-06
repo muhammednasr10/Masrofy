@@ -13,7 +13,21 @@ export default function AdminSubscriberProfileModal({
   onClose: () => void;
 }) {
   const t = useTranslations();
-  const { formatDate } = useFormat();
+  const { formatDate, locale } = useFormat();
+
+  function formatDateTime(value: string | null | undefined) {
+    if (!value) {
+      return "—";
+    }
+
+    return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(value));
+  }
 
   const rows = [
     {
@@ -27,6 +41,14 @@ export default function AdminSubscriberProfileModal({
     {
       label: t("admin.subscribersColEmail"),
       value: profile.email ?? "—",
+    },
+    {
+      label: t("admin.subscribersColLastSignIn"),
+      value: formatDateTime(profile.last_sign_in_at),
+    },
+    {
+      label: t("admin.subscribersColLastSeen"),
+      value: formatDateTime(profile.last_seen_at),
     },
     {
       label: t("admin.subscribersColCreated"),

@@ -67,7 +67,7 @@ export default function PlanMonthPanel({
           />
         </div>
 
-        <div className="space-y-3">
+        <div data-tour="plan-expenses" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-semibold text-slate-900">المصروفات</h3>
             <button

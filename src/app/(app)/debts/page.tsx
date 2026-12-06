@@ -21,7 +21,7 @@ export default function DebtsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div data-tour="debts-heading" className="space-y-6">
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-3xl bg-rose-600 p-5 text-white shadow-sm">
           <p className="text-sm text-rose-100">عليّ</p>

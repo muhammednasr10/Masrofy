@@ -7,6 +7,10 @@ import {
 } from "@/lib/custody/personal-available-warning";
 import { createClient } from "@/lib/supabase/client";
 import {
+  prefillCreditRepayForm,
+  validateCreditRepayForm,
+} from "@/lib/wallets/credit-repay";
+import {
   executeWalletTransfer,
   getWalletTransferErrorMessage,
 } from "@/lib/wallets/transfer-service";
@@ -16,6 +20,8 @@ import {
 } from "@/lib/wallets/transfer";
 import type { InternalWalletTransfer, Transaction, Wallet } from "@/lib/types/database";
 import { formatCurrency } from "@/lib/utils/format";
+
+type TransferModalKind = "transfer" | "creditRepay" | null;
 
 type UseWalletTransfersOptions = {
   defaultWalletId: string;
@@ -41,7 +47,7 @@ export function useWalletTransfers({
   clearFeedback,
 }: UseWalletTransfersOptions) {
   const [internalTransfers, setInternalTransfers] = useState<InternalWalletTransfer[]>([]);
-  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [transferModalKind, setTransferModalKind] = useState<TransferModalKind>(null);
   const [transferForm, setTransferForm] = useState<WalletTransferFormState>(
     prefillWalletTransferForm(transferableWalletIds, defaultWalletId),
   );
@@ -54,11 +60,20 @@ export function useWalletTransfers({
   const openTransferModal = useCallback(() => {
     clearFeedback();
     setTransferForm(prefillWalletTransferForm(transferableWalletIds, defaultWalletId));
-    setShowTransferModal(true);
+    setTransferModalKind("transfer");
   }, [clearFeedback, defaultWalletId, transferableWalletIds]);
 
+  const openCreditRepayModal = useCallback(
+    (creditWalletId?: string) => {
+      clearFeedback();
+      setTransferForm(prefillCreditRepayForm(wallets, defaultWalletId, creditWalletId ?? ""));
+      setTransferModalKind("creditRepay");
+    },
+    [clearFeedback, defaultWalletId, wallets],
+  );
+
   const closeTransferModal = useCallback(() => {
-    setShowTransferModal(false);
+    setTransferModalKind(null);
   }, []);
 
   async function handleTransferSubmit(event: FormEvent<HTMLFormElement>) {
@@ -68,6 +83,13 @@ export function useWalletTransfers({
     setMessage(null);
 
     try {
+      if (transferModalKind === "creditRepay") {
+        const repayError = validateCreditRepayForm(transferForm, wallets);
+        if (repayError) {
+          throw new Error(repayError);
+        }
+      }
+
       const supabase = createClient();
       const fromWallet = wallets.find((wallet) => wallet.id === transferForm.fromWalletId);
       const { data: allocationRows } = await supabase
@@ -103,9 +125,10 @@ export function useWalletTransfers({
         setInternalTransfers((current) => [transfer, ...current]);
       }
 
-      setShowTransferModal(false);
+      const wasCreditRepay = transferModalKind === "creditRepay";
+      setTransferModalKind(null);
       setTransferForm(prefillWalletTransferForm(transferableWalletIds, defaultWalletId));
-      setMessage("تم التحويل بين المحافظ.");
+      setMessage(wasCreditRepay ? "تم سداد الكريديت." : "تم التحويل بين المحافظ.");
       await onTransferred();
     } catch (transferError) {
       setError(getWalletTransferErrorMessage(transferError));
@@ -116,12 +139,14 @@ export function useWalletTransfers({
 
   return {
     internalTransfers,
-    showTransferModal,
+    showTransferModal: transferModalKind === "transfer",
+    showCreditRepayModal: transferModalKind === "creditRepay",
     transferForm,
     transferring,
     setTransferForm,
     setTransferHistory,
     openTransferModal,
+    openCreditRepayModal,
     closeTransferModal,
     handleTransferSubmit,
   };

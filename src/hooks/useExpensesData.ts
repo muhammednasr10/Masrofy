@@ -13,6 +13,10 @@ import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, Transaction, Wallet } from "@/lib/types/database";
 import { isBrowserOnline, saveExpensesCache, type OfflineTransaction } from "@/lib/offline";
+import {
+  loadCustodyLabelsByTransactionId,
+  type CustodyLabelByTransactionId,
+} from "@/lib/custody/transaction-labels";
 import { summarizeTransactions } from "@/lib/utils/summary";
 
 export function useExpensesData() {
@@ -32,6 +36,7 @@ export function useExpensesData() {
   );
   const [currency, setCurrency] = useState("EGP");
   const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
+  const [custodyLabelsByTx, setCustodyLabelsByTx] = useState<CustodyLabelByTransactionId>({});
   const [loading, setLoading] = useState(true);
   const [usingOfflineCache, setUsingOfflineCache] = useState(false);
 
@@ -91,6 +96,7 @@ export function useExpensesData() {
 
     if (result.kind === "offline-cache") {
       applySnapshot(result.snapshot, { fromCache: true });
+      setCustodyLabelsByTx({});
       setLoading(false);
       return;
     }
@@ -102,12 +108,20 @@ export function useExpensesData() {
       } else {
         setError(result.message);
       }
+      setCustodyLabelsByTx({});
       setLoading(false);
       return;
     }
 
     applySnapshot(result.snapshot, { fromCache: false });
     setAttachmentUrls(result.attachmentUrls);
+
+    try {
+      setCustodyLabelsByTx(await loadCustodyLabelsByTransactionId(supabase));
+    } catch {
+      setCustodyLabelsByTx({});
+    }
+
     setLoading(false);
   }, [applySnapshot, month.end, month.start, setError, setMessage]);
 
@@ -198,6 +212,7 @@ export function useExpensesData() {
     currency,
     attachmentUrls,
     setAttachmentUrls,
+    custodyLabelsByTx,
     persistSnapshot,
     ingestCategory,
     setError,

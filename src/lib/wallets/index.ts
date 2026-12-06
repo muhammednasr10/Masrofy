@@ -11,3 +11,4 @@ export * from "@/lib/wallets/reconciliation-labels";
 export * from "@/lib/wallets/set-current-balance";
 export * from "@/lib/wallets/transfer";
 export * from "@/lib/wallets/transfer-service";
+export * from "@/lib/wallets/view-prefs";

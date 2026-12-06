@@ -9,13 +9,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import RevealBalancesPasswordModal from "@/components/dashboard/RevealBalancesPasswordModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import {
+  BALANCE_PRIVACY_CHANGED_EVENT,
+  loadBalancesVisible,
+  loadRequirePasswordForBalances,
+  saveBalancesVisible,
+} from "@/lib/dashboard/balance-visibility-prefs";
 
-const STORAGE_KEY = "masrofy:dashboard-balances-visible";
 export const BALANCE_MASK = "••••••";
 
 type DashboardBalanceVisibilityContextValue = {
   balancesVisible: boolean;
+  requirePassword: boolean;
   toggleBalances: () => void;
   maskBalance: (value: string, sensitive?: boolean) => string;
 };
@@ -25,20 +32,51 @@ const DashboardBalanceVisibilityContext =
 
 export function DashboardBalanceVisibilityProvider({ children }: { children: ReactNode }) {
   const [balancesVisible, setBalancesVisible] = useState(false);
+  const [requirePassword, setRequirePassword] = useState(false);
+  const [passwordPromptOpen, setPasswordPromptOpen] = useState(false);
 
   useEffect(() => {
-    if (window.localStorage.getItem(STORAGE_KEY) === "true") {
-      setBalancesVisible(true);
+    setBalancesVisible(loadBalancesVisible());
+    setRequirePassword(loadRequirePasswordForBalances());
+
+    function syncFromStorage() {
+      setBalancesVisible(loadBalancesVisible());
+      setRequirePassword(loadRequirePasswordForBalances());
     }
+
+    window.addEventListener(BALANCE_PRIVACY_CHANGED_EVENT, syncFromStorage);
+    window.addEventListener("storage", syncFromStorage);
+
+    return () => {
+      window.removeEventListener(BALANCE_PRIVACY_CHANGED_EVENT, syncFromStorage);
+      window.removeEventListener("storage", syncFromStorage);
+    };
+  }, []);
+
+  const revealBalances = useCallback(() => {
+    setBalancesVisible(true);
+    saveBalancesVisible(true);
+    setPasswordPromptOpen(false);
+  }, []);
+
+  const hideBalances = useCallback(() => {
+    setBalancesVisible(false);
+    saveBalancesVisible(false);
   }, []);
 
   const toggleBalances = useCallback(() => {
-    setBalancesVisible((current) => {
-      const next = !current;
-      window.localStorage.setItem(STORAGE_KEY, String(next));
-      return next;
-    });
-  }, []);
+    if (balancesVisible) {
+      hideBalances();
+      return;
+    }
+
+    if (requirePassword) {
+      setPasswordPromptOpen(true);
+      return;
+    }
+
+    revealBalances();
+  }, [balancesVisible, hideBalances, requirePassword, revealBalances]);
 
   const maskBalance = useCallback(
     (value: string, sensitive = true) => {
@@ -54,15 +92,22 @@ export function DashboardBalanceVisibilityProvider({ children }: { children: Rea
   const value = useMemo(
     () => ({
       balancesVisible,
+      requirePassword,
       toggleBalances,
       maskBalance,
     }),
-    [balancesVisible, toggleBalances, maskBalance],
+    [balancesVisible, requirePassword, toggleBalances, maskBalance],
   );
 
   return (
     <DashboardBalanceVisibilityContext.Provider value={value}>
       {children}
+      {passwordPromptOpen ? (
+        <RevealBalancesPasswordModal
+          onClose={() => setPasswordPromptOpen(false)}
+          onSuccess={revealBalances}
+        />
+      ) : null}
     </DashboardBalanceVisibilityContext.Provider>
   );
 }

@@ -1,3 +1,7 @@
+"use client";
+
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+
 type AccountProfileHeaderProps = {
   initials: string;
   fullName: string;
@@ -9,6 +13,8 @@ export default function AccountProfileHeader({
   fullName,
   email,
 }: AccountProfileHeaderProps) {
+  const t = useTranslations();
+
   return (
     <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
       <div className="flex items-center gap-4">
@@ -16,7 +22,9 @@ export default function AccountProfileHeader({
           {initials}
         </div>
         <div>
-          <h2 className="text-2xl font-semibold text-slate-900">{fullName.trim() || "حسابي"}</h2>
+          <h2 className="text-2xl font-semibold text-slate-900">
+            {fullName.trim() || t("account.myAccount")}
+          </h2>
           <p className="text-sm text-slate-500">{email}</p>
         </div>
       </div>

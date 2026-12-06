@@ -15,26 +15,7 @@ type ExpensesToolbarProps = {
   categories: Category[];
   currency: string;
   onAddTransaction: () => void;
-  onVoiceCapture?: () => void;
 };
-
-function MicIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden>
-      <path
-        d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <path
-        d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export default function ExpensesToolbar({
   transactions,
@@ -42,7 +23,6 @@ export default function ExpensesToolbar({
   categories,
   currency,
   onAddTransaction,
-  onVoiceCapture,
 }: ExpensesToolbarProps) {
   const t = useTranslations();
   const { formatCurrency, formatDate } = useFormat();
@@ -126,18 +106,6 @@ export default function ExpensesToolbar({
       >
         <span aria-hidden>+</span>
       </button>
-      {onVoiceCapture ? (
-        <button
-          type="button"
-          data-tour="expenses-voice"
-          onClick={onVoiceCapture}
-          aria-label={t("expenses.voiceCapture")}
-          title={t("expenses.voiceCapture")}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 transition hover:bg-emerald-100"
-        >
-          <MicIcon className="h-4 w-4" />
-        </button>
-      ) : null}
       <button
         type="button"
         onClick={handleExcel}

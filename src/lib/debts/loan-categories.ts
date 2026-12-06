@@ -1,5 +1,6 @@
-import type { Category, CategoryFlow, TransactionType } from "@/lib/types/database";
+import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
 import type { DebtDirection } from "@/lib/debts/balance";
+import type { Category, CategoryFlow, TransactionType } from "@/lib/types/database";
 
 export const LOAN_CATEGORY_NAME = "سلفة";
 export const LOAN_REPAY_CATEGORY_NAME = "رد السلفة";
@@ -34,12 +35,12 @@ export function isLoanLinkedCategory(
   return getLoanCategoryKind(category) !== null;
 }
 
-/** Loan cats stay selectable for both income and expense even if stored as expense flow. */
+/** Loan/custody cats stay selectable for both income and expense even if stored as expense flow. */
 export function categoryMatchesTransactionFlow(
   category: Pick<Category, "name"> & { flow?: CategoryFlow | null; special_key?: string | null },
   type: Extract<TransactionType, "income" | "expense">,
 ) {
-  if (isLoanLinkedCategory(category)) {
+  if (isLoanLinkedCategory(category) || isCustodyLinkedCategory(category)) {
     return true;
   }
 

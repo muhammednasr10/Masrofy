@@ -13,7 +13,15 @@ export function fallbackDefaultCategories(): Array<
     flow: "expense" as const,
     sort_order: index + 1,
     special_key:
-      category.name === "سلفة" ? "loan" : category.name === "رد السلفة" ? "loan_repay" : null,
+      category.name === "سلفة"
+        ? "loan"
+        : category.name === "رد السلفة"
+          ? "loan_repay"
+          : category.name === "أمانة"
+            ? "custody"
+            : category.name === "رد الأمانة"
+              ? "custody_return"
+              : null,
   }));
 }
 

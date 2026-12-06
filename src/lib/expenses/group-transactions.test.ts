@@ -14,7 +14,8 @@ function makeTx(
     transaction_date: "2026-11-10",
     created_at: "2026-11-10T10:00:00.000Z",
     transfer_role: null,
-    transfer_group_id: null,
+    internal_transfer_id: null,
+    recurring_transaction_id: null,
     ...overrides,
   } as OfflineTransaction;
 }
@@ -38,5 +39,42 @@ describe("groupIdenticalTransactions", () => {
     expect(rows[0].groupCount).toBe(2);
     expect(rows[1].amount).toBe(20);
     expect(rows[1].groupCount).toBe(1);
+  });
+
+  it("collapses transfer out/in legs into one row", () => {
+    const rows = groupIdenticalTransactions([
+      makeTx({
+        id: "out",
+        amount: 500,
+        type: "transfer",
+        transfer_role: "out",
+        wallet_id: "cash",
+        category_id: null,
+        internal_transfer_id: "tr-1",
+        wallets: { name: "كاش", icon: "💵", color: "#000" },
+        created_at: "2026-11-10T09:00:00.000Z",
+      }),
+      makeTx({
+        id: "in",
+        amount: 500,
+        type: "transfer",
+        transfer_role: "in",
+        wallet_id: "bank",
+        category_id: null,
+        internal_transfer_id: "tr-1",
+        wallets: { name: "بنك", icon: "🏦", color: "#000" },
+        created_at: "2026-11-10T09:00:01.000Z",
+      }),
+    ]);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].amount).toBe(500);
+    expect(rows[0].groupCount).toBe(2);
+    expect(rows[0].transferPair).toEqual({
+      fromWalletId: "cash",
+      toWalletId: "bank",
+      fromWalletLabel: "💵 كاش",
+      toWalletLabel: "🏦 بنك",
+    });
   });
 });

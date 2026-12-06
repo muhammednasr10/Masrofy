@@ -32,6 +32,39 @@ type WalletBalanceCellProps = {
 const listAmountClass = "amount-inline text-slate-900";
 const detailAmountClass = "amount-text text-slate-900";
 
+function CustodySplitLines({
+  personal,
+  custody,
+  currency,
+  alignEnd = false,
+}: {
+  personal: number;
+  custody: number;
+  currency: string;
+  alignEnd?: boolean;
+}) {
+  const t = useTranslations();
+
+  if (!(custody > 0)) {
+    return null;
+  }
+
+  return (
+    <div className={`wrap-text space-y-0.5 text-xs text-sky-700 ${alignEnd ? "text-end" : ""}`}>
+      <p>
+        {t("wallets.personalOnWallet", {
+          amount: formatCurrency(personal, currency),
+        })}
+      </p>
+      <p>
+        {t("wallets.custodyOnWallet", {
+          amount: formatCurrency(custody, currency),
+        })}
+      </p>
+    </div>
+  );
+}
+
 function WalletBalanceCellComponent({
   wallet,
   transactions,
@@ -41,47 +74,25 @@ function WalletBalanceCellComponent({
   custodyAllocations = [],
   compact = false,
 }: WalletBalanceCellProps) {
-  const t = useTranslations();
   const amountClass = compact ? listAmountClass : detailAmountClass;
 
   if (aggregatedSummary) {
     return (
-      <div className={compact ? "text-end" : "space-y-1"}>
+      <div className={compact ? "space-y-1 text-end" : "space-y-1"}>
         <p className={amountClass}>
           {formatCurrency(aggregatedSummary.assetTotal, currency)}
         </p>
-        {aggregatedSummary.custodyTotal > 0 ? (
-          <p className="wrap-text text-xs text-sky-700">
-            {t("wallets.custodyOnWallet", {
-              amount: formatCurrency(aggregatedSummary.custodyTotal, currency),
-            })}
-            {" · "}
-            {t("wallets.personalOnWallet", {
-              amount: formatCurrency(aggregatedSummary.personalAvailable, currency),
-            })}
+        <CustodySplitLines
+          personal={aggregatedSummary.personalAvailable}
+          custody={aggregatedSummary.custodyTotal}
+          currency={currency}
+          alignEnd={compact}
+        />
+        {!compact && aggregatedSummary.parentOwnBalance < 0 ? (
+          <p className="wrap-text text-sm leading-6 text-amber-700">
+            حركة سالبة على الحساب مباشرة{" "}
+            {formatCurrency(aggregatedSummary.parentOwnBalance, currency)} — مش داخلة في المجموع
           </p>
-        ) : null}
-        {!compact ? (
-          <>
-            <p className="wrap-text text-sm leading-6 text-slate-500">
-              رصيد المحفظة والفروع (بدون كريديت)
-            </p>
-            {aggregatedSummary.parentOwnBalance < 0 ? (
-              <p className="wrap-text text-sm leading-6 text-amber-700">
-                حركة سالبة على الحساب مباشرة{" "}
-                {formatCurrency(aggregatedSummary.parentOwnBalance, currency)} — مش داخلة في
-                المجموع
-              </p>
-            ) : null}
-            {aggregatedSummary.creditNotes.map((note) => (
-              <p key={note.walletName} className="wrap-text text-sm leading-6 text-amber-700">
-                ملاحظة: {note.walletName} — مستحق {formatCurrency(note.owed, currency)}
-                {note.limit != null
-                  ? ` • متاح ${formatCurrency(note.available ?? 0, currency)}`
-                  : ""}
-              </p>
-            ))}
-          </>
         ) : null}
       </div>
     );
@@ -92,21 +103,23 @@ function WalletBalanceCellComponent({
     const available = getCreditAvailable(wallet, transactions);
 
     return (
-      <div className={compact ? "text-end" : "space-y-1"}>
-        <p className={`wrap-text ${compact ? "amount-inline text-red-600" : "font-semibold text-red-600"}`}>
+      <div className={compact ? "space-y-0.5 text-end" : "space-y-1"}>
+        <p
+          className={`wrap-text ${
+            compact ? "amount-inline text-red-600" : "font-semibold text-red-600"
+          }`}
+        >
           مستحق: {formatCurrency(owed, currency)}
         </p>
+        {available != null ? (
+          <p className={`wrap-text ${compact ? "text-xs text-emerald-700" : "text-sm text-emerald-700"}`}>
+            متاح: {formatCurrency(available, currency)}
+          </p>
+        ) : null}
         {!compact && wallet.credit_limit != null ? (
-          <>
-            <p className="wrap-text text-sm text-slate-500">
-              الحد: {formatCurrency(Number(wallet.credit_limit), currency)}
-            </p>
-            {available != null ? (
-              <p className="wrap-text text-sm text-emerald-700">
-                متاح: {formatCurrency(available, currency)}
-              </p>
-            ) : null}
-          </>
+          <p className="wrap-text text-sm text-slate-500">
+            الحد: {formatCurrency(Number(wallet.credit_limit), currency)}
+          </p>
         ) : null}
       </div>
     );
@@ -128,15 +141,14 @@ function WalletBalanceCellComponent({
   const personal = getWalletPersonalAvailable(actual, custody);
 
   return (
-    <div className={compact ? "text-end" : "space-y-1"}>
+    <div className={compact ? "space-y-1 text-end" : "space-y-1"}>
       <p className={amountClass}>{formatCurrency(actual, currency)}</p>
-      {custody > 0 ? (
-        <p className="wrap-text text-xs text-sky-700">
-          {t("wallets.custodyOnWallet", { amount: formatCurrency(custody, currency) })}
-          {" · "}
-          {t("wallets.personalOnWallet", { amount: formatCurrency(personal, currency) })}
-        </p>
-      ) : null}
+      <CustodySplitLines
+        personal={personal}
+        custody={custody}
+        currency={currency}
+        alignEnd={compact}
+      />
     </div>
   );
 }

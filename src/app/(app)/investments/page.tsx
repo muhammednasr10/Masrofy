@@ -63,7 +63,7 @@ export default function InvestmentsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div data-tour="investments-heading" className="space-y-6">
       <InvestmentsSummaryCard
         totalCostBasis={summary.totalCostBasis}
         totalCurrentValue={summary.totalCurrentValue}

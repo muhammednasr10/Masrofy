@@ -32,7 +32,7 @@
     "categories": "الفئات",
     "admin": "الإدارة",
     "adminSettings": "الإدارة",
-    "account": "الحساب",
+    "account": "الإعدادات",
     "guide": "دليل المستخدم",
     "more": "المزيد",
     "primarySection": "الأساسي"
@@ -111,14 +111,37 @@
   },
   "admin": {
     "settingsTitle": "الإدارة",
-    "settingsDesc": "إدارة المشتركين والأسعار والفئات الافتراضية للبرنامج.",
+    "settingsDesc": "إدارة المشتركين والأسعار والفئات الافتراضية والدعم الفني.",
     "tabSubscribers": "المشتركين",
-    "tabPricing": "الأسعار",
+    "tabPricing": "التسعير",
     "tabDefaults": "افتراضي",
+    "tabSupport": "الدعم الفني",
     "tabAccounts": "الحسابات",
-    "pricingTitle": "أسعار الاشتراك",
-    "pricingDesc": "حدّد السعر الشهري؛ السنوي يتحسب تلقائي بخصم 20٪.",
+    "supportTitle": "الدعم الفني",
+    "supportDesc": "بيانات التواصل اللي تظهر للمستخدمين في إعدادات الدعم.",
+    "supportEmail": "الإيميل",
+    "supportPhone": "رقم واتساب / التليفون",
+    "supportPhoneHint": "بالصيغة الدولية بدون + (مثال: 201012345678).",
+    "supportFacebook": "فيسبوك",
+    "supportInstagram": "إنستجرام",
+    "supportTiktok": "تيك توك",
+    "supportX": "X (تويتر)",
+    "supportSave": "حفظ بيانات الدعم",
+    "supportSaving": "جاري الحفظ...",
+    "supportSaved": "تم حفظ بيانات الدعم الفني.",
+    "pricingTitle": "تسعير الاشتراك",
+    "pricingDesc": "حدّد السعر الشهري ونسبة خصم الاشتراك السنوي.",
     "pricingMonthly": "السعر الشهري",
+    "pricingAnnualDiscount": "نسبة خصم السنوي (%)",
+    "pricingAnnualDiscountHint": "مثال: 20 يعني توفير 20٪ عن دفع 12 شهر.",
+    "addonsTitle": "صفحات إضافية",
+    "addonsDesc": "حدّد الصفحات اللي محتاجة مبلغ إضافي، وسعر كل واحدة. الفتح للمشترك من تعديل المشترك.",
+    "addonsEmpty": "لا توجد صفحات إضافية. شغّل ملف 053_ensure_subscription_addons.sql في Supabase ثم حدّث الصفحة.",
+    "addonsPrice": "سعر الفتح",
+    "addonsRequiresPurchase": "محتاجة شراء",
+    "addonsActive": "مفعّلة",
+    "addonsSaved": "تم حفظ الإضافة.",
+    "subscriberAddonsTitle": "الإضافات المفتوحة للمشترك",
     "pricingMonthlyPreview": "شهري",
     "pricingAnnualPreview": "سنوي بعد خصم 20٪",
     "pricingAnnualSave": "توفير {amount} سنويًا",
@@ -143,6 +166,8 @@
     "subscribersColEmail": "الإيميل",
     "subscribersColStatus": "الحالة",
     "subscribersColCreated": "الإنشاء",
+    "subscribersColLastSignIn": "آخر دخول",
+    "subscribersColLastSeen": "آخر نشاط",
     "subscribersColActions": "إجراء",
     "subscribersPhone": "رقم التليفون",
     "subscribersProfileTitle": "البيانات الشخصية",
@@ -197,11 +222,22 @@
     "monthlyLabel": "الاشتراك الشهري",
     "monthlyHint": "كل شهر",
     "annualLabel": "الاشتراك السنوي",
-    "annualSave": "وفّر {amount} (خصم {percent}%)"
+    "annualSave": "وفّر {amount} (خصم {percent}%)",
+    "addonLockedEyebrow": "إضافة مدفوعة",
+    "addonLockedDesc": "الصفحة دي مش ضمن الاشتراك العادي. تواصل مع الدعم أو الإدارة لتفعيلها بعد سداد مبلغ الفتح.",
+    "addonContactSupport": "فتح الإعدادات / الدعم",
+    "addonBackHome": "الرجوع للرئيسية"
   },
   "dashboard": {
     "showBalances": "إظهار الأرصدة",
     "hideBalances": "إخفاء الأرصدة",
+    "revealPasswordTitle": "تأكيد لإظهار الأرصدة",
+    "revealPasswordSubtitle": "اكتب كلمة مرور حسابك عشان تظهر أرقام الصفحة الرئيسية.",
+    "revealPasswordConfirm": "إظهار الأرصدة",
+    "revealPasswordChecking": "جاري التحقق...",
+    "revealPasswordRequired": "اكتب كلمة المرور.",
+    "revealPasswordWrong": "كلمة المرور غير صحيحة.",
+    "revealPasswordFailed": "تعذّر التحقق. حاول مرة تانية.",
     "spendLeft": "المتبقي للصرف {amount}",
     "spendOver": "صرفت أكتر من الخطة بـ {amount}",
     "closestCategory": "أقرب فئة للحد: {icon} {name} {percent}%",
@@ -280,8 +316,8 @@
     "savingsDesc": "تابع تقدمك نحو أهدافك المالية",
     "savingsActive": "{count} هدف نشط • {progress}%",
     "savingsEmpty": "أضف هدف ادّخار",
-    "accountTitle": "الحساب",
-    "accountDesc": "الإعدادات والملف الشخصي",
+    "accountTitle": "الإعدادات",
+    "accountDesc": "الملف الشخصي والتفضيلات والأمان",
     "accountDefault": "حسابك",
     "accountCurrency": "العملة: {currency}",
     "hubHello": "أهلاً بيك",
@@ -335,6 +371,13 @@
     "loginLink": "سجّل الدخول"
   },
   "account": {
+    "pageTitle": "الإعدادات",
+    "pageSubtitle": "إدارة الملف الشخصي والتفضيلات والأمان وبياناتك.",
+    "tabProfile": "الملف الشخصي",
+    "tabPreferences": "التفضيلات",
+    "tabSecurity": "الأمان",
+    "tabData": "البيانات",
+    "tabSupport": "الدعم",
     "myAccount": "حسابي",
     "statsWallets": "عدد المحافظ",
     "statsCategories": "عدد الفئات",
@@ -363,6 +406,10 @@
     "supportTitle": "الدعم الفني",
     "supportSubtitle": "واجهت مشكلة أو عندك استفسار؟ تواصل معنا مباشرة.",
     "whatsappSupport": "تواصل عبر واتساب",
+    "supportFacebook": "فيسبوك",
+    "supportInstagram": "إنستجرام",
+    "supportTiktok": "تيك توك",
+    "supportX": "X",
     "legalTitle": "قانوني",
     "legalSubtitle": "راجع سياسات استخدام Masrofy وحقوقك في بياناتك.",
     "privacy": "سياسة الخصوصية",
@@ -377,6 +424,7 @@
     "pwaUnavailable": "التثبيت متاح من Chrome أو Edge على Android، أو Safari على iPhone.",
     "notificationsTitle": "إشعارات الاستحقاق",
     "notificationsSubtitle": "نبّهك لما الإيجار أو الاشتراك أو أي عملية متكررة تستحق — حتى لو التطبيق مش مفتوح.",
+    "notificationsBootstrapHint": "الإشعارات مفعّلة افتراضيًا للحساب الجديد. اسمح للمتصفح عشان توصلك التنبيهات.",
     "notificationsEnable": "تفعيل الإشعارات",
     "notificationsDisable": "إيقاف الإشعارات",
     "notificationsEnabled": "الإشعارات مفعّلة على هذا الجهاز.",
@@ -386,7 +434,12 @@
     "dailyReminderHint": "الإشعار يوصل لما التطبيق يكون مفتوح، أو أول ما تفتحه بعد الميعاد في نفس اليوم.",
     "dailyReminderToday": "ميعاد: انت صرفت إيه النهاردة؟",
     "dailyReminderMissed": "ميعاد: لو مسجلتش مصاريف أمس",
-    "dailyReminderEnabled": "التذكير اليومي شغال"
+    "dailyReminderEnabled": "التذكير اليومي شغال",
+    "balancePrivacyTitle": "خصوصية الأرصدة",
+    "balancePrivacySubtitle": "العين في الصفحة الرئيسية تقدر تخفي الأرقام. اختَر لو عايز الإظهار يطلب كلمة مرور ولا لأ.",
+    "balanceRequirePassword": "طلب كلمة مرور قبل إظهار الأرصدة",
+    "balanceRequirePasswordOn": "مفعّل — العين هتطلب كلمة المرور قبل الكشف",
+    "balanceRequirePasswordOff": "متوقف — العين بتكشف الأرقام مباشرة"
   },
   "expenses": {
     "loading": "جاري تحميل المعاملات...",
@@ -419,7 +472,7 @@
     "addModalSubtitle": "المحفظة والتاريخ مرة واحدة. كل سطر فئة ومبلغ، وEnter يضيف السطر التالي.",
     "addLine": "سطر",
     "removeLine": "حذف السطر",
-    "batchEnterHint": "Enter في المبلغ أو الملاحظة يضيف سطراً جديداً",
+    "batchEnterHint": "Enter: فئة → مبلغ → ملاحظة → سطر جديد",
     "formSaveMany": "حفظ {count} معاملات",
     "editModalTitle": "تعديل المعاملة",
     "editModalSubtitle": "عدّل المبلغ أو التاريخ أو المحفظة أو الفئة.",
@@ -447,6 +500,10 @@
     "typeAll": "الكل",
     "typeExpense": "مصروف",
     "typeIncome": "دخل",
+    "typeTransfer": "تحويل",
+    "typeTransferOut": "تحويل خارج",
+    "typeTransferIn": "تحويل وارد",
+    "transferArrow": "→",
     "category": "الفئة",
     "allCategories": "كل الفئات",
     "wallet": "المحفظة",
@@ -473,6 +530,7 @@
     "dailySummaryTotalIncome": "إجمالي الإيراد",
     "dailySummaryTotalExpense": "إجمالي الصرف",
     "dailySummaryTotalNet": "صافي الشهر",
+    "dailySummaryWalletsTotal": "إجمالي المحافظ الحالي",
     "dailySummaryNet": "الفرق",
     "dailySummaryToday": "اليوم",
     "noResults": "لا توجد عمليات مطابقة للفلتر.",
@@ -487,6 +545,9 @@
     "formParty": "الجهة",
     "formPartyPlaceholder": "جهة موجودة أو اسم جديد",
     "formPartyHint": "هتتسجل في صفحة الديون. اختَر جهة سابقة أو اكتب اسم جديد.",
+    "formCustodyParty": "صاحب الأمانة",
+    "formCustodyPartyPlaceholder": "اسم صاحب الأمانة",
+    "formCustodyPartyHint": "هتتسجل في الأمانات. أمانة = استلام/زيادة، رد الأمانة = تسليم فلوس الأمانة.",
     "addMethodTitle": "هتضيف إزاي؟",
     "addMethodSubtitle": "اختَر أسرع طريقة للدفعة دي.",
     "addMethodManual": "إدخال يدوي",
@@ -512,14 +573,22 @@
     "imagePickHint": "JPEG أو PNG أو WebP — حد أقصى 4 ميجا",
     "imagePreviewAlt": "معاينة الصورة المختارة",
     "imageLocalHint": "التحليل يتم على جهازك مجانًا (OCR) من غير OpenAI ولا رصيد.",
+    "imageHybridHint": "هنجرب التحليل الذكي الأول، ولو مش متاح هنستخدم التحليل المحلي المجاني. راجع المبالغ وعدّلها قبل الحفظ.",
     "imageExternalConsent": "فاهم إن الصورة هتتبعت لخدمة معالجة خارجية للتحليل، ومش هتتسيب على سيرفراتنا بعد المعالجة.",
     "imageAnalyze": "تحليل الصورة",
-    "imageProcessing": "جاري قراءة النص من الصورة...",
+    "imageAnalyzeAgain": "حلّل تاني",
+    "imageProcessing": "جاري تحليل الصورة...",
     "imageReplace": "تبديل الصورة",
     "imageRetry": "جرّب صورة تانية",
-    "imageReady": "لقينا {count} معاملة محتملة — مفيش حاجة اتحفظت لسه.",
+    "imageReady": "عدّل المبالغ تحت لو محتاج — لسه مفيش حاجة اتحفظت ({count}).",
     "imageTranscript": "النص المقروء من الصورة",
-    "imageReview": "راجع {count} معاملة",
+    "imageSourceAi": "المصدر: تحليل ذكي",
+    "imageSourceLocal": "المصدر: تحليل محلي مجاني",
+    "imageRowLabel": "سطر {index}",
+    "imageRowAmount": "المبلغ",
+    "imageRowNote": "ملاحظة",
+    "imageRowRemove": "حذف",
+    "imageReview": "كمّل بمراجعة {count}",
 
     "categoryMissingTitle": "الفئة غير موجودة",
     "categoryMissingPrompt": "الفئة [{name}] غير موجودة، هل تريد إضافتها؟",
@@ -529,6 +598,16 @@
     "categoryMissingExclude": "استبعاد المعاملة",
     "draftSummary": "{count} سطر · مصروفات {expenses} · دخل {income}",
     "amountNeedsReview": "المبلغ محتاج مراجعة",
+    "fundingTitle": "تمويل من أمانة",
+    "fundingHint": "مثال: اشتراك 1000 = 500 من فلوسك + 500 من أمانة صديق.",
+    "fundingEmpty": "مفيش أمانة مفتوحة على المحفظة دي. من المحافظ: استلم/احجز أمانة على نفس الكارت، بعدين ارجع هنا واضغط «استخدم أمانة» وحدد 500.",
+    "fundingAdd": "استخدم أمانة",
+    "fundingAddAnother": "+ أمانة تانية",
+    "fundingAmount": "المبلغ",
+    "fundingRemove": "حذف",
+    "fundingRemaining": "المتبقي: {amount}",
+    "fundingPersonal": "منك",
+    "fundingCustody": "من الأمانة",
     "partialSaveResult": "اتحفظ {saved}. فشل {failed}.",
     "partialSaveFailedDetail": "تعذر حفظ {count} سطر.",
     "formReceipt": "مرفق (إيصال / فاتورة)",
@@ -562,8 +641,23 @@
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
     "defaultWallet": "المحفظة الافتراضية",
+    "setDefaultAction": "تعيين {name} كمحفظة افتراضية",
+    "setDefaultConfirm": "تخلي «{name}» هي المحفظة الافتراضية؟",
     "updateBalances": "🔄 تحديث أرصدة المحافظ",
     "transfer": "↔ تحويل",
+    "creditRepay": "💳 سداد كريديت",
+    "creditRepayTitle": "سداد كريديت",
+    "creditRepayDesc": "حوّل من كاش أو ديبت لمحفظة الكريديت عشان المستحق يقل — من غير ما يتسجل مصروف.",
+    "creditRepayFrom": "من محفظة الدفع",
+    "creditRepayTo": "إلى كريديت",
+    "creditRepayAmount": "مبلغ السداد",
+    "creditRepayOwed": "المستحق الحالي: {amount}",
+    "creditRepayFull": "سدّد المستحق كامل",
+    "creditRepayPickWallet": "اختَر محفظة الدفع",
+    "creditRepayPickCredit": "اختَر محفظة الكريديت",
+    "creditRepaySubmit": "تنفيذ السداد",
+    "creditRepaySubmitting": "جاري السداد...",
+    "creditRepayDone": "تم سداد الكريديت من المحفظة دي.",
     "addWallet": "+ إضافة محفظة",
     "netWealth": "صافي ثروتك (بدون كريديت)",
     "liquidWealth": "إجمالي الثروة السائلة (بدون كريديت)",
@@ -579,6 +673,9 @@
     "empty": "ابدأ بإضافة أول محفظة.",
     "openDetails": "اضغط لعرض التفاصيل والمعاملات",
     "sectionTitle": "محافظك",
+    "openCardDetails": "عرض التفاصيل ←",
+    "viewCards": "كروت",
+    "viewList": "قائمة",
     "sectionDesc": "اضغط على محفظة لعرض التفاصيل والإجراءات.",
     "walletColumn": "المحفظة",
     "balanceLabel": "الرصيد",
@@ -684,7 +781,7 @@
     "typeBadge": "أمانة",
     "typeBadgeIn": "أمانة واردة",
     "typeBadgeOut": "أمانة خارجة",
-    "personalAvailableWarning": "المبلغ أكبر من المتاح الشخصي ({available}). حقوق الأمانة مش هتتخصم تلقائي — المتابعة تعني عجز شخصي.",
+    "personalAvailableWarning": "المبلغ أكبر من المتاح الشخصي ({available}). لو جزء من الفلوس أمانة، استخدم تمويل المعاملة من الأمانة. المتابعة من غير كده تعني عجز شخصي.",
     "personalAvailableConfirm": "متابعة على أي حال؟"
   },
   "investments": {
@@ -808,10 +905,25 @@
     },
     "tourSection": {
       "title": "الجولة التفاعلية",
-      "subtitle": "هايلايت على العناصر المهمة مع شرح قصير. إنهاء الجولة غير مرتبط باكتمال إعداد الحساب.",
+      "subtitle": "تبدأ من الصفحة الرئيسية وتعدّي على كل صفحة بأكثر من هايلايت وشرح قصير لكل عنصر مهم.",
       "vsSetup": "إنهاء الجولة التعليمية ≠ اكتمال إعداد الحساب.",
       "start": "ابدأ الجولة",
       "restart": "إعادة تشغيل الجولة"
+    },
+    "tourMap": {
+      "title": "خريطة الجولة",
+      "subtitle": "الترتيب ده هو اللي الجولة بتمشي عليه — رقم 1 الرئيسية، وبعدين باقي الصفحات.",
+      "highlights": "{count} هايلايت",
+      "pages": {
+        "dashboard": "١) الصفحة الرئيسية",
+        "wallets": "٢) المحافظ",
+        "categories": "٣) الفئات",
+        "expenses": "٤) المعاملات",
+        "plan": "٥) الخطة",
+        "reports": "٦) التقارير",
+        "more": "٧) المزيد (استثمار / ادخار / ديون / علاقات / إعدادات)",
+        "guide": "٨) العودة للدليل"
+      }
     },
     "setup": {
       "title": "خطوات البداية",
@@ -893,56 +1005,132 @@
       "waiting": "جاري تجهيز العنصر...",
       "tryNowHint": "جرّب الآن: العنصر المضيء قابل للضغط وأنت لسه في الجولة.",
       "dashboard-hub": {
-        "title": "ملخصك في مكان واحد",
-        "body": "من هنا تشوف نظرة سريعة على الشهر والمتبقي، وبعدين تنتقل لأي قسم."
+        "title": "١) الصفحة الرئيسية",
+        "body": "دي نقطة البداية. الترحيب والشهر المفتوح، ومنها بتتنقل لكل أقسام مصروفي."
+      },
+      "month-switcher": {
+        "title": "تبديل الشهر",
+        "body": "من هنا تغيّر الشهر اللي بتشتغل عليه في الملخص والخطة والتقارير."
+      },
+      "dashboard-spend-left": {
+        "title": "المتبقي من الخطة",
+        "body": "لو عندك خطة، السطر ده بيوريك فاضلك قد إيه أو لو تعدّيت الميزانية."
+      },
+      "dashboard-card-plan": {
+        "title": "كارت الخطة",
+        "body": "ملخص سريع للدخل والمصروف المخطط والمتبقي. اضغطه عشان تفتح صفحة الخطة."
+      },
+      "dashboard-card-expenses": {
+        "title": "كارت المعاملات",
+        "body": "صافي الشهر والدخل والمصروف الفعلي. مدخل سريع لسجل المعاملات."
+      },
+      "dashboard-card-wallets": {
+        "title": "كارت المحافظ",
+        "body": "عدد وأماكن فلوسك. منه تفتح صفحة المحافظ كاملة."
+      },
+      "dashboard-card-reports": {
+        "title": "كارت التقارير",
+        "body": "أعلى فئة صرف ومتوسط يومي مقابل الخطة — نظرة سريعة قبل التقارير التفصيلية."
+      },
+      "header-alerts": {
+        "title": "التنبيهات",
+        "body": "الجرس بيجمع الاستحقاقات والتذكيرات. افتحه لما تشوف رقم أحمر."
       },
       "fab-add-expense": {
         "title": "زر الإضافة السريع",
-        "body": "الزر العائم بيفتح نموذج إضافة معاملة. تقدر تجربه دلوقتي من غير ما الجولة تحفظ أي حاجة لوحدها."
+        "body": "الزر العائم بيفتح إضافة معاملة بسرعة من أي صفحة رئيسية. الجولة مش بتحفظ بيانات لوحدها."
+      },
+      "nav-primary": {
+        "title": "شريط التنقّل",
+        "body": "الرئيسية · الخطة · المعاملات · المحافظ دايمًا تحت إيدك في الشريط الأساسي."
       },
       "nav-wallets": {
-        "title": "المحافظ",
-        "body": "المحافظ هي أماكن فلوسك. اضغط عشان تروح لصفحتها، أو كمّل بالتالي."
+        "title": "روح للمحافظ",
+        "body": "من الشريط الأساسي افتح المحافظ عشان تشوف أرصدتك وتضيف أماكن فلوسك."
+      },
+      "wallets-summary": {
+        "title": "ملخص الأرصدة",
+        "body": "إجمالي السيولة والأمانات والمتاح الشخصي ومستحقات الكريديت في نظرة واحدة."
+      },
+      "wallets-toolbar": {
+        "title": "أدوات المحافظ",
+        "body": "هنا التحويل وسداد الكريديت وتحديث الأرصدة وتبديل عرض كروت/قائمة."
       },
       "wallets-add": {
         "title": "إضافة محفظة",
-        "body": "من هنا بتضيف كاش أو بنك أو محفظة إلكترونية. الرصيد الافتتاحي ممكن يكون صفر."
+        "body": "ضيف كاش أو بنك أو كارت. الرصيد الافتتاحي ممكن يكون صفر."
+      },
+      "wallets-list": {
+        "title": "قائمة المحافظ",
+        "body": "كل محفظة كارت أو صف فيه الرصيد والنجمة الافتراضية والتفاصيل."
       },
       "nav-categories": {
         "title": "الفئات",
-        "body": "الفئات بتجمّع مصاريفك ودخلك عشان التقارير والخطة تبقى واضحة."
+        "body": "الفئات بتجمّع مصاريفك ودخلك عشان الخطة والتقارير تبقى واضحة."
       },
       "categories-ready": {
         "title": "فئات جاهزة",
-        "body": "لو حابب، استورد الفئات الافتراضية. مش مجبر تضيف فئة جديدة لو الجاهز يكفيك."
+        "body": "تقدر تستورد قائمة افتراضية جاهزة بدل ما تبني كل حاجة من الصفر."
+      },
+      "categories-add": {
+        "title": "إضافة فئة",
+        "body": "لو محتاج فئة جديدة (دخل أو مصروف) من هنا."
       },
       "nav-expenses": {
         "title": "المعاملات",
-        "body": "هنا بتسجّل الدخل والمصروف وتشوف سجل الحركة."
+        "body": "هنا بتسجّل الدخل والمصروف وتشوف السجل اليومي وتوزيع الفئات."
+      },
+      "expenses-tabs": {
+        "title": "تبويبات المعاملات",
+        "body": "سجّل · ملخص يومي · تقرير فئات — نفس الصفحة بثلاث زوايا."
       },
       "expenses-add": {
         "title": "إضافة معاملة",
-        "body": "الإدخال اليدوي هو الأسرع والأوضح. افتح النموذج، راجع الحقول، واحفظ لما تكون جاهز."
-      },
-      "expenses-voice": {
-        "title": "التسجيل الصوتي",
-        "body": "لو حابب تملي بالكلام، سجّل ثم راجع المسودات قبل أي حفظ."
+        "body": "من + تختار إدخال يدوي أو صوت أو صورة، وبعدين تراجع قبل الحفظ."
       },
       "nav-plan": {
         "title": "الخطة",
-        "body": "الخطة بتحدد دخلك المتوقع وحدود الصرف، وبعدين تقارنها بالواقع."
+        "body": "حدّد الدخل المتوقع وحدود الصرف، وبعدين قارنها بالواقع."
       },
       "plan-income": {
-        "title": "الدخل المخطط",
-        "body": "عدّل الدخل والمبالغ حسب الفئة من هنا. مفيش حفظ تلقائي لمعاملات أثناء الجولة."
+        "title": "دخل الخطة",
+        "body": "حط/عدّل الدخل المخطط هنا. التعديل بيتحفظ على الشهر المفتوح."
+      },
+      "plan-expenses": {
+        "title": "مصروفات الخطة",
+        "body": "وزّع الميزانية على الفئات من هنا، وراقب اللي اتصرف فعلاً."
       },
       "nav-reports": {
         "title": "التقارير",
-        "body": "التقارير بتوريك التوزيع والاتجاهات ووضع خطتك مقابل الصرف الفعلي."
+        "body": "توزيع المصاريف والاتجاهات ومقارنة الخطة بالواقع بتفصيل أكتر."
+      },
+      "nav-more": {
+        "title": "المزيد",
+        "body": "من هنا توصل للاستثمارات والادخار والديون والعلاقات والإعدادات."
+      },
+      "investments-heading": {
+        "title": "الاستثمارات",
+        "body": "تتبّع أصل الاستثمارات وقيمتها الحالية والعوائد."
+      },
+      "savings-heading": {
+        "title": "أهداف الادخار",
+        "body": "حط هدف ومبلغ وتاريخ، وتابع نسبة الإنجاز."
+      },
+      "debts-heading": {
+        "title": "الديون",
+        "body": "عليّ ولي — سجّل الأقساط والمدفوعات."
+      },
+      "friends-heading": {
+        "title": "العلاقات",
+        "body": "اربط حسابات تانية وشارك ملخصات أو حوّل بينها حسب الإعداد."
+      },
+      "account-heading": {
+        "title": "الإعدادات",
+        "body": "الملف الشخصي والتفضيلات والأمان والدعم من مكان واحد."
       },
       "guide-restart": {
         "title": "تقدر تعيد الجولة في أي وقت",
-        "body": "من دليل المستخدم تضغط إعادة التشغيل. إنهاء الجولة مش معناه إن إعداد الحساب اكتمل."
+        "body": "من الدليل تضغط إعادة التشغيل. إنهاء الجولة مش معناه إن إعداد الحساب اكتمل."
       }
     }
   },

@@ -19,7 +19,7 @@ export default function DashboardSpendLeft({ data }: { data: DashboardData }) {
   const amount = formatCurrency(Math.abs(spend.remaining), data.currency);
 
   return (
-    <div className="space-y-1">
+    <div data-tour="dashboard-spend-left" className="space-y-1">
       <p className={`text-sm font-semibold ${spend.remaining < 0 ? "text-red-600" : "text-emerald-800"}`}>
         <Link href="/plan">
           {spend.remaining < 0

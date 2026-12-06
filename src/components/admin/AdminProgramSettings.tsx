@@ -1,8 +1,10 @@
 "use client";
 
+import AdminAddonsPanel from "@/components/admin/AdminAddonsPanel";
 import AdminDefaultsPanel from "@/components/admin/AdminDefaultsPanel";
 import AdminPricingPanel from "@/components/admin/AdminPricingPanel";
 import AdminSubscribersPanel from "@/components/admin/AdminSubscribersPanel";
+import AdminSupportPanel from "@/components/admin/AdminSupportPanel";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useAdminProgramPage, type AdminProgramTab } from "@/hooks/useAdminProgramPage";
 
@@ -22,6 +24,7 @@ export default function AdminProgramSettings() {
     { id: "subscribers", label: t("admin.tabSubscribers") },
     { id: "pricing", label: t("admin.tabPricing") },
     { id: "defaults", label: t("admin.tabDefaults") },
+    { id: "support", label: t("admin.tabSupport") },
   ];
 
   return (
@@ -59,20 +62,33 @@ export default function AdminProgramSettings() {
           actingId={page.actingId}
           error={page.error}
           message={page.message}
+          addons={page.addons}
           onSave={async (input) => page.saveSubscriber(input)}
           onDelete={(userId) => void page.deleteSubscriber(userId)}
+          onSetProfileAddon={(input) => page.setProfileAddon(input)}
         />
       ) : null}
 
       {page.activeTab === "pricing" ? (
-        <AdminPricingPanel
-          monthlyPrice={page.pricing.monthlyPrice}
-          currency={page.pricing.currency}
-          saving={page.actingId === "pricing"}
-          error={page.error}
-          message={page.message}
-          onSave={(monthlyPrice) => page.savePricing(monthlyPrice)}
-        />
+        <div className="space-y-6">
+          <AdminPricingPanel
+            monthlyPrice={page.pricing.monthlyPrice}
+            annualDiscountPercent={page.pricing.annualDiscountPercent}
+            currency={page.pricing.currency}
+            saving={page.actingId === "pricing"}
+            error={page.error}
+            message={page.message}
+            onSave={(input) => page.savePricing(input)}
+          />
+          <AdminAddonsPanel
+            addons={page.addons}
+            currency={page.pricing.currency}
+            actingId={page.actingId}
+            error={page.error}
+            message={page.message}
+            onSave={(input) => page.saveAddon(input)}
+          />
+        </div>
       ) : null}
 
       {page.activeTab === "defaults" ? (
@@ -84,6 +100,16 @@ export default function AdminProgramSettings() {
           onReview={(id, approve, edits) => void page.review(id, approve, edits)}
           onReviewMany={(ids, approve) => void page.reviewMany(ids, approve)}
           onSaveEdits={(id, edits) => page.saveEdits(id, edits)}
+        />
+      ) : null}
+
+      {page.activeTab === "support" ? (
+        <AdminSupportPanel
+          contact={page.supportContact}
+          saving={page.actingId === "support"}
+          error={page.error}
+          message={page.message}
+          onSave={(contact) => page.saveSupportContact(contact)}
         />
       ) : null}
     </div>

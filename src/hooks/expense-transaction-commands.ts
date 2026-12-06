@@ -18,6 +18,16 @@ import {
   type OfflineTransaction,
 } from "@/lib/offline";
 import { syncMonthStartFromCategoryTransaction } from "@/lib/calendar";
+import { spendCustodyTowardExpense } from "@/lib/custody/commands";
+import {
+  getCustodyCategoryKind,
+  isCustodyLinkedCategory,
+} from "@/lib/custody/custody-categories";
+import { applyCustodyCategoryTransaction } from "@/lib/custody/custody-from-transaction";
+import {
+  personalShareFromFunding,
+  sumCustodyFunding,
+} from "@/lib/custody/funding";
 import {
   checkPersonalAvailableSpend,
   confirmPersonalAvailableDeficit,
@@ -107,6 +117,7 @@ export async function submitExpenseTransaction(
     const selectedCategory =
       context.categories.find((category) => category.id === context.categoryId) ?? null;
     const loanKind = getLoanCategoryKind(selectedCategory);
+    const custodyKind = getCustodyCategoryKind(selectedCategory);
     const partyNote = context.note.trim();
 
     if (loanKind && !partyNote) {
@@ -115,13 +126,19 @@ export async function submitExpenseTransaction(
       return;
     }
 
-    if (loanKind && context.type === "transfer") {
-      context.setError("فئة السلفة للمصروف أو الإيراد فقط.");
+    if (custodyKind && !partyNote) {
+      context.setError("اختَر أو اكتب صاحب الأمانة.");
       context.setSubmitting(false);
       return;
     }
 
-    if (context.type === "expense" && !isEditing) {
+    if ((loanKind || custodyKind) && context.type === "transfer") {
+      context.setError("فئات السلفة والأمانة للمصروف أو الإيراد فقط.");
+      context.setSubmitting(false);
+      return;
+    }
+
+    if (context.type === "expense" && !isEditing && !custodyKind) {
       const { data: allocationRows } = await supabase
         .from("custody_wallet_balances")
         .select("custody_id, wallet_id, amount_remaining");
@@ -168,6 +185,11 @@ export async function submitExpenseTransaction(
 
       if (loanKind) {
         context.setError("تعديل عمليات السلفة من هنا مش مدعوم حالياً — عدّل من صفحة الديون.");
+        return;
+      }
+
+      if (custodyKind) {
+        context.setError("تعديل عمليات الأمانة من هنا مش مدعوم — عدّل من صفحة المحافظ.");
         return;
       }
 
@@ -227,6 +249,11 @@ export async function submitExpenseTransaction(
         return;
       }
 
+      if (custodyKind) {
+        context.setError("فئات الأمانة تحتاج إنترنت عشان تتسجل في الأمانات.");
+        return;
+      }
+
       if (context.receiptFile) {
         context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
         return;
@@ -245,6 +272,28 @@ export async function submitExpenseTransaction(
       );
       context.resetTransactionForm();
       context.setMessage("تم الحفظ محلياً — سيتم رفع العملية عند عودة الإنترنت.");
+      return;
+    }
+
+    if (
+      selectedCategory &&
+      custodyKind &&
+      (payload.type === "expense" || payload.type === "income")
+    ) {
+      const savedTransaction = await applyCustodyCategoryTransaction(supabase, {
+        category: selectedCategory,
+        type: payload.type,
+        amount: payload.amount,
+        partyName: partyNote,
+        walletId: payload.wallet_id,
+        transactionDate: payload.transaction_date,
+        note: partyNote,
+      });
+
+      context.ingestTransaction(savedTransaction);
+      context.resetTransactionForm();
+      context.setMessage("تم حفظ العملية وتحديث الأمانات.");
+      context.router.refresh();
       return;
     }
 
@@ -336,11 +385,25 @@ export async function saveExpenseLines(
         context.setSubmitting(false);
         return;
       }
+      if (isCustodyLinkedCategory(category) && !line.note?.trim()) {
+        context.setError("اختَر أو اكتب صاحب الأمانة.");
+        context.setSubmitting(false);
+        return;
+      }
+      if (isCustodyLinkedCategory(category) && (line.custodyFunding?.length ?? 0) > 0) {
+        context.setError("فئة الأمانة بتتسجل في الأمانات مباشرة — شيل تمويل الأمانة من السطر.");
+        context.setSubmitting(false);
+        return;
+      }
     }
 
     const hasLoanLine = lines.some((line) => {
       const category = line.categoryId ? categoryById.get(line.categoryId) : null;
       return isLoanLinkedCategory(category);
+    });
+    const hasCustodyCategoryLine = lines.some((line) => {
+      const category = line.categoryId ? categoryById.get(line.categoryId) : null;
+      return isCustodyLinkedCategory(category);
     });
 
     const payloads = lines.map((line) => ({
@@ -352,9 +415,21 @@ export async function saveExpenseLines(
       transaction_date: line.transactionDate || context.transactionDate,
     }));
 
+    const hasCustodyFunding = lines.some((line) => (line.custodyFunding?.length ?? 0) > 0);
+
     if (!isBrowserOnline()) {
       if (hasLoanLine) {
         context.setError("فئات السلفة تحتاج إنترنت عشان تتسجل في الديون.");
+        return;
+      }
+
+      if (hasCustodyCategoryLine) {
+        context.setError("فئات الأمانة تحتاج إنترنت عشان تتسجل في الأمانات.");
+        return;
+      }
+
+      if (hasCustodyFunding) {
+        context.setError("تمويل المعاملة من الأمانة يحتاج إنترنت.");
         return;
       }
 
@@ -395,6 +470,47 @@ export async function saveExpenseLines(
       return;
     }
 
+    if (hasCustodyFunding) {
+      const { data: balanceRows } = await supabase
+        .from("custody_wallet_balances")
+        .select("custody_id, wallet_id, amount_remaining");
+      const allocations = (balanceRows ?? []).map((row) => ({
+        custody_id: row.custody_id as string,
+        wallet_id: row.wallet_id as string,
+        amount_remaining: Number(row.amount_remaining),
+      }));
+
+      for (const line of lines) {
+        if (line.type !== "expense" || !line.custodyFunding?.length) {
+          continue;
+        }
+
+        const wallet =
+          context.data.wallets.find((row) => row.id === (line.walletId || context.walletId)) ??
+          null;
+        const personalAmount = personalShareFromFunding(
+          line.amount,
+          sumCustodyFunding(line.custodyFunding),
+        );
+        const check = checkPersonalAvailableSpend({
+          wallet,
+          transactions: context.data.balanceTransactions as Transaction[],
+          allocations,
+          amount: personalAmount,
+        });
+
+        if (
+          !confirmPersonalAvailableDeficit(check, {
+            warning: `المبلغ الشخصي (${formatCurrency(personalAmount, context.data.currency)}) أكبر من المتاح الشخصي (${formatCurrency(check.personalAvailable, context.data.currency)}).`,
+            confirm: "متابعة على أي حال؟",
+          })
+        ) {
+          context.setSubmitting(false);
+          return;
+        }
+      }
+    }
+
     // Save one-by-one so a mid-batch failure can report saved vs failed without re-saving successes.
     const savedTransactions: Transaction[] = [];
     const failedIndexes: number[] = [];
@@ -402,17 +518,76 @@ export async function saveExpenseLines(
 
     for (let index = 0; index < payloads.length; index += 1) {
       const payload = payloads[index];
-      const { data: insertedRows, error: insertError } = await supabase
-        .from("transactions")
-        .insert({ user_id: user.id, ...payload })
-        .select("*, categories(name, icon, color, special_key), wallets(name, icon, color)");
+      const sourceLine = lines[index];
+      const sourceCategory = sourceLine?.categoryId
+        ? categoryById.get(sourceLine.categoryId) ?? null
+        : null;
 
-      if (insertError || !insertedRows?.[0]) {
+      let savedTransaction: Transaction | null = null;
+
+      if (
+        sourceCategory &&
+        isCustodyLinkedCategory(sourceCategory) &&
+        sourceLine &&
+        (sourceLine.type === "expense" || sourceLine.type === "income")
+      ) {
+        try {
+          savedTransaction = await applyCustodyCategoryTransaction(supabase, {
+            category: sourceCategory,
+            type: sourceLine.type,
+            amount: sourceLine.amount,
+            partyName: sourceLine.note ?? "",
+            walletId: sourceLine.walletId || context.walletId,
+            transactionDate: sourceLine.transactionDate || context.transactionDate,
+            note: sourceLine.note,
+          });
+        } catch (custodyError) {
+          failedIndexes.push(index);
+          context.setError(
+            custodyError instanceof Error ? custodyError.message : "تعذر تسجيل حركة الأمانة.",
+          );
+          continue;
+        }
+      } else {
+        const { data: insertedRows, error: insertError } = await supabase
+          .from("transactions")
+          .insert({ user_id: user.id, ...payload })
+          .select("*, categories(name, icon, color, special_key), wallets(name, icon, color)");
+
+        if (insertError || !insertedRows?.[0]) {
+          failedIndexes.push(index);
+          continue;
+        }
+
+        savedTransaction = insertedRows[0] as Transaction;
+
+        if (sourceLine?.type === "expense" && sourceLine.custodyFunding?.length) {
+          try {
+            await spendCustodyTowardExpense(supabase, {
+              expenseTransactionId: savedTransaction.id,
+              walletId: savedTransaction.wallet_id ?? context.walletId,
+              movementDate: savedTransaction.transaction_date,
+              note: savedTransaction.note,
+              lines: sourceLine.custodyFunding,
+            });
+          } catch (fundingError) {
+            await supabase.from("transactions").delete().eq("id", savedTransaction.id);
+            failedIndexes.push(index);
+            context.setError(
+              fundingError instanceof Error
+                ? fundingError.message
+                : "تعذر خصم التمويل من الأمانة.",
+            );
+            continue;
+          }
+        }
+      }
+
+      if (!savedTransaction) {
         failedIndexes.push(index);
         continue;
       }
 
-      const savedTransaction = insertedRows[0] as Transaction;
       savedTransactions.push(savedTransaction);
 
       await syncMonthStartFromCategoryTransaction(
@@ -495,13 +670,18 @@ export async function saveExpenseLines(
     }
 
     context.resetTransactionForm();
+    const mixedHint = hasLoanLine
+      ? "وتحديث الديون"
+      : hasCustodyCategoryLine
+        ? "وتحديث الأمانات"
+        : "";
     context.setMessage(
       savedTransactions.length === 1
-        ? hasLoanLine
-          ? "تم حفظ العملية وتحديث الديون."
+        ? mixedHint
+          ? `تم حفظ العملية ${mixedHint}.`
           : "تم حفظ العملية بنجاح."
-        : hasLoanLine
-          ? `تم حفظ ${savedTransactions.length} عمليات وتحديث الديون.`
+        : mixedHint
+          ? `تم حفظ ${savedTransactions.length} عمليات ${mixedHint}.`
           : `تم حفظ ${savedTransactions.length} عمليات.`,
     );
     context.router.refresh();
@@ -614,6 +794,16 @@ export async function deleteExpenseTransactions(
 
   if (pending) {
     context.setError("لا يمكن حذف عملية محفوظة محلياً قبل مزامنتها.");
+    return;
+  }
+
+  const locked = uniqueIds.some((id) => {
+    const transaction = context.data.transactions.find((row) => row.id === id);
+    return transaction?.type === "transfer" || transaction?.type === "custody";
+  });
+
+  if (locked) {
+    context.setError("حذف التحويلات وحركات الأمانة يتم من صفحة المحافظ.");
     return;
   }
 

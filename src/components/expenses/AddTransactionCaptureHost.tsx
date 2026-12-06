@@ -90,6 +90,7 @@ export default function AddTransactionCaptureHost({
         drafts={image.drafts}
         warnings={image.warnings}
         transcript={image.transcript}
+        source={image.source}
         progressPercent={image.progressPercent}
         onClose={() => {
           image.resetState();
@@ -97,6 +98,8 @@ export default function AddTransactionCaptureHost({
         }}
         onFileChange={image.selectFile}
         onAnalyze={() => void image.analyze()}
+        onUpdateDraft={image.updateDraft}
+        onRemoveDraft={image.removeDraft}
         onReplace={() => {
           image.resetState();
         }}

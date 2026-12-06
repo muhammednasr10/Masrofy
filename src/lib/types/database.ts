@@ -10,7 +10,8 @@ export type CustodyMovementKind =
   | "return"
   | "transfer_out"
   | "transfer_in"
-  | "adjust";
+  | "adjust"
+  | "spend";
 
 export type SubscriptionStatus = "trial" | "active" | "suspended" | "expired";
 
@@ -34,6 +35,8 @@ export type Profile = {
   subscription_starts_on: string | null;
   subscription_ends_on: string | null;
   subscription_note: string | null;
+  last_sign_in_at?: string | null;
+  last_seen_at?: string | null;
   created_at: string;
 };
 

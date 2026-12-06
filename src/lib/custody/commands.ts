@@ -534,3 +534,65 @@ export async function deleteCustody(supabase: SupabaseClient, custodyId: string)
     throw new Error(migrationHint(error) ?? error.message);
   }
 }
+
+export type SpendCustodyTowardExpenseInput = {
+  expenseTransactionId: string;
+  walletId: string;
+  movementDate: string;
+  note?: string | null;
+  lines: Array<{ custodyId: string; amount: number }>;
+};
+
+/**
+ * Reduce custody claims after a normal expense removed the cash from the wallet.
+ * Does NOT insert another cash transaction — the expense already did that.
+ */
+export async function spendCustodyTowardExpense(
+  supabase: SupabaseClient,
+  input: SpendCustodyTowardExpenseInput,
+) {
+  const user = await requireAuthenticatedUser(supabase);
+  const date = input.movementDate || todayKey();
+
+  if (!input.lines.length) {
+    return;
+  }
+
+  for (const line of input.lines) {
+    const amount = roundMoney(line.amount);
+    if (!(amount > 0)) {
+      throw new Error("مبلغ التمويل من الأمانة لازم يكون أكبر من صفر.");
+    }
+
+    const remaining = getCustodyWalletRemaining(
+      line.custodyId,
+      input.walletId,
+      await loadAllocations(supabase, line.custodyId),
+    );
+
+    if (amount > remaining + 0.001) {
+      throw new Error("مبلغ التمويل أكبر من متبقي الأمانة على المحفظة دي.");
+    }
+
+    await upsertAllocation(
+      supabase,
+      user.id,
+      line.custodyId,
+      input.walletId,
+      remaining - amount,
+    );
+
+    await insertMovement(supabase, {
+      userId: user.id,
+      custodyId: line.custodyId,
+      walletId: input.walletId,
+      amount,
+      kind: "spend",
+      transactionId: input.expenseTransactionId,
+      movementDate: date,
+      note: input.note?.trim() || "تمويل مصروف من أمانة",
+    });
+
+    await syncCustodyStatus(supabase, line.custodyId);
+  }
+}

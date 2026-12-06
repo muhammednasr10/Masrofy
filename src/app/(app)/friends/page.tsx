@@ -17,7 +17,7 @@ export default function FriendsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div data-tour="friends-heading" className="space-y-6">
       <FeedbackBanner error={friends.error} message={friends.message} />
 
       <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">

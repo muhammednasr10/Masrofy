@@ -33,20 +33,8 @@ export type GuideFeatureHintId =
   | "friends"
   | "voice";
 
-export type GuideTourStepId =
-  | "dashboard-hub"
-  | "fab-add-expense"
-  | "nav-wallets"
-  | "wallets-add"
-  | "nav-categories"
-  | "categories-ready"
-  | "nav-expenses"
-  | "expenses-add"
-  | "expenses-voice"
-  | "nav-plan"
-  | "plan-income"
-  | "nav-reports"
-  | "guide-restart";
+/** Stable id for i18n keys: guide.tour.<id>.title|body */
+export type GuideTourStepId = string;
 
 export type GuideTourStepDefinition = {
   id: GuideTourStepId;
@@ -56,6 +44,12 @@ export type GuideTourStepDefinition = {
   allowInteraction?: boolean;
   /** Skip quietly if the target never appears (e.g. voice button missing). */
   optional?: boolean;
+};
+
+export type GuideTourPageGroup = {
+  id: string;
+  route: string;
+  stepIds: string[];
 };
 
 export type GuideProfileFlags = {

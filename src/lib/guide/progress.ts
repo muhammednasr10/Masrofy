@@ -1,4 +1,4 @@
-import { GUIDE_SETUP_STEPS } from "@/lib/guide/steps";
+import { GUIDE_SETUP_STEPS } from "@/lib/guide/setup-steps";
 import type { GuideSetupProgress, GuideSetupStepStatus } from "@/lib/guide/types";
 
 export type GuideProgressSource = {

@@ -9,6 +9,7 @@ import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
 import SelectedWalletPanel from "@/components/expenses/SelectedWalletPanel";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
+import { getCustodyCategoryKind } from "@/lib/custody/custody-categories";
 import {
   categoryMatchesTransactionFlow,
   getLoanCategoryKind,
@@ -78,6 +79,8 @@ export default function TransactionForm({
   const categoryForm = useCategoryForm(categories, onCategoryCreated);
   const selectedCategory = categories.find((category) => category.id === categoryId) ?? null;
   const loanKind = getLoanCategoryKind(selectedCategory);
+  const custodyKind = getCustodyCategoryKind(selectedCategory);
+  const partyKind = loanKind || custodyKind;
   const selectableCategories = useMemo(
     () =>
       categories.filter((category) =>
@@ -183,16 +186,24 @@ export default function TransactionForm({
         />
       </label>
 
-      {loanKind ? (
+      {partyKind ? (
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">{t("expenses.formParty")}</span>
+          <span className="text-sm font-medium text-slate-700">
+            {custodyKind ? t("expenses.formCustodyParty") : t("expenses.formParty")}
+          </span>
           <DebtPartySelect
             value={note}
             parties={debtParties}
             onChange={onNoteChange}
-            placeholder={t("expenses.formPartyPlaceholder")}
+            placeholder={
+              custodyKind
+                ? t("expenses.formCustodyPartyPlaceholder")
+                : t("expenses.formPartyPlaceholder")
+            }
           />
-          <span className="block text-xs text-slate-500">{t("expenses.formPartyHint")}</span>
+          <span className="block text-xs text-slate-500">
+            {custodyKind ? t("expenses.formCustodyPartyHint") : t("expenses.formPartyHint")}
+          </span>
         </label>
       ) : (
         <label className="block space-y-2">

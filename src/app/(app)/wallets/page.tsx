@@ -12,10 +12,13 @@ import WalletsTable from "@/components/wallets/WalletsTable";
 import WalletsToolbar from "@/components/wallets/WalletsToolbar";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useWalletsPage } from "@/hooks/useWalletsPage";
+import { useWalletsView } from "@/hooks/useWalletsView";
+import { canRepayCredit } from "@/lib/wallets/credit-repay";
 
 export default function WalletsPage() {
   const t = useTranslations();
   const page = useWalletsPage();
+  const { view, changeView } = useWalletsView();
 
   if (page.loading) {
     return <p className="text-sm text-slate-500">{t("wallets.loading")}</p>;
@@ -27,20 +30,25 @@ export default function WalletsPage() {
       <FeedbackBanner error={page.error} message={page.message} />
 
       <WalletsToolbar
-        wallets={page.wallets}
-        defaultWalletId={page.defaultWalletId}
         hasReconcilableWallets={page.reconcilableWalletIds.size > 0}
         canTransfer={page.transferableWallets.length >= 2}
-        onSetDefault={page.handleSetDefault}
+        canRepayCredit={canRepayCredit(page.wallets)}
+        view={view}
+        onViewChange={changeView}
         onOpenInventory={() => page.openInventoryModal()}
         onOpenTransfer={page.openTransferModal}
+        onOpenCreditRepay={() => page.openCreditRepayModal()}
         onOpenAdd={() => page.openAddModal()}
       />
 
-      <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
+      <section
+        data-tour="wallets-list"
+        className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6"
+      >
         <h2 className="text-xl font-semibold text-slate-900">{t("wallets.sectionTitle")}</h2>
         <p className="mt-1 text-sm text-slate-500">{t("wallets.sectionDesc")}</p>
         <WalletsTable
+          view={view}
           rows={page.tableRows}
           wallets={page.wallets}
           transactions={page.transactions}
@@ -55,6 +63,7 @@ export default function WalletsPage() {
           onInventoryWallet={page.openInventoryModal}
           onEditWallet={page.openEditModal}
           onDeleteWallet={page.handleDelete}
+          onSetDefault={page.handleSetDefault}
         />
       </section>
 
@@ -110,6 +119,7 @@ export default function WalletsPage() {
         showEditModal={Boolean(page.editingWalletId && page.editForm)}
         showInventoryModal={page.showInventoryModal}
         showTransferModal={page.showTransferModal}
+        showCreditRepayModal={page.showCreditRepayModal}
         inventoryFocusWalletId={page.inventoryFocusWalletId}
         adding={page.adding}
         savingEdit={page.savingEdit}

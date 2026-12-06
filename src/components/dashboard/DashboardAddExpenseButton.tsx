@@ -39,6 +39,7 @@ function DashboardAddExpenseModal({
     error,
     message,
     selectedWalletSnapshot,
+    balanceTransactions,
     setAmount,
     setCategoryId,
     setWalletId,
@@ -85,6 +86,7 @@ function DashboardAddExpenseModal({
       receiptFile={receiptFile}
       submitting={submitting}
       selectedWalletSnapshot={selectedWalletSnapshot}
+      balanceTransactions={balanceTransactions}
       onAmountChange={setAmount}
       onCategoryChange={setCategoryId}
       onWalletChange={setWalletId}

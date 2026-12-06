@@ -32,7 +32,7 @@
     "categories": "Categories",
     "admin": "Admin",
     "adminSettings": "Admin",
-    "account": "Account",
+    "account": "Settings",
     "guide": "User guide",
     "more": "More",
     "primarySection": "Main"
@@ -111,14 +111,37 @@
   },
   "admin": {
     "settingsTitle": "Admin",
-    "settingsDesc": "Manage subscribers, pricing, and default categories.",
+    "settingsDesc": "Manage subscribers, pricing, defaults, and support contact.",
     "tabSubscribers": "Subscribers",
     "tabPricing": "Pricing",
     "tabDefaults": "Defaults",
+    "tabSupport": "Support",
     "tabAccounts": "Accounts",
+    "supportTitle": "Technical support",
+    "supportDesc": "Contact details shown to users in Settings → Support.",
+    "supportEmail": "Email",
+    "supportPhone": "WhatsApp / phone",
+    "supportPhoneHint": "International digits without + (example: 201012345678).",
+    "supportFacebook": "Facebook",
+    "supportInstagram": "Instagram",
+    "supportTiktok": "TikTok",
+    "supportX": "X (Twitter)",
+    "supportSave": "Save support details",
+    "supportSaving": "Saving...",
+    "supportSaved": "Support contact saved.",
     "pricingTitle": "Subscription pricing",
-    "pricingDesc": "Set the monthly price; annual is calculated with a 20% discount.",
+    "pricingDesc": "Set the monthly price and the annual plan discount percent.",
     "pricingMonthly": "Monthly price",
+    "pricingAnnualDiscount": "Annual discount (%)",
+    "pricingAnnualDiscountHint": "Example: 20 means 20% off paying for 12 months.",
+    "addonsTitle": "Add-on pages",
+    "addonsDesc": "Mark pages that need an extra fee and set each price. Unlock per subscriber from Edit subscriber.",
+    "addonsEmpty": "No add-on pages yet. Run 053_ensure_subscription_addons.sql in Supabase, then refresh.",
+    "addonsPrice": "Unlock price",
+    "addonsRequiresPurchase": "Requires purchase",
+    "addonsActive": "Active",
+    "addonsSaved": "Add-on saved.",
+    "subscriberAddonsTitle": "Unlocked add-ons",
     "pricingMonthlyPreview": "Monthly",
     "pricingAnnualPreview": "Annual after 20% off",
     "pricingAnnualSave": "Save {amount} per year",
@@ -143,6 +166,8 @@
     "subscribersColEmail": "Email",
     "subscribersColStatus": "Status",
     "subscribersColCreated": "Created",
+    "subscribersColLastSignIn": "Last login",
+    "subscribersColLastSeen": "Last seen",
     "subscribersColActions": "Action",
     "subscribersPhone": "Phone",
     "subscribersProfileTitle": "Personal details",
@@ -197,11 +222,22 @@
     "monthlyLabel": "Monthly plan",
     "monthlyHint": "Billed every month",
     "annualLabel": "Annual plan",
-    "annualSave": "Save {amount} ({percent}% off)"
+    "annualSave": "Save {amount} ({percent}% off)",
+    "addonLockedEyebrow": "Paid add-on",
+    "addonLockedDesc": "This page is not included in the base plan. Contact support or an admin to unlock it after payment.",
+    "addonContactSupport": "Open settings / support",
+    "addonBackHome": "Back to home"
   },
   "dashboard": {
     "showBalances": "Show balances",
     "hideBalances": "Hide balances",
+    "revealPasswordTitle": "Confirm to show balances",
+    "revealPasswordSubtitle": "Enter your account password to reveal home page amounts.",
+    "revealPasswordConfirm": "Show balances",
+    "revealPasswordChecking": "Checking...",
+    "revealPasswordRequired": "Enter your password.",
+    "revealPasswordWrong": "Incorrect password.",
+    "revealPasswordFailed": "Could not verify. Please try again.",
     "spendLeft": "{amount} left to spend",
     "spendOver": "Over the plan by {amount}",
     "closestCategory": "Closest to the limit: {icon} {name} {percent}%",
@@ -280,8 +316,8 @@
     "savingsDesc": "Track progress toward your goals",
     "savingsActive": "{count} active goals • {progress}%",
     "savingsEmpty": "Add a savings goal",
-    "accountTitle": "Account",
-    "accountDesc": "Settings and profile",
+    "accountTitle": "Settings",
+    "accountDesc": "Profile, preferences, and security",
     "accountDefault": "Your account",
     "accountCurrency": "Currency: {currency}",
     "hubHello": "Welcome",
@@ -335,6 +371,13 @@
     "loginLink": "Sign in"
   },
   "account": {
+    "pageTitle": "Settings",
+    "pageSubtitle": "Manage your profile, preferences, security, and data.",
+    "tabProfile": "Profile",
+    "tabPreferences": "Preferences",
+    "tabSecurity": "Security",
+    "tabData": "Data",
+    "tabSupport": "Support",
     "myAccount": "My account",
     "statsWallets": "Wallets",
     "statsCategories": "Categories",
@@ -363,6 +406,10 @@
     "supportTitle": "Support",
     "supportSubtitle": "Need help? Contact us directly.",
     "whatsappSupport": "Contact on WhatsApp",
+    "supportFacebook": "Facebook",
+    "supportInstagram": "Instagram",
+    "supportTiktok": "TikTok",
+    "supportX": "X",
     "legalTitle": "Legal",
     "legalSubtitle": "Review Masrofy policies and your data rights.",
     "privacy": "Privacy policy",
@@ -377,6 +424,7 @@
     "pwaUnavailable": "Install is available from Chrome/Edge on Android or Safari on iPhone.",
     "notificationsTitle": "Due notifications",
     "notificationsSubtitle": "Get notified when rent, subscriptions, or other recurring transactions are due — even if the app is closed.",
+    "notificationsBootstrapHint": "Notifications are on by default for new accounts. Allow them in the browser to receive alerts.",
     "notificationsEnable": "Enable notifications",
     "notificationsDisable": "Turn off notifications",
     "notificationsEnabled": "Notifications are enabled on this device.",
@@ -386,7 +434,12 @@
     "dailyReminderHint": "The reminder arrives while the app is open, or the first time you open it after that time on the same day.",
     "dailyReminderToday": "Time: what did you spend today?",
     "dailyReminderMissed": "Time: if yesterday had no expenses",
-    "dailyReminderEnabled": "Daily reminder is on"
+    "dailyReminderEnabled": "Daily reminder is on",
+    "balancePrivacyTitle": "Balance privacy",
+    "balancePrivacySubtitle": "The eye on the home page can hide amounts. Choose whether revealing them requires your password.",
+    "balanceRequirePassword": "Require password before showing balances",
+    "balanceRequirePasswordOn": "On — the eye asks for your password first",
+    "balanceRequirePasswordOff": "Off — the eye reveals amounts immediately"
   },
   "expenses": {
     "loading": "Loading transactions...",
@@ -419,7 +472,7 @@
     "addModalSubtitle": "Set the wallet and date once. Each row is a category and amount, and Enter adds the next row.",
     "addLine": "Row",
     "removeLine": "Remove row",
-    "batchEnterHint": "Press Enter in the amount or note to add another row",
+    "batchEnterHint": "Enter: category → amount → note → new row",
     "formSaveMany": "Save {count} transactions",
     "editModalTitle": "Edit transaction",
     "editModalSubtitle": "Update amount, date, wallet, or category.",
@@ -447,6 +500,10 @@
     "typeAll": "All",
     "typeExpense": "Expense",
     "typeIncome": "Income",
+    "typeTransfer": "Transfer",
+    "typeTransferOut": "Transfer out",
+    "typeTransferIn": "Transfer in",
+    "transferArrow": "→",
     "category": "Category",
     "allCategories": "All categories",
     "wallet": "Wallet",
@@ -473,6 +530,7 @@
     "dailySummaryTotalIncome": "Total income",
     "dailySummaryTotalExpense": "Total spending",
     "dailySummaryTotalNet": "Month net",
+    "dailySummaryWalletsTotal": "Current wallets total",
     "dailySummaryNet": "Net",
     "dailySummaryToday": "Today",
     "noResults": "No transactions match your filters.",
@@ -487,6 +545,9 @@
     "formParty": "Counterparty",
     "formPartyPlaceholder": "Existing party or a new name",
     "formPartyHint": "Saved on the Debts page. Pick an existing party or type a new name.",
+    "formCustodyParty": "Custody owner",
+    "formCustodyPartyPlaceholder": "Name of the custody owner",
+    "formCustodyPartyHint": "Saved under custody. Custody = receive/top up; return custody = give the money back.",
     "addMethodTitle": "How do you want to add?",
     "addMethodSubtitle": "Choose the fastest way for this batch.",
     "addMethodManual": "Manual entry",
@@ -512,14 +573,22 @@
     "imagePickHint": "JPEG, PNG, or WebP — up to 4MB",
     "imagePreviewAlt": "Selected image preview",
     "imageLocalHint": "Analysis runs on your device for free (OCR). No OpenAI credits needed.",
+    "imageHybridHint": "We'll try smart analysis first, then fall back to free on-device OCR. Review and edit amounts before saving.",
     "imageExternalConsent": "I understand this image will be sent to an external processing service for analysis. It is not kept on our servers after processing.",
     "imageAnalyze": "Analyze image",
-    "imageProcessing": "Reading text from the image...",
+    "imageAnalyzeAgain": "Analyze again",
+    "imageProcessing": "Analyzing the image...",
     "imageReplace": "Replace image",
     "imageRetry": "Try another image",
-    "imageReady": "Found {count} possible transactions — nothing is saved yet.",
+    "imageReady": "Edit amounts below if needed — nothing is saved yet ({count}).",
     "imageTranscript": "Text read from the image",
-    "imageReview": "Review {count} transactions",
+    "imageSourceAi": "Source: smart analysis",
+    "imageSourceLocal": "Source: free on-device analysis",
+    "imageRowLabel": "Row {index}",
+    "imageRowAmount": "Amount",
+    "imageRowNote": "Note",
+    "imageRowRemove": "Remove",
+    "imageReview": "Continue with {count}",
 
     "categoryMissingTitle": "Category not found",
     "categoryMissingPrompt": "Category [{name}] does not exist. Do you want to add it?",
@@ -529,6 +598,16 @@
     "categoryMissingExclude": "Exclude transaction",
     "draftSummary": "{count} rows · Expenses {expenses} · Income {income}",
     "amountNeedsReview": "Amount needs review",
+    "fundingTitle": "Fund from custody",
+    "fundingHint": "Example: subscription 1000 = 500 personal + 500 from a friend's custody.",
+    "fundingEmpty": "No open custody on this wallet. On Wallets: receive/allocate custody onto the same card, then come back and tap “Use custody” for 500.",
+    "fundingAdd": "Use custody",
+    "fundingAddAnother": "+ Another custody",
+    "fundingAmount": "Amount",
+    "fundingRemove": "Remove",
+    "fundingRemaining": "Remaining: {amount}",
+    "fundingPersonal": "Personal",
+    "fundingCustody": "Custody",
     "partialSaveResult": "Saved {saved}. Failed {failed}.",
     "partialSaveFailedDetail": "Could not save {count} row(s).",
     "formReceipt": "Receipt / invoice",
@@ -562,8 +641,23 @@
   "wallets": {
     "loading": "Loading wallets...",
     "defaultWallet": "Default wallet",
+    "setDefaultAction": "Make {name} the default wallet",
+    "setDefaultConfirm": "Set “{name}” as the default wallet?",
     "updateBalances": "🔄 Update wallet balances",
     "transfer": "↔ Transfer",
+    "creditRepay": "💳 Pay credit",
+    "creditRepayTitle": "Pay credit card",
+    "creditRepayDesc": "Move money from cash or debit to a credit wallet so the balance owed goes down — without recording an expense.",
+    "creditRepayFrom": "Pay from",
+    "creditRepayTo": "Credit wallet",
+    "creditRepayAmount": "Payment amount",
+    "creditRepayOwed": "Currently owed: {amount}",
+    "creditRepayFull": "Pay full amount owed",
+    "creditRepayPickWallet": "Choose funding wallet",
+    "creditRepayPickCredit": "Choose credit wallet",
+    "creditRepaySubmit": "Pay credit",
+    "creditRepaySubmitting": "Paying...",
+    "creditRepayDone": "Credit payment recorded from this wallet.",
     "addWallet": "+ Add wallet",
     "netWealth": "Net worth (excluding credit)",
     "liquidWealth": "Liquid wealth (excluding credit)",
@@ -579,6 +673,9 @@
     "empty": "Add your first wallet to get started.",
     "openDetails": "Tap for details and transactions",
     "sectionTitle": "Your wallets",
+    "openCardDetails": "View details →",
+    "viewCards": "Cards",
+    "viewList": "List",
     "sectionDesc": "Click a wallet to view details and actions.",
     "walletColumn": "Wallet",
     "balanceLabel": "Balance",
@@ -684,7 +781,7 @@
     "typeBadge": "Custody",
     "typeBadgeIn": "Custody in",
     "typeBadgeOut": "Custody out",
-    "personalAvailableWarning": "This amount exceeds personal available ({available}). Custody rights will not be reduced automatically — continuing creates a personal deficit.",
+    "personalAvailableWarning": "This amount exceeds personal available ({available}). If part of the cash is custody, use expense funding from custody. Continuing without that creates a personal deficit.",
     "personalAvailableConfirm": "Continue anyway?"
   },
   "investments": {
@@ -808,10 +905,25 @@
     },
     "tourSection": {
       "title": "Interactive tour",
-      "subtitle": "Highlights key controls with a short tip. Ending the tour is separate from finishing account setup.",
+      "subtitle": "Starts on Home, then walks every major page with multiple highlights and short tips per element.",
       "vsSetup": "Ending the educational tour ≠ completing account setup.",
       "start": "Start the tour",
       "restart": "Restart the tour"
+    },
+    "tourMap": {
+      "title": "Tour map",
+      "subtitle": "This is the order the tour follows — #1 is Home, then the rest of the pages.",
+      "highlights": "{count} highlights",
+      "pages": {
+        "dashboard": "1) Home",
+        "wallets": "2) Wallets",
+        "categories": "3) Categories",
+        "expenses": "4) Transactions",
+        "plan": "5) Plan",
+        "reports": "6) Reports",
+        "more": "7) More (investments / savings / debts / friends / settings)",
+        "guide": "8) Back to the guide"
+      }
     },
     "setup": {
       "title": "Getting started",
@@ -893,20 +1005,64 @@
       "waiting": "Preparing the highlight…",
       "tryNowHint": "Try now: the highlighted control stays clickable during the tour.",
       "dashboard-hub": {
-        "title": "Your summary in one place",
-        "body": "See a quick month overview and remaining budget, then jump to any section."
+        "title": "1) Home",
+        "body": "This is your starting point — greeting and open month — then jump into any Masrofy section."
+      },
+      "month-switcher": {
+        "title": "Month switcher",
+        "body": "Change the month used for summaries, plan, and reports."
+      },
+      "dashboard-spend-left": {
+        "title": "Plan remaining",
+        "body": "If you have a plan, this line shows how much is left — or if you went over."
+      },
+      "dashboard-card-plan": {
+        "title": "Plan card",
+        "body": "Quick planned income/expense and remaining. Tap to open the Plan page."
+      },
+      "dashboard-card-expenses": {
+        "title": "Transactions card",
+        "body": "Month net, income, and expenses — a shortcut into your transaction log."
+      },
+      "dashboard-card-wallets": {
+        "title": "Wallets card",
+        "body": "Where your money lives and how many wallets you have."
+      },
+      "dashboard-card-reports": {
+        "title": "Reports card",
+        "body": "Top spend category and daily average vs plan before the full reports page."
+      },
+      "header-alerts": {
+        "title": "Alerts",
+        "body": "The bell collects dues and reminders. Open it when you see a red badge."
       },
       "fab-add-expense": {
-        "title": "Quick add button",
-        "body": "The floating button opens the add-transaction form. Try it — the tour never auto-saves data."
+        "title": "Quick add",
+        "body": "The floating button opens add-transaction quickly. The tour never auto-saves data."
+      },
+      "nav-primary": {
+        "title": "Main navigation",
+        "body": "Home · Plan · Transactions · Wallets stay in the primary strip."
       },
       "nav-wallets": {
-        "title": "Wallets",
-        "body": "Wallets are where your money lives. Open the page, or continue with Next."
+        "title": "Go to wallets",
+        "body": "Open Wallets from the main strip to see balances and add money places."
+      },
+      "wallets-summary": {
+        "title": "Balance summary",
+        "body": "Liquid total, custody, personal available, and credit dues at a glance."
+      },
+      "wallets-toolbar": {
+        "title": "Wallet tools",
+        "body": "Transfer, credit repay, update balances, and switch cards/list view."
       },
       "wallets-add": {
         "title": "Add a wallet",
-        "body": "Add cash, bank, or e-wallet here. Opening balance can be zero."
+        "body": "Add cash, bank, or card. Opening balance can be zero."
+      },
+      "wallets-list": {
+        "title": "Wallet list",
+        "body": "Each wallet shows balance, default star, and details."
       },
       "nav-categories": {
         "title": "Categories",
@@ -914,35 +1070,67 @@
       },
       "categories-ready": {
         "title": "Ready-made categories",
-        "body": "Import defaults if you want. You’re not forced to create a new category."
+        "body": "Import a default list instead of building everything from scratch."
+      },
+      "categories-add": {
+        "title": "Add a category",
+        "body": "Create a new income or expense category here."
       },
       "nav-expenses": {
         "title": "Transactions",
-        "body": "Log income and expenses and review your activity."
+        "body": "Log income and expenses, and review daily and category views."
+      },
+      "expenses-tabs": {
+        "title": "Transaction tabs",
+        "body": "Log · Daily summary · Category report — three views on one page."
       },
       "expenses-add": {
         "title": "Add a transaction",
-        "body": "Manual entry is the clearest path. Open the form, check the fields, then save when ready."
-      },
-      "expenses-voice": {
-        "title": "Voice capture",
-        "body": "Prefer speaking? Record, then review drafts before anything is saved."
+        "body": "Use + for manual, voice, or image entry, then review before saving."
       },
       "nav-plan": {
         "title": "Plan",
         "body": "Set expected income and spending limits, then compare with reality."
       },
       "plan-income": {
-        "title": "Planned income",
-        "body": "Adjust income and category amounts here. The tour never creates transactions for you."
+        "title": "Plan income",
+        "body": "Edit planned income here. Changes save for the open month."
+      },
+      "plan-expenses": {
+        "title": "Plan expenses",
+        "body": "Allocate budget across categories and watch actual spend."
       },
       "nav-reports": {
         "title": "Reports",
-        "body": "See breakdowns, trends, and how your plan compares with actual spending."
+        "body": "Breakdowns, trends, and plan vs actual in more detail."
+      },
+      "nav-more": {
+        "title": "More",
+        "body": "Reach investments, savings, debts, friends, and settings from here."
+      },
+      "investments-heading": {
+        "title": "Investments",
+        "body": "Track cost basis, current value, and returns."
+      },
+      "savings-heading": {
+        "title": "Savings goals",
+        "body": "Set a target amount and date, then track progress."
+      },
+      "debts-heading": {
+        "title": "Debts",
+        "body": "I owe / owed to me — record installments and payments."
+      },
+      "friends-heading": {
+        "title": "Friends",
+        "body": "Link related accounts and share summaries or transfers."
+      },
+      "account-heading": {
+        "title": "Settings",
+        "body": "Profile, preferences, security, and support in one place."
       },
       "guide-restart": {
         "title": "Restart anytime",
-        "body": "From the user guide, tap restart. Ending the tour does not mean setup is complete."
+        "body": "From the guide, tap restart. Ending the tour does not mean setup is complete."
       }
     }
   },

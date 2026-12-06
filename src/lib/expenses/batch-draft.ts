@@ -1,5 +1,11 @@
+import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
 import { isLoanLinkedCategory } from "@/lib/debts/loan-categories";
 import { activeDrafts } from "@/lib/expenses/draft-category-resolution";
+import {
+  parseCustodyFundingDraft,
+  type CustodyFundingDraftLine,
+  type CustodyFundingReadyLine,
+} from "@/lib/custody/funding";
 import type { Category, TransactionType } from "@/lib/types/database";
 
 export type TransactionDraftLine = {
@@ -15,6 +21,8 @@ export type TransactionDraftLine = {
   /** Unclear amount from image/voice — must be filled before save. */
   amountNeedsReview?: boolean;
   excluded?: boolean;
+  /** Optional custody portions funding this expense. */
+  custodyFunding?: CustodyFundingDraftLine[];
 };
 
 export type ReadyTransactionDraft = {
@@ -24,6 +32,7 @@ export type ReadyTransactionDraft = {
   note: string | null;
   walletId?: string | null;
   transactionDate?: string | null;
+  custodyFunding?: CustodyFundingReadyLine[];
 };
 
 export function createTransactionDraftLine(
@@ -82,10 +91,27 @@ export function summarizeDraftTotals(lines: TransactionDraftLine[]) {
   };
 }
 
+export type DraftParseErrorField = "amount" | "category" | "note" | "funding";
+
+export type DraftParseResult = {
+  error: string | null;
+  errorLineId?: string | null;
+  errorField?: DraftParseErrorField | null;
+  lines: ReadyTransactionDraft[];
+};
+
+function parseFail(
+  error: string,
+  lineId: string,
+  errorField: DraftParseErrorField,
+): DraftParseResult {
+  return { error, errorLineId: lineId, errorField, lines: [] };
+}
+
 export function parseTransactionDrafts(
   lines: TransactionDraftLine[],
   categories: Array<Pick<Category, "id" | "name"> & { special_key?: string | null }> = [],
-) {
+): DraftParseResult {
   const ready: ReadyTransactionDraft[] = [];
   const byId = new Map(categories.map((category) => [category.id, category]));
 
@@ -95,25 +121,46 @@ export function parseTransactionDrafts(
     }
 
     if (line.amountNeedsReview) {
-      return {
-        error: "في مبالغ محتاجة مراجعة قبل الحفظ.",
-        lines: [] as ReadyTransactionDraft[],
-      };
+      return parseFail("في مبالغ محتاجة مراجعة قبل الحفظ.", line.id, "amount");
     }
 
     const amount = Number(line.amount);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      return { error: "اكتب مبلغ أكبر من صفر في كل سطر.", lines: [] as ReadyTransactionDraft[] };
+      return parseFail("اكتب مبلغ أكبر من صفر في كل سطر.", line.id, "amount");
     }
 
     if (line.type === "expense" && !line.categoryId) {
-      return { error: "اختَر فئة لكل مصروف.", lines: [] as ReadyTransactionDraft[] };
+      return parseFail("اختَر فئة لكل مصروف.", line.id, "category");
     }
 
     const category = line.categoryId ? byId.get(line.categoryId) : null;
     if (isLoanLinkedCategory(category) && !line.note.trim()) {
-      return { error: "اختَر أو اكتب الجهة لفئة السلفة.", lines: [] as ReadyTransactionDraft[] };
+      return parseFail("اختَر أو اكتب الجهة لفئة السلفة.", line.id, "note");
+    }
+
+    if (isCustodyLinkedCategory(category) && !line.note.trim()) {
+      return parseFail("اختَر أو اكتب صاحب الأمانة لفئة الأمانة.", line.id, "note");
+    }
+
+    const funding =
+      line.type === "expense"
+        ? parseCustodyFundingDraft(line.custodyFunding)
+        : { error: null, lines: [] as CustodyFundingReadyLine[] };
+
+    if (funding.error) {
+      return parseFail(funding.error, line.id, "funding");
+    }
+
+    if (funding.lines.length > 0) {
+      const custodyTotal = funding.lines.reduce((sum, row) => sum + row.amount, 0);
+      if (custodyTotal > amount + 0.001) {
+        return parseFail(
+          "مجموع التمويل من الأمانات أكبر من مبلغ المعاملة.",
+          line.id,
+          "funding",
+        );
+      }
     }
 
     ready.push({
@@ -123,12 +170,13 @@ export function parseTransactionDrafts(
       note: line.note.trim() || null,
       walletId: line.walletId || null,
       transactionDate: line.transactionDate || null,
+      custodyFunding: funding.lines.length > 0 ? funding.lines : undefined,
     });
   }
 
   if (ready.length === 0) {
-    return { error: "أضف معاملة واحدة على الأقل.", lines: [] as ReadyTransactionDraft[] };
+    return { error: "أضف معاملة واحدة على الأقل.", errorLineId: null, errorField: null, lines: [] };
   }
 
-  return { error: null, lines: ready };
+  return { error: null, errorLineId: null, errorField: null, lines: ready };
 }

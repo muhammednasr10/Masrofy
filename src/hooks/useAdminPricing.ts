@@ -12,14 +12,21 @@ export function useAdminPricing(
   setError: (error: string | null) => void,
   setMessage: (message: string | null) => void,
 ) {
-  async function savePricing(monthlyPrice: number) {
+  async function savePricing(input: {
+    monthlyPrice: number;
+    annualDiscountPercent: number;
+  }) {
     setActingId("pricing");
     setError(null);
     setMessage(null);
     const supabase = createClient();
     const { pricing: nextPricing, error: updateError } = await adminUpdateSubscriptionPricing(
       supabase,
-      { monthlyPrice, currency: pricing.currency },
+      {
+        monthlyPrice: input.monthlyPrice,
+        currency: pricing.currency,
+        annualDiscountPercent: input.annualDiscountPercent,
+      },
     );
 
     if (updateError || !nextPricing) {

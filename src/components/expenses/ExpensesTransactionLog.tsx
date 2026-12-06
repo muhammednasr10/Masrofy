@@ -16,9 +16,9 @@ export default function ExpensesTransactionLog({
   monthStart,
   monthEnd,
   attachmentUrls,
+  custodyLabelsByTx = {},
   onFiltersChange,
   onAddTransaction,
-  onVoiceCapture,
   onDelete,
   onEdit,
 }: {
@@ -30,9 +30,9 @@ export default function ExpensesTransactionLog({
   monthStart: string;
   monthEnd: string;
   attachmentUrls: Record<string, string>;
+  custodyLabelsByTx?: Record<string, string>;
   onFiltersChange: (filters: TransactionFilters) => void;
   onAddTransaction: () => void;
-  onVoiceCapture?: () => void;
   onDelete: (ids: string[]) => void;
   onEdit: (transaction: OfflineTransaction) => void;
 }) {
@@ -51,7 +51,6 @@ export default function ExpensesTransactionLog({
           categories={categories}
           currency={currency}
           onAddTransaction={onAddTransaction}
-          onVoiceCapture={onVoiceCapture}
         />
       </div>
 
@@ -64,6 +63,7 @@ export default function ExpensesTransactionLog({
         defaultDateFrom={monthStart}
         defaultDateTo={monthEnd}
         attachmentUrls={attachmentUrls}
+        custodyLabelsByTx={custodyLabelsByTx}
         onFiltersChange={onFiltersChange}
         onDelete={onDelete}
         onEdit={onEdit}

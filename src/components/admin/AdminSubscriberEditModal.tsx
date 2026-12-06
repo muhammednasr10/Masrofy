@@ -1,30 +1,67 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import ModalShell from "@/components/ui/ModalShell";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { useFormat } from "@/hooks/useFormat";
 import type { AdminSubscriberUpdate } from "@/lib/admin/subscriptions";
+import { addonTitle, type SubscriptionAddon } from "@/lib/subscriptions/addons";
+import { loadProfileUnlockedAddons } from "@/lib/subscriptions/addons-api";
 import { SUBSCRIPTION_STATUSES } from "@/lib/subscriptions/access";
+import { createClient } from "@/lib/supabase/client";
 import type { Profile, SubscriptionStatus } from "@/lib/types/database";
 
 export default function AdminSubscriberEditModal({
   profile,
+  addons,
   saving,
+  actingId,
   onClose,
   onSave,
+  onSetProfileAddon,
 }: {
   profile: Profile;
+  addons: SubscriptionAddon[];
   saving: boolean;
+  actingId: string | null;
   onClose: () => void;
   onSave: (input: AdminSubscriberUpdate) => void | Promise<void>;
+  onSetProfileAddon: (input: {
+    userId: string;
+    featureKey: string;
+    unlocked: boolean;
+  }) => Promise<boolean>;
 }) {
   const t = useTranslations();
+  const { locale } = useFormat();
   const [fullName, setFullName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [status, setStatus] = useState<SubscriptionStatus>(profile.subscription_status);
   const [startsOn, setStartsOn] = useState(profile.subscription_starts_on?.slice(0, 10) ?? "");
   const [endsOn, setEndsOn] = useState(profile.subscription_ends_on?.slice(0, 10) ?? "");
   const [note, setNote] = useState(profile.subscription_note ?? "");
+  const [unlockedKeys, setUnlockedKeys] = useState<Set<string>>(() => new Set());
+  const [loadingAddons, setLoadingAddons] = useState(true);
+
+  const paidAddons = addons.filter((addon) => addon.is_active && addon.requires_purchase);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      const supabase = createClient();
+      const result = await loadProfileUnlockedAddons(supabase, profile.id);
+      if (!cancelled) {
+        setUnlockedKeys(new Set(result.unlocked.map((row) => row.feature_key)));
+        setLoadingAddons(false);
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [profile.id]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -36,6 +73,28 @@ export default function AdminSubscriberEditModal({
       startsOn: startsOn || null,
       endsOn: endsOn || null,
       note: note.trim() || null,
+    });
+  }
+
+  async function toggleAddon(featureKey: string, unlocked: boolean) {
+    const ok = await onSetProfileAddon({
+      userId: profile.id,
+      featureKey,
+      unlocked,
+    });
+
+    if (!ok) {
+      return;
+    }
+
+    setUnlockedKeys((current) => {
+      const next = new Set(current);
+      if (unlocked) {
+        next.add(featureKey);
+      } else {
+        next.delete(featureKey);
+      }
+      return next;
     });
   }
 
@@ -114,6 +173,37 @@ export default function AdminSubscriberEditModal({
             />
           </label>
         </div>
+
+        {paidAddons.length > 0 ? (
+          <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+            <p className="text-xs font-medium text-slate-600">{t("admin.subscriberAddonsTitle")}</p>
+            {loadingAddons ? (
+              <p className="text-xs text-slate-500">{t("common.loading")}</p>
+            ) : (
+              paidAddons.map((addon) => {
+                const unlocked = unlockedKeys.has(addon.feature_key);
+                const busy = actingId === `profile-addon:${profile.id}:${addon.feature_key}`;
+
+                return (
+                  <label
+                    key={addon.feature_key}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 text-sm"
+                  >
+                    <span>{addonTitle(addon, locale === "en" ? "en" : "ar")}</span>
+                    <input
+                      type="checkbox"
+                      checked={unlocked}
+                      disabled={busy}
+                      onChange={(event) =>
+                        void toggleAddon(addon.feature_key, event.target.checked)
+                      }
+                    />
+                  </label>
+                );
+              })
+            )}
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap gap-2">
           <button

@@ -2,6 +2,7 @@
 
 import GuideFeatureHints from "@/components/guide/GuideFeatureHints";
 import GuideSetupSteps from "@/components/guide/GuideSetupSteps";
+import GuideTourMap from "@/components/guide/GuideTourMap";
 import GuideWelcomeCard from "@/components/guide/GuideWelcomeCard";
 import { useTour } from "@/components/guide/TourProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
@@ -55,6 +56,8 @@ export default function GuidePage() {
           </button>
         </div>
       </section>
+
+      <GuideTourMap />
 
       <GuideSetupSteps
         progress={page.data.progress}

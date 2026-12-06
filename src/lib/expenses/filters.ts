@@ -41,6 +41,21 @@ export function filterTransactions(
 ) {
   const search = filters.search.trim().toLowerCase();
 
+  // Keep both transfer legs when either wallet matches, so the list can
+  // collapse them into one "from → to" row.
+  const matchingTransferIds = new Set<string>();
+  if (filters.walletId) {
+    for (const transaction of transactions) {
+      if (
+        transaction.type === "transfer" &&
+        transaction.internal_transfer_id &&
+        transaction.wallet_id === filters.walletId
+      ) {
+        matchingTransferIds.add(transaction.internal_transfer_id);
+      }
+    }
+  }
+
   const filtered = transactions.filter((transaction) => {
     if (filters.dateFrom && transaction.transaction_date < filters.dateFrom) {
       return false;
@@ -54,8 +69,14 @@ export function filterTransactions(
       return false;
     }
 
-    if (filters.walletId && transaction.wallet_id !== filters.walletId) {
-      return false;
+    if (filters.walletId) {
+      if (transaction.type === "transfer" && transaction.internal_transfer_id) {
+        if (!matchingTransferIds.has(transaction.internal_transfer_id)) {
+          return false;
+        }
+      } else if (transaction.wallet_id !== filters.walletId) {
+        return false;
+      }
     }
 
     if (filters.type !== "all" && transaction.type !== filters.type) {

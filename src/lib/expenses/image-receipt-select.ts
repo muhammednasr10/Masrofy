@@ -34,13 +34,17 @@ function totalRow(hit: ReceiptLineHit, hints: ImageCategoryHint[]) {
   return buildRow(hit.amount, hit.label || "إجمالي الفاتورة", hints, true);
 }
 
-function dedupeItemRows(itemHits: ReceiptLineHit[], hints: ImageCategoryHint[]) {
+function dedupeLabeledItems(itemHits: ReceiptLineHit[], hints: ImageCategoryHint[]) {
   const seen = new Set<string>();
   const rows: ParsedImageTransaction[] = [];
 
   for (const hit of itemHits) {
-    // Bare numbers with no label/currency are usually qty, dates, or OCR junk.
-    if (!hasUsefulLabel(hit.label) && !hit.hasCurrency && itemHits.length > 1) {
+    if (!hasUsefulLabel(hit.label) && !hit.hasCurrency) {
+      continue;
+    }
+
+    // Currency-only lines without letters are usually a lone total already handled separately.
+    if (!hasUsefulLabel(hit.label) && hit.hasCurrency) {
       continue;
     }
 
@@ -56,9 +60,18 @@ function dedupeItemRows(itemHits: ReceiptLineHit[], hints: ImageCategoryHint[]) 
   return rows;
 }
 
+function amountsMatchTotal(itemSum: number, total: number) {
+  if (!(total > 0) || !(itemSum > 0)) {
+    return false;
+  }
+
+  const ratio = itemSum / total;
+  return ratio >= 0.9 && ratio <= 1.1;
+}
+
 /**
- * Turn scored OCR line hits into expense drafts, preferring clear items
- * and falling back to totals when the receipt text is noisy.
+ * Prefer a clear receipt total unless labeled line items add up to that total.
+ * This keeps noisy Tesseract output usable for Egyptian receipts.
  */
 export function selectTransactionsFromHits(
   hits: ReceiptLineHit[],
@@ -69,45 +82,28 @@ export function selectTransactionsFromHits(
   const workingHits = strongHits.length > 0 ? strongHits : hits;
   const itemHits = workingHits.filter((hit) => !hit.isTotal);
   const totalHits = workingHits.filter((hit) => hit.isTotal);
+  const labeledRows = dedupeLabeledItems(itemHits, hints);
+  const itemSum = labeledRows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
 
   let transactions: ParsedImageTransaction[] = [];
 
-  if (itemHits.length >= 1) {
-    transactions = dedupeItemRows(itemHits, hints);
-    const itemSum = transactions.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+  if (totalHits.length > 0) {
+    const bestTotal = pickBestReceiptHit(totalHits);
 
-    if (transactions.length === 0 && totalHits.length > 0) {
-      transactions = [totalRow(pickBestReceiptHit(totalHits), hints)];
-      warnings.push("مالقيناش بنود واضحة — استخدمنا الإجمالي. راجعه قبل الحفظ.");
-    } else if (transactions.length === 1 && totalHits.length > 0) {
-      const bestTotal = pickBestReceiptHit(totalHits);
-      if (bestTotal.amount > (transactions[0].amount ?? 0) * 1.5) {
-        transactions = [totalRow(bestTotal, hints)];
-        warnings.push("استخدمنا مبلغ الإجمالي لأن بنود الفاتورة مش واضحة كفاية.");
-      }
-    } else if (transactions.length >= 2 && totalHits.length > 0 && itemSum > 0) {
-      const bestTotal = pickBestReceiptHit(totalHits);
-      const ratio = itemSum / bestTotal.amount;
-      const weakLabels = transactions.filter((row) => !hasUsefulLabel(row.note ?? "")).length;
-
-      if (
-        (ratio < 0.55 || ratio > 1.45) &&
-        (weakLabels >= Math.ceil(transactions.length / 2) || transactions.length >= 6)
-      ) {
-        transactions = [totalRow(bestTotal, hints)];
-        warnings.push("بنود الإيصال مش متطابقة مع الإجمالي — استخدمنا الإجمالي للمراجعة.");
-      }
-    } else if (transactions.length >= 6) {
-      const labeled = transactions.filter((row) => hasUsefulLabel(row.note ?? ""));
-      if (labeled.length <= 1) {
-        const best = pickBestReceiptHit(workingHits);
-        transactions = [buildRow(best.amount, best.label || best.line, hints, true)];
-        warnings.push("الصورة فيها أرقام كتير مش واضحة — اخترنا أوضح مبلغ. راجعه قبل الحفظ.");
+    if (labeledRows.length >= 2 && amountsMatchTotal(itemSum, bestTotal.amount)) {
+      transactions = labeledRows;
+    } else if (labeledRows.length === 1 && amountsMatchTotal(itemSum, bestTotal.amount)) {
+      transactions = labeledRows;
+    } else {
+      transactions = [totalRow(bestTotal, hints)];
+      if (labeledRows.length > 0) {
+        warnings.push("استخدمنا إجمالي الفاتورة لأن البنود مش متطابقة بوضوح. عدّل المبلغ لو محتاج.");
+      } else {
+        warnings.push("استخدمنا إجمالي الفاتورة من الصورة. راجعه وعدّله لو محتاج.");
       }
     }
-  } else if (totalHits.length > 0) {
-    transactions = [totalRow(pickBestReceiptHit(totalHits), hints)];
-    warnings.push("مالقيناش بنود واضحة — استخدمنا الإجمالي. راجعه قبل الحفظ.");
+  } else if (labeledRows.length > 0) {
+    transactions = labeledRows;
   } else if (workingHits.length > 0) {
     const best = pickBestReceiptHit(workingHits);
     transactions = [buildRow(best.amount, best.label || best.line, hints, true)];
@@ -117,7 +113,7 @@ export function selectTransactionsFromHits(
   if (transactions.length === 0) {
     warnings.push("قرأنا نص من الصورة لكن مقدرناش نحدد مبالغ بوضوح.");
   } else if (transactions.some((row) => row.amountNeedsReview || !row.categoryId)) {
-    warnings.push("في سطور محتاجة مراجعة (المبلغ أو الفئة).");
+    warnings.push("عدّل المبلغ أو الفئة تحت لو محتاج قبل ما تكمل.");
   }
 
   return { transactions, warnings };

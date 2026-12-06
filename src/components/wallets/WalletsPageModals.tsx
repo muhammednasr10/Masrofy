@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import CreditRepayModal from "@/components/wallets/CreditRepayModal";
 import WalletFormFields from "@/components/wallets/WalletFormFields";
 import WalletFormModal from "@/components/wallets/WalletFormModal";
 import WalletInventoryModal from "@/components/wallets/WalletInventoryModal";
@@ -26,6 +27,7 @@ type WalletsPageModalsProps = {
   showEditModal: boolean;
   showInventoryModal: boolean;
   showTransferModal: boolean;
+  showCreditRepayModal: boolean;
   inventoryFocusWalletId: string | null;
   adding: boolean;
   savingEdit: boolean;
@@ -60,6 +62,7 @@ export default function WalletsPageModals({
   showEditModal,
   showInventoryModal,
   showTransferModal,
+  showCreditRepayModal,
   inventoryFocusWalletId,
   adding,
   savingEdit,
@@ -84,6 +87,20 @@ export default function WalletsPageModals({
       {showTransferModal ? (
         <WalletTransferModal
           wallets={transferableWallets}
+          form={transferForm}
+          submitting={transferring}
+          error={transferError}
+          onChange={setTransferForm}
+          onSubmit={onTransferSubmit}
+          onClose={onCloseTransfer}
+        />
+      ) : null}
+
+      {showCreditRepayModal ? (
+        <CreditRepayModal
+          wallets={transferableWallets}
+          transactions={transactions}
+          currency={currency}
           form={transferForm}
           submitting={transferring}
           error={transferError}

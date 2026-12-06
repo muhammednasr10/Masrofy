@@ -76,10 +76,9 @@ export async function loadExpensesPageData(
 
     const monthStartDay = normalizeMonthStartDay(profile?.month_start_day);
     const month = { start: monthStart, end: monthEnd };
+    // Include transfers/custody as list rows (budget-neutral in summaries).
     const expenseTransactions = sortTransactionsNewestFirst(
-      ((transactionRows ?? []) as Transaction[]).filter(
-        (transaction) => transaction.type !== "transfer",
-      ),
+      (transactionRows ?? []) as Transaction[],
     );
     const attachmentUrls = await loadSignedAttachmentUrls(
       supabase,

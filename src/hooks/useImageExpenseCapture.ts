@@ -6,7 +6,7 @@ import {
   categoriesToImageHints,
   prepareImageDrafts,
 } from "@/lib/expenses/image-parse";
-import { parseExpenseImageLocally } from "@/lib/expenses/image-ocr-local";
+import { parseExpenseImage, type ImageParseSource } from "@/lib/expenses/image-parse-client";
 import { IMAGE_PARSE_MAX_BYTES, validateImageUpload } from "@/lib/expenses/image-parse-shared";
 import type { Category, Wallet } from "@/lib/types/database";
 
@@ -22,6 +22,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
   const [drafts, setDrafts] = useState<TransactionDraftLine[] | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [transcript, setTranscript] = useState("");
+  const [source, setSource] = useState<ImageParseSource | null>(null);
   const [progressPercent, setProgressPercent] = useState<number | null>(null);
 
   const clearPreview = useCallback(() => {
@@ -41,6 +42,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     setDrafts(null);
     setWarnings([]);
     setTranscript("");
+    setSource(null);
     setProgressPercent(null);
   }, [clearPreview]);
 
@@ -50,6 +52,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       setDrafts(null);
       setWarnings([]);
       setTranscript("");
+      setSource(null);
       setProgressPercent(null);
       clearPreview();
 
@@ -90,26 +93,27 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     setPhase("processing");
     setError(null);
     setDrafts(null);
+    setSource(null);
     setProgressPercent(0);
 
     try {
-      const result = await parseExpenseImageLocally({
+      const result = await parseExpenseImage({
         file,
         categories: categoriesToImageHints(categories),
         onProgress: (percent) => setProgressPercent(percent),
       });
 
       setTranscript(result.transcript);
+      setSource(result.source);
 
       if (result.transactions.length === 0) {
         setPhase("error");
-        setError("مفيش معاملات واضحة في الصورة. جرّب صورة أوضح للإيصال أو عدّل يدويًا.");
+        setError("مفيش معاملات واضحة في الصورة. عدّل يدويًا أو جرّب صورة أوضح.");
         setWarnings(result.warnings);
         return;
       }
 
-      const nextDrafts = prepareImageDrafts(result.transactions, categories, wallets);
-      setDrafts(nextDrafts);
+      setDrafts(prepareImageDrafts(result.transactions, categories, wallets));
       setWarnings(result.warnings);
       setPhase("done");
     } catch (analyzeError) {
@@ -117,9 +121,39 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       setError(analyzeError instanceof Error ? analyzeError.message : "تعذر تحليل الصورة.");
     } finally {
       setProgressPercent(null);
-      setFile(null);
     }
   }, [categories, file, wallets]);
+
+  const updateDraft = useCallback((id: string, patch: Partial<Pick<TransactionDraftLine, "amount" | "note">>) => {
+    setDrafts((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return current.map((draft) => {
+        if (draft.id !== id) {
+          return draft;
+        }
+
+        const next = { ...draft, ...patch };
+        if (patch.amount !== undefined) {
+          next.amountNeedsReview = !String(patch.amount).trim();
+        }
+        return next;
+      });
+    });
+  }, []);
+
+  const removeDraft = useCallback((id: string) => {
+    setDrafts((current) => {
+      if (!current) {
+        return current;
+      }
+
+      const next = current.filter((draft) => draft.id !== id);
+      return next.length > 0 ? next : current;
+    });
+  }, []);
 
   return {
     phase,
@@ -129,10 +163,13 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     drafts,
     warnings,
     transcript,
+    source,
     progressPercent,
     maxBytes: IMAGE_PARSE_MAX_BYTES,
     selectFile,
     analyze,
+    updateDraft,
+    removeDraft,
     resetState,
   };
 }

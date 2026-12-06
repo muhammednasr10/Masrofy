@@ -32,9 +32,20 @@ describe("parseTransactionDrafts", () => {
   });
 
   it("asks for a category on every expense line", () => {
-    expect(parseTransactionDrafts([line({ categoryId: "", amount: "15" })]).error).toBe(
-      "اختَر فئة لكل مصروف.",
-    );
+    const parsed = parseTransactionDrafts([line({ id: "missing-cat", categoryId: "", amount: "15" })]);
+    expect(parsed.error).toBe("اختَر فئة لكل مصروف.");
+    expect(parsed.errorLineId).toBe("missing-cat");
+    expect(parsed.errorField).toBe("category");
+  });
+
+  it("points at the line missing an amount", () => {
+    const parsed = parseTransactionDrafts([
+      line({ id: "ok", amount: "20" }),
+      line({ id: "empty-amount", amount: "", note: "دواء" }),
+    ]);
+    expect(parsed.error).toBe("اكتب مبلغ أكبر من صفر في كل سطر.");
+    expect(parsed.errorLineId).toBe("empty-amount");
+    expect(parsed.errorField).toBe("amount");
   });
 
   it("requires a party when the category is a loan type", () => {

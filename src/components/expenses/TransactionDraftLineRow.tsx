@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
+import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
 import {
   categoryMatchesTransactionFlow,
   isLoanLinkedCategory,
@@ -28,6 +30,9 @@ export default function TransactionDraftLineRow({
   showRemove,
   autoFocus,
   amountRef,
+  rowRef,
+  invalid = false,
+  invalidField = null,
   expenseLabel,
   incomeLabel,
   categoryPlaceholder,
@@ -52,6 +57,9 @@ export default function TransactionDraftLineRow({
   showRemove: boolean;
   autoFocus: boolean;
   amountRef: (node: HTMLInputElement | null) => void;
+  rowRef?: (node: HTMLDivElement | null) => void;
+  invalid?: boolean;
+  invalidField?: "amount" | "category" | "note" | "funding" | null;
   expenseLabel: string;
   incomeLabel: string;
   categoryPlaceholder: string;
@@ -70,18 +78,26 @@ export default function TransactionDraftLineRow({
   onRemove: () => void;
 }) {
   const selectedCategory = categories.find((category) => category.id === line.categoryId) ?? null;
-  const loanLinked = isLoanLinkedCategory(selectedCategory);
+  const partyLinked =
+    isLoanLinkedCategory(selectedCategory) || isCustodyLinkedCategory(selectedCategory);
   const selectableCategories = categories.filter((category) =>
     categoryMatchesTransactionFlow(category, line.type),
   );
+  const noteInputRef = useRef<HTMLInputElement | null>(null);
   const partyListId = `debt-party-line-${line.id}`;
+  const amountInvalid = invalid && (invalidField == null || invalidField === "amount");
+  const noteInvalid = invalid && invalidField === "note";
+  const categoryInvalid = invalid && invalidField === "category";
 
   return (
     <div
+      ref={rowRef}
       className={`space-y-2 rounded-2xl border p-2 sm:space-y-0 sm:p-2 ${
-        line.amountNeedsReview
-          ? "border-amber-300 bg-amber-50/70"
-          : "border-slate-200 bg-slate-50/70"
+        invalid
+          ? "border-red-400 bg-red-50 ring-1 ring-red-200"
+          : line.amountNeedsReview
+            ? "border-amber-300 bg-amber-50/70"
+            : "border-slate-200 bg-slate-50/70"
       }`}
     >
       {line.amountNeedsReview ? (
@@ -107,7 +123,7 @@ export default function TransactionDraftLineRow({
           </button>
           <button
             type="button"
-            onClick={() => onChange({ type: "income" })}
+            onClick={() => onChange({ type: "income", custodyFunding: [] })}
             aria-pressed={line.type === "income"}
             aria-label={incomeLabel}
             title={incomeLabel}
@@ -134,7 +150,11 @@ export default function TransactionDraftLineRow({
                 ? line.categoryName
                 : categoryPlaceholder
             }
-            className={fieldClass}
+            className={
+              categoryInvalid
+                ? `${fieldClass} border-red-400 ring-1 ring-red-200`
+                : fieldClass
+            }
             onCreateNew={onCreateCategory}
           />
         </div>
@@ -169,22 +189,25 @@ export default function TransactionDraftLineRow({
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
-              onAddAfter();
+              noteInputRef.current?.focus();
             }
           }}
           className={`min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-24 sm:flex-none sm:px-3 sm:py-2 ${
-            line.amountNeedsReview
-              ? "border-amber-400 ring-1 ring-amber-200"
-              : "border-slate-200"
+            amountInvalid
+              ? "border-red-400 ring-1 ring-red-200"
+              : line.amountNeedsReview
+                ? "border-amber-400 ring-1 ring-amber-200"
+                : "border-slate-200"
           }`}
         />
         <input
+          ref={noteInputRef}
           type="text"
-          list={loanLinked ? partyListId : undefined}
+          list={partyLinked ? partyListId : undefined}
           value={line.note}
-          placeholder={loanLinked ? partyPlaceholder : notePlaceholder}
-          aria-label={loanLinked ? partyLabel : noteLabel}
-          required={loanLinked}
+          placeholder={partyLinked ? partyPlaceholder : notePlaceholder}
+          aria-label={partyLinked ? partyLabel : noteLabel}
+          required={partyLinked}
           onChange={(event) => onChange({ note: event.target.value })}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -192,9 +215,13 @@ export default function TransactionDraftLineRow({
               onAddAfter();
             }
           }}
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-36 sm:flex-none sm:px-3 sm:py-2"
+          className={`min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-36 sm:flex-none sm:px-3 sm:py-2 ${
+            noteInvalid
+              ? "border-red-400 ring-1 ring-red-200"
+              : "border-slate-200"
+          }`}
         />
-        {loanLinked ? (
+        {partyLinked ? (
           <datalist id={partyListId}>
             {debtParties.map((party) => (
               <option key={party} value={party} />

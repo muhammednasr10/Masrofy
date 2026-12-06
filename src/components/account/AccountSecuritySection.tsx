@@ -1,6 +1,11 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import {
+  loadRequirePasswordForBalances,
+  saveRequirePasswordForBalances,
+} from "@/lib/dashboard/balance-visibility-prefs";
 import { createClient } from "@/lib/supabase/client";
 
 type AccountSecuritySectionProps = {
@@ -14,10 +19,16 @@ export default function AccountSecuritySection({
   emailVerified,
   onFeedback,
 }: AccountSecuritySectionProps) {
+  const t = useTranslations();
   const [resending, setResending] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [requirePasswordForBalances, setRequirePasswordForBalances] = useState(false);
+
+  useEffect(() => {
+    setRequirePasswordForBalances(loadRequirePasswordForBalances());
+  }, []);
 
   async function handleResendVerification() {
     setResending(true);
@@ -67,9 +78,42 @@ export default function AccountSecuritySection({
     setSavingPassword(false);
   }
 
+  function handleBalancePrivacyToggle() {
+    const next = !requirePasswordForBalances;
+    setRequirePasswordForBalances(next);
+    saveRequirePasswordForBalances(next);
+  }
+
   return (
     <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
       <h3 className="text-lg font-semibold text-slate-900">الأمان</h3>
+
+      <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4">
+        <p className="text-sm font-medium text-slate-900">
+          {t("account.balancePrivacyTitle")}
+        </p>
+        <p className="mt-1 text-sm text-slate-500">
+          {t("account.balancePrivacySubtitle")}
+        </p>
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={requirePasswordForBalances}
+            onChange={handleBalancePrivacyToggle}
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+          />
+          <span>
+            <span className="block text-sm font-medium text-slate-900">
+              {t("account.balanceRequirePassword")}
+            </span>
+            <span className="mt-0.5 block text-xs text-slate-500">
+              {requirePasswordForBalances
+                ? t("account.balanceRequirePasswordOn")
+                : t("account.balanceRequirePasswordOff")}
+            </span>
+          </span>
+        </label>
+      </div>
 
       <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4">
         <p className="text-sm font-medium text-slate-900">تأكيد البريد الإلكتروني</p>

@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SubscriptionPricingCards from "@/components/subscriptions/SubscriptionPricingCards";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { enableNotificationsForNewAccount } from "@/lib/notifications/defaults";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthCallbackUrl } from "@/lib/supabase/site-url";
 import { loadSubscriptionPricing } from "@/lib/subscriptions/pricing-api";
@@ -61,6 +62,8 @@ export default function RegisterPage() {
       setLoading(false);
       return;
     }
+
+    await enableNotificationsForNewAccount();
 
     if (data.session) {
       router.push("/guide?welcome=1");

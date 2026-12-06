@@ -3,6 +3,7 @@
 import ModalShell from "@/components/ui/ModalShell";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { ImageCapturePhase } from "@/hooks/useImageExpenseCapture";
+import type { ImageParseSource } from "@/lib/expenses/image-parse-client";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
 
 type ImageExpenseCaptureModalProps = {
@@ -13,10 +14,13 @@ type ImageExpenseCaptureModalProps = {
   drafts: TransactionDraftLine[] | null;
   warnings: string[];
   transcript: string;
+  source: ImageParseSource | null;
   progressPercent: number | null;
   onClose: () => void;
   onFileChange: (file: File | null) => void;
   onAnalyze: () => void;
+  onUpdateDraft: (id: string, patch: Partial<Pick<TransactionDraftLine, "amount" | "note">>) => void;
+  onRemoveDraft: (id: string) => void;
   onUseDrafts: (drafts: TransactionDraftLine[]) => void;
   onReplace: () => void;
 };
@@ -29,10 +33,13 @@ export default function ImageExpenseCaptureModal({
   drafts,
   warnings,
   transcript,
+  source,
   progressPercent,
   onClose,
   onFileChange,
   onAnalyze,
+  onUpdateDraft,
+  onRemoveDraft,
   onUseDrafts,
   onReplace,
 }: ImageExpenseCaptureModalProps) {
@@ -41,6 +48,10 @@ export default function ImageExpenseCaptureModal({
   if (!open) {
     return null;
   }
+
+  const canContinue =
+    Boolean(drafts?.length) &&
+    drafts!.every((draft) => draft.amount.trim() && Number(draft.amount) > 0);
 
   return (
     <ModalShell onClose={onClose} dialog maxWidthClassName="sm:max-w-lg">
@@ -77,14 +88,14 @@ export default function ImageExpenseCaptureModal({
             <img
               src={previewUrl}
               alt={t("expenses.imagePreviewAlt")}
-              className="max-h-64 w-full object-contain"
+              className="max-h-56 w-full object-contain"
             />
           </div>
         ) : null}
 
         {phase === "preview" || phase === "processing" ? (
           <p className="rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
-            {t("expenses.imageLocalHint")}
+            {t("expenses.imageHybridHint")}
           </p>
         ) : null}
 
@@ -114,17 +125,69 @@ export default function ImageExpenseCaptureModal({
           </ul>
         ) : null}
 
-        {transcript && (phase === "done" || phase === "error") ? (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <p className="text-xs font-medium text-slate-500">{t("expenses.imageTranscript")}</p>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{transcript}</p>
-          </div>
+        {phase === "done" && source ? (
+          <p className="text-xs font-medium text-slate-500">
+            {source === "openai" ? t("expenses.imageSourceAi") : t("expenses.imageSourceLocal")}
+          </p>
         ) : null}
 
         {phase === "done" && drafts ? (
-          <p className="text-sm text-slate-600">
-            {t("expenses.imageReady", { count: String(drafts.length) })}
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">
+              {t("expenses.imageReady", { count: String(drafts.length) })}
+            </p>
+            {drafts.map((draft, index) => (
+              <div
+                key={draft.id}
+                className="space-y-2 rounded-2xl border border-slate-200 bg-white px-3 py-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-slate-500">
+                    {t("expenses.imageRowLabel", { index: String(index + 1) })}
+                  </p>
+                  {drafts.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveDraft(draft.id)}
+                      className="text-xs text-red-600 hover:underline"
+                    >
+                      {t("expenses.imageRowRemove")}
+                    </button>
+                  ) : null}
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-xs text-slate-500">{t("expenses.imageRowAmount")}</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={draft.amount}
+                    onChange={(event) => onUpdateDraft(draft.id, { amount: event.target.value })}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-400"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-slate-500">{t("expenses.imageRowNote")}</span>
+                  <input
+                    type="text"
+                    value={draft.note}
+                    onChange={(event) => onUpdateDraft(draft.id, { note: event.target.value })}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-400"
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {transcript && (phase === "done" || phase === "error") && source === "local" ? (
+          <details className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <summary className="cursor-pointer text-xs font-medium text-slate-500">
+              {t("expenses.imageTranscript")}
+            </summary>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">{transcript}</p>
+          </details>
         ) : null}
 
         <div className="flex flex-wrap justify-center gap-2">
@@ -165,8 +228,16 @@ export default function ImageExpenseCaptureModal({
               </button>
               <button
                 type="button"
+                onClick={() => void onAnalyze()}
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t("expenses.imageAnalyzeAgain")}
+              </button>
+              <button
+                type="button"
+                disabled={!canContinue}
                 onClick={() => onUseDrafts(drafts)}
-                className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white hover:bg-slate-800"
+                className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("expenses.imageReview", { count: String(drafts.length) })}
               </button>
@@ -174,13 +245,24 @@ export default function ImageExpenseCaptureModal({
           ) : null}
 
           {phase === "error" ? (
-            <button
-              type="button"
-              onClick={onReplace}
-              className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700"
-            >
-              {t("expenses.imageRetry")}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onReplace}
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t("expenses.imageRetry")}
+              </button>
+              {previewUrl ? (
+                <button
+                  type="button"
+                  onClick={() => void onAnalyze()}
+                  className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700"
+                >
+                  {t("expenses.imageAnalyzeAgain")}
+                </button>
+              ) : null}
+            </>
           ) : null}
         </div>
       </div>

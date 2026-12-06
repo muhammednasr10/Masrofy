@@ -5,15 +5,26 @@ import { useFormat } from "@/hooks/useFormat";
 import { formatLocalDate } from "@/lib/calendar";
 import { buildDailyMonthSummary } from "@/lib/expenses/daily-month-summary";
 import type { OfflineTransaction } from "@/lib/offline/types";
+import type { Transaction, Wallet } from "@/lib/types/database";
+import { calculateWalletBalance, isCreditWallet } from "@/lib/wallets/balance";
+import { getOperationalWallets } from "@/lib/wallets/investment-link";
+import { roundMoney } from "@/lib/utils/money";
 import { useLayoutEffect, useMemo, useRef } from "react";
 
 export default function MonthDailySummaryPanel({
   transactions,
+  wallets = [],
+  balanceTransactions = [],
   monthStart,
   monthEnd,
   currency,
 }: {
   transactions: OfflineTransaction[];
+  wallets?: Wallet[];
+  balanceTransactions?: Pick<
+    Transaction,
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+  >[];
   monthStart: string;
   monthEnd: string;
   currency: string;
@@ -26,6 +37,16 @@ export default function MonthDailySummaryPanel({
     () => buildDailyMonthSummary(transactions, monthStart, monthEnd),
     [monthEnd, monthStart, transactions],
   );
+  const walletsTotal = useMemo(() => {
+    const liquidWallets = getOperationalWallets(wallets).filter(
+      (wallet) => !isCreditWallet(wallet),
+    );
+    const total = liquidWallets.reduce(
+      (sum, wallet) => sum + calculateWalletBalance(wallet, balanceTransactions),
+      0,
+    );
+    return roundMoney(total);
+  }, [balanceTransactions, wallets]);
   const todayKey = useMemo(() => formatLocalDate(new Date()), []);
 
   useLayoutEffect(() => {
@@ -57,7 +78,7 @@ export default function MonthDailySummaryPanel({
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <SummaryChip
           label={t("expenses.dailySummaryTotalIncome")}
           value={formatCurrency(summary.totalIncome, currency)}
@@ -72,6 +93,11 @@ export default function MonthDailySummaryPanel({
           label={t("expenses.dailySummaryTotalNet")}
           value={formatCurrency(summary.totalNet, currency)}
           tone={summary.totalNet >= 0 ? "income" : "expense"}
+        />
+        <SummaryChip
+          label={t("expenses.dailySummaryWalletsTotal")}
+          value={formatCurrency(walletsTotal, currency)}
+          tone="neutral"
         />
       </div>
 
@@ -152,12 +178,14 @@ function SummaryChip({
 }: {
   label: string;
   value: string;
-  tone: "income" | "expense";
+  tone: "income" | "expense" | "neutral";
 }) {
   const toneClass =
     tone === "income"
       ? "bg-emerald-50 text-emerald-800"
-      : "bg-red-50 text-red-800";
+      : tone === "expense"
+        ? "bg-red-50 text-red-800"
+        : "bg-slate-100 text-slate-800";
 
   return (
     <div className={`rounded-2xl px-3 py-3 ${toneClass}`}>

@@ -1,83 +1,86 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import type { Wallet } from "@/lib/types/database";
-import WalletSelect from "@/components/wallets/WalletSelect";
+import {
+  CreditCardIcon,
+  InventoryCheckIcon,
+  TransferArrowsIcon,
+} from "@/components/wallets/icons/WalletsToolbarIcons";
+import WalletsToolbarIconButton from "@/components/wallets/WalletsToolbarIconButton";
+import WalletsViewToggle from "@/components/wallets/WalletsViewToggle";
+import type { WalletsView } from "@/lib/wallets/view-prefs";
 
 type WalletsToolbarProps = {
-  wallets: Wallet[];
-  defaultWalletId: string;
   hasReconcilableWallets: boolean;
   canTransfer: boolean;
-  onSetDefault: (walletId: string) => void;
+  canRepayCredit: boolean;
+  view: WalletsView;
+  onViewChange: (view: WalletsView) => void;
   onOpenInventory: () => void;
   onOpenTransfer: () => void;
+  onOpenCreditRepay: () => void;
   onOpenAdd: () => void;
 };
 
 export default function WalletsToolbar({
-  wallets,
-  defaultWalletId,
   hasReconcilableWallets,
   canTransfer,
-  onSetDefault,
+  canRepayCredit,
+  view,
+  onViewChange,
   onOpenInventory,
   onOpenTransfer,
+  onOpenCreditRepay,
   onOpenAdd,
 }: WalletsToolbarProps) {
   const t = useTranslations();
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      {wallets.length > 0 ? (
-        <label className="flex w-full items-center gap-2 rounded-2xl border border-emerald-200 bg-white px-3 py-2 shadow-sm sm:w-auto">
-          <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-lg"
-            title={t("wallets.defaultWallet")}
-            aria-hidden
+    <div data-tour="wallets-toolbar" className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex items-center gap-2">
+        {hasReconcilableWallets ? (
+          <WalletsToolbarIconButton
+            label={t("wallets.updateBalances")}
+            onClick={onOpenInventory}
+            tone="amber"
           >
-            ⭐
+            <InventoryCheckIcon />
+          </WalletsToolbarIconButton>
+        ) : null}
+
+        {canTransfer ? (
+          <WalletsToolbarIconButton
+            label={t("wallets.transfer")}
+            onClick={onOpenTransfer}
+            tone="indigo"
+          >
+            <TransferArrowsIcon />
+          </WalletsToolbarIconButton>
+        ) : null}
+
+        {canRepayCredit ? (
+          <WalletsToolbarIconButton
+            label={t("wallets.creditRepay")}
+            onClick={onOpenCreditRepay}
+            tone="rose"
+          >
+            <CreditCardIcon />
+          </WalletsToolbarIconButton>
+        ) : null}
+
+        <WalletsToolbarIconButton
+          label={t("wallets.addWallet")}
+          onClick={onOpenAdd}
+          tone="emerald"
+          dataTour="wallets-add"
+        >
+          <span className="text-2xl font-light leading-none" aria-hidden>
+            +
           </span>
-          <div className="min-w-0 flex-1 sm:min-w-[180px]">
-            <p className="text-xs text-slate-500">{t("wallets.defaultWallet")}</p>
-            <WalletSelect
-              wallets={wallets}
-              value={defaultWalletId}
-              onChange={onSetDefault}
-              className="mt-1 w-full bg-transparent text-sm font-medium text-slate-900 outline-none"
-            />
-          </div>
-        </label>
-      ) : null}
+        </WalletsToolbarIconButton>
+      </div>
 
-      {hasReconcilableWallets ? (
-        <button
-          type="button"
-          onClick={onOpenInventory}
-          className="w-full rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-medium text-amber-800 transition hover:bg-amber-100 sm:w-auto"
-        >
-          {t("wallets.updateBalances")}
-        </button>
-      ) : null}
-
-      {canTransfer ? (
-        <button
-          type="button"
-          onClick={onOpenTransfer}
-          className="w-full rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-medium text-indigo-800 transition hover:bg-indigo-100 sm:w-auto"
-        >
-          {t("wallets.transfer")}
-        </button>
-      ) : null}
-
-      <button
-        type="button"
-        data-tour="wallets-add"
-        onClick={onOpenAdd}
-        className="w-full rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 sm:w-auto"
-      >
-        {t("wallets.addWallet")}
-      </button>
+      <WalletsViewToggle view={view} onViewChange={onViewChange} />
     </div>
   );
 }

@@ -39,7 +39,7 @@ export default function SavingsGoalsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div data-tour="savings-heading" className="space-y-6">
       <section className="rounded-3xl border border-white bg-gradient-to-br from-teal-600 to-emerald-700 p-5 text-white shadow-sm sm:p-6">
         <p className="text-sm text-emerald-100">أهداف الادّخار</p>
         <p className="mt-2 text-3xl font-semibold">

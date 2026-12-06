@@ -5,7 +5,9 @@ import AdminSubscriberEditModal from "@/components/admin/AdminSubscriberEditModa
 import AdminSubscriberProfileModal from "@/components/admin/AdminSubscriberProfileModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useFormat } from "@/hooks/useFormat";
+import { isSubscriberInactiveOverMonth } from "@/lib/admin/subscriber-activity";
 import type { AdminSubscriberUpdate } from "@/lib/admin/subscriptions";
+import type { SubscriptionAddon } from "@/lib/subscriptions/addons";
 import { resolveSubscriptionStatus } from "@/lib/subscriptions/access";
 import type { Profile } from "@/lib/types/database";
 
@@ -16,8 +18,14 @@ type AdminSubscribersPanelProps = {
   actingId: string | null;
   error: string | null;
   message: string | null;
+  addons: SubscriptionAddon[];
   onSave: (input: AdminSubscriberUpdate) => Promise<boolean>;
   onDelete: (userId: string) => void;
+  onSetProfileAddon: (input: {
+    userId: string;
+    featureKey: string;
+    unlocked: boolean;
+  }) => Promise<boolean>;
 };
 
 const statusTone = {
@@ -34,16 +42,32 @@ export default function AdminSubscribersPanel({
   actingId,
   error,
   message,
+  addons,
   onSave,
   onDelete,
+  onSetProfileAddon,
 }: AdminSubscribersPanelProps) {
   const t = useTranslations();
-  const { formatDate } = useFormat();
+  const { formatDate, locale } = useFormat();
   const [profileId, setProfileId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
 
   const viewing = profiles.find((profile) => profile.id === profileId) ?? null;
   const editing = profiles.find((profile) => profile.id === editId) ?? null;
+
+  function formatDateTime(value: string | null | undefined) {
+    if (!value) {
+      return "—";
+    }
+
+    return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(value));
+  }
 
   return (
     <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
@@ -84,12 +108,14 @@ export default function AdminSubscribersPanel({
         </p>
       ) : (
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[1100px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
                 <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersColName")}</th>
                 <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersColEmail")}</th>
                 <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersColStatus")}</th>
+                <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersColLastSignIn")}</th>
+                <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersColLastSeen")}</th>
                 <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersStartsOn")}</th>
                 <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersEndsOnLabel")}</th>
                 <th className="px-2 py-3 text-center font-medium">{t("admin.subscribersNote")}</th>
@@ -100,19 +126,29 @@ export default function AdminSubscribersPanel({
               {profiles.map((profile) => {
                 const effective = resolveSubscriptionStatus(profile);
                 const busy = actingId === profile.id;
+                const inactive = isSubscriberInactiveOverMonth(profile);
 
                 return (
-                  <tr key={profile.id} className="border-b border-slate-100 last:border-0">
+                  <tr
+                    key={profile.id}
+                    className={`border-b border-slate-100 last:border-0 ${
+                      inactive ? "bg-rose-50 text-rose-900" : ""
+                    }`}
+                  >
                     <td className="px-2 py-3 text-center">
                       <button
                         type="button"
                         onClick={() => setProfileId(profile.id)}
-                        className="font-medium text-emerald-700 underline-offset-2 hover:underline"
+                        className={`font-medium underline-offset-2 hover:underline ${
+                          inactive ? "text-rose-800" : "text-emerald-700"
+                        }`}
                       >
                         {profile.full_name?.trim() || t("admin.accountsUnnamed")}
                       </button>
                     </td>
-                    <td className="px-2 py-3 text-center text-slate-600">
+                    <td
+                      className={`px-2 py-3 text-center ${inactive ? "text-rose-800" : "text-slate-600"}`}
+                    >
                       {profile.email ?? "—"}
                     </td>
                     <td className="px-2 py-3 text-center">
@@ -122,17 +158,37 @@ export default function AdminSubscribersPanel({
                         {t(`admin.subscriptionStatus.${effective}`)}
                       </span>
                     </td>
-                    <td className="px-2 py-3 text-center text-slate-600">
+                    <td
+                      className={`px-2 py-3 text-center ${inactive ? "text-rose-800" : "text-slate-600"}`}
+                    >
+                      {formatDateTime(profile.last_sign_in_at)}
+                    </td>
+                    <td
+                      className={`px-2 py-3 text-center font-medium ${
+                        inactive ? "text-rose-700" : "text-slate-600"
+                      }`}
+                    >
+                      {formatDateTime(profile.last_seen_at)}
+                    </td>
+                    <td
+                      className={`px-2 py-3 text-center ${inactive ? "text-rose-800" : "text-slate-600"}`}
+                    >
                       {profile.subscription_starts_on
                         ? formatDate(profile.subscription_starts_on)
                         : "—"}
                     </td>
-                    <td className="px-2 py-3 text-center text-slate-600">
+                    <td
+                      className={`px-2 py-3 text-center ${inactive ? "text-rose-800" : "text-slate-600"}`}
+                    >
                       {profile.subscription_ends_on
                         ? formatDate(profile.subscription_ends_on)
                         : "—"}
                     </td>
-                    <td className="max-w-[12rem] truncate px-2 py-3 text-center text-slate-500">
+                    <td
+                      className={`max-w-[12rem] truncate px-2 py-3 text-center ${
+                        inactive ? "text-rose-700" : "text-slate-500"
+                      }`}
+                    >
                       {profile.subscription_note?.trim() || "—"}
                     </td>
                     <td className="px-2 py-3 text-center">
@@ -187,7 +243,9 @@ export default function AdminSubscribersPanel({
       {editing ? (
         <AdminSubscriberEditModal
           profile={editing}
+          addons={addons}
           saving={actingId === editing.id}
+          actingId={actingId}
           onClose={() => setEditId(null)}
           onSave={async (input) => {
             const ok = await onSave(input);
@@ -195,6 +253,7 @@ export default function AdminSubscribersPanel({
               setEditId(null);
             }
           }}
+          onSetProfileAddon={onSetProfileAddon}
         />
       ) : null}
     </section>

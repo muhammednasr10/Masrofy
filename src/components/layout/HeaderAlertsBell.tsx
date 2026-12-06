@@ -56,7 +56,7 @@ export default function HeaderAlertsBell() {
   }, [closePanel, panelOpen]);
 
   return (
-    <div ref={containerRef} className="relative z-[100]">
+    <div ref={containerRef} data-tour="header-alerts" className="relative z-[100]">
       <button
         type="button"
         onClick={() => togglePanel("header")}

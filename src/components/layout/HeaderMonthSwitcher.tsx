@@ -11,7 +11,7 @@ export default function HeaderMonthSwitcher() {
   const isCurrent = planMonthKey === currentKey;
 
   return (
-    <div className="flex min-w-0 items-center justify-center gap-1">
+    <div data-tour="month-switcher" className="flex min-w-0 items-center justify-center gap-1">
       <button
         type="button"
         onClick={() => setPlanMonthKey(shiftPlanMonthKey(planMonthKey, -1, monthStartDay))}

@@ -7,15 +7,20 @@ import { buildSubscriptionPricing } from "@/lib/subscriptions/pricing";
 
 type AdminPricingPanelProps = {
   monthlyPrice: number;
+  annualDiscountPercent: number;
   currency: string;
   saving: boolean;
   error: string | null;
   message: string | null;
-  onSave: (monthlyPrice: number) => Promise<boolean>;
+  onSave: (input: {
+    monthlyPrice: number;
+    annualDiscountPercent: number;
+  }) => Promise<boolean>;
 };
 
 export default function AdminPricingPanel({
   monthlyPrice,
+  annualDiscountPercent,
   currency,
   saving,
   error,
@@ -24,16 +29,25 @@ export default function AdminPricingPanel({
 }: AdminPricingPanelProps) {
   const t = useTranslations();
   const [value, setValue] = useState(String(monthlyPrice));
+  const [discount, setDiscount] = useState(String(annualDiscountPercent));
 
   useEffect(() => {
     setValue(String(monthlyPrice));
-  }, [monthlyPrice]);
+    setDiscount(String(annualDiscountPercent));
+  }, [annualDiscountPercent, monthlyPrice]);
 
-  const preview = buildSubscriptionPricing(Number(value) || 0, currency);
+  const preview = buildSubscriptionPricing(
+    Number(value) || 0,
+    currency,
+    Number(discount) || 0,
+  );
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    await onSave(Number(value) || 0);
+    await onSave({
+      monthlyPrice: Number(value) || 0,
+      annualDiscountPercent: Number(discount) || 0,
+    });
   }
 
   return (
@@ -51,18 +65,37 @@ export default function AdminPricingPanel({
       ) : null}
 
       <form onSubmit={(event) => void handleSubmit(event)} className="mt-6 space-y-4">
-        <label className="block max-w-sm space-y-2">
-          <span className="text-sm font-medium text-slate-700">{t("admin.pricingMonthly")}</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
-          />
-        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-2">
+            <span className="text-sm font-medium text-slate-700">{t("admin.pricingMonthly")}</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+            />
+          </label>
+
+          <label className="block space-y-2">
+            <span className="text-sm font-medium text-slate-700">
+              {t("admin.pricingAnnualDiscount")}
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              required
+              value={discount}
+              onChange={(event) => setDiscount(event.target.value)}
+              className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+            />
+            <span className="block text-xs text-slate-500">{t("admin.pricingAnnualDiscountHint")}</span>
+          </label>
+        </div>
 
         <SubscriptionPricingCards pricing={preview} />
 

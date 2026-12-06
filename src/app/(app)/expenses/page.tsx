@@ -30,6 +30,7 @@ function ExpensesPageContent() {
     transactions,
     monthTransactions,
     monthSummary,
+    balanceTransactions,
     filters,
     setFilters,
     monthLabel,
@@ -45,6 +46,7 @@ function ExpensesPageContent() {
     transactionDate,
     receiptFile,
     attachmentUrls,
+    custodyLabelsByTx,
     submitting,
     error,
     message,
@@ -104,7 +106,7 @@ function ExpensesPageContent() {
       <FeedbackBanner error={error} message={message} />
 
       <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
-        <div className="flex flex-wrap gap-2">
+        <div data-tour="expenses-tabs" className="flex flex-wrap gap-2">
           {(
             [
               { id: "log" as const, label: t("expenses.transactionLog") },
@@ -138,14 +140,11 @@ function ExpensesPageContent() {
               monthStart={monthStart}
               monthEnd={monthEnd}
               attachmentUrls={attachmentUrls}
+              custodyLabelsByTx={custodyLabelsByTx}
               onFiltersChange={setFilters}
               onAddTransaction={() => {
                 closeTransactionModal();
                 entry.openChooser();
-              }}
-              onVoiceCapture={() => {
-                closeTransactionModal();
-                entry.openVoiceDirect();
               }}
               onDelete={handleDelete}
               onEdit={(transaction) => {
@@ -158,6 +157,8 @@ function ExpensesPageContent() {
           {expensesTab === "daily" ? (
             <MonthDailySummaryPanel
               transactions={monthTransactions}
+              wallets={wallets}
+              balanceTransactions={balanceTransactions}
               monthStart={monthStart}
               monthEnd={monthEnd}
               currency={currency}
@@ -200,6 +201,7 @@ function ExpensesPageContent() {
         receiptFile={receiptFile}
         submitting={submitting}
         selectedWalletSnapshot={selectedWalletSnapshot}
+        balanceTransactions={balanceTransactions}
         onAmountChange={setAmount}
         onCategoryChange={setCategoryId}
         onWalletChange={setWalletId}

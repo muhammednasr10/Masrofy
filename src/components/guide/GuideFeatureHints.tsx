@@ -2,10 +2,15 @@
 
 import Link from "@/components/router/Link";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { GUIDE_FEATURE_HINTS } from "@/lib/guide/steps";
+import { useAddonAccess } from "@/hooks/useAddonAccess";
 
 export default function GuideFeatureHints() {
   const t = useTranslations();
+  const { featureHints, loading } = useAddonAccess();
+
+  if (loading || featureHints.length === 0) {
+    return null;
+  }
 
   return (
     <section className="space-y-4">
@@ -15,7 +20,7 @@ export default function GuideFeatureHints() {
       </div>
 
       <ul className="grid gap-3 sm:grid-cols-2">
-        {GUIDE_FEATURE_HINTS.map((feature) => (
+        {featureHints.map((feature) => (
           <li
             key={feature.id}
             className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm"

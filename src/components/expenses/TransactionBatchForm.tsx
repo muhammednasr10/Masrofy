@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "@/components/router/Link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
+import ExpenseFundingEditor from "@/components/expenses/ExpenseFundingEditor";
 import SelectedWalletPanel from "@/components/expenses/SelectedWalletPanel";
 import TransactionDraftLineRow from "@/components/expenses/TransactionDraftLineRow";
+import CreditRepayModal from "@/components/wallets/CreditRepayModal";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
+import { useExpenseCustodyOptions } from "@/hooks/useExpenseCustodyOptions";
+import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
+import { validateCustodyFunding } from "@/lib/custody/funding";
 import {
   createTransactionDraftLine,
   parseTransactionDrafts,
@@ -17,8 +22,20 @@ import {
 } from "@/lib/expenses/batch-draft";
 import { createSaveGuard, endSave, tryBeginSave } from "@/lib/expenses/save-guard";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
-import type { Category } from "@/lib/types/database";
-import type { Wallet } from "@/lib/types/database";
+import { createClient } from "@/lib/supabase/client";
+import type { Category, Transaction, Wallet } from "@/lib/types/database";
+import {
+  canRepayCredit,
+  getCreditWallets,
+  prefillCreditRepayForm,
+  validateCreditRepayForm,
+} from "@/lib/wallets/credit-repay";
+import { isCreditWallet } from "@/lib/wallets/balance";
+import {
+  executeWalletTransfer,
+  getWalletTransferErrorMessage,
+} from "@/lib/wallets/transfer-service";
+import type { WalletTransferFormState } from "@/lib/wallets/transfer";
 import { useFormat } from "@/hooks/useFormat";
 
 type WalletSnapshot = ReturnType<typeof getSelectedWalletSnapshot>;
@@ -32,6 +49,10 @@ type TransactionBatchFormProps = {
   receiptFile: File | null;
   submitting: boolean;
   selectedWalletSnapshot: WalletSnapshot;
+  balanceTransactions?: Pick<
+    Transaction,
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
+  >[];
   debtParties?: string[];
   initialLines?: TransactionDraftLine[] | null;
   voiceTranscript?: string | null;
@@ -54,6 +75,7 @@ export default function TransactionBatchForm({
   receiptFile,
   submitting,
   selectedWalletSnapshot,
+  balanceTransactions = [],
   debtParties = [],
   initialLines = null,
   voiceTranscript = null,
@@ -65,13 +87,27 @@ export default function TransactionBatchForm({
 }: TransactionBatchFormProps) {
   const t = useTranslations();
   const { formatCurrency } = useFormat();
+  const custody = useExpenseCustodyOptions(walletId);
   const [lines, setLines] = useState<TransactionDraftLine[]>(() =>
     initialLines && initialLines.length > 0 ? initialLines : [createTransactionDraftLine()],
   );
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formMessage, setFormMessage] = useState<string | null>(null);
+  const [invalidLineId, setInvalidLineId] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<
+    "amount" | "category" | "note" | "funding" | null
+  >(null);
+  const [custodyFundingOpen, setCustodyFundingOpen] = useState(false);
+  const [creditRepayOpen, setCreditRepayOpen] = useState(false);
+  const [creditRepayForm, setCreditRepayForm] = useState<WalletTransferFormState>(() =>
+    prefillCreditRepayForm(wallets, walletId),
+  );
+  const [creditRepaying, setCreditRepaying] = useState(false);
+  const [creditRepayError, setCreditRepayError] = useState<string | null>(null);
   const amountRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const seededKeyRef = useRef<string | null>(null);
   const saveGuardRef = useRef(createSaveGuard());
   const categoryForm = useCategoryForm(categories, (category) => {
@@ -94,8 +130,14 @@ export default function TransactionBatchForm({
     }
 
     seededKeyRef.current = key;
-    setLines(initialLines.filter((line) => !line.excluded));
+    const seeded = initialLines.filter((line) => !line.excluded);
+    setLines(seeded);
+    setCustodyFundingOpen(
+      seeded.some((line) => (line.custodyFunding?.length ?? 0) > 0),
+    );
     setFormError(null);
+    setInvalidLineId(null);
+    setInvalidField(null);
   }, [initialLines]);
 
   useEffect(() => {
@@ -104,13 +146,64 @@ export default function TransactionBatchForm({
     }
   }, [submitting]);
 
+  const walletIdRef = useRef(walletId);
+  useEffect(() => {
+    if (walletIdRef.current === walletId) {
+      return;
+    }
+
+    walletIdRef.current = walletId;
+    setCustodyFundingOpen(false);
+    setCreditRepayOpen(false);
+    setFormMessage(null);
+    setLines((current) =>
+      current.map((line) =>
+        line.custodyFunding?.length ? { ...line, custodyFunding: [] } : line,
+      ),
+    );
+  }, [walletId]);
+
   const draftSummary = summarizeDraftTotals(lines);
   const readyCount = draftSummary.readyCount;
+  const hasCustodyFunding = custody.options.length > 0;
+  const selectedWallet = useMemo(
+    () => wallets.find((wallet) => wallet.id === walletId) ?? null,
+    [walletId, wallets],
+  );
+  const creditRepayAvailable =
+    canRepayCredit(wallets) && Boolean(selectedWallet && !isCreditWallet(selectedWallet));
+  const creditRepayTransactions = balanceTransactions as Transaction[];
 
   function updateLine(lineId: string, patch: Partial<TransactionDraftLine>) {
+    if (invalidLineId === lineId) {
+      setInvalidLineId(null);
+      setInvalidField(null);
+      setFormError(null);
+    }
+
     setLines((current) =>
       current.map((line) => (line.id === lineId ? { ...line, ...patch } : line)),
     );
+  }
+
+  function highlightInvalidLine(
+    lineId: string | null | undefined,
+    field: "amount" | "category" | "note" | "funding" | null | undefined,
+  ) {
+    if (!lineId) {
+      setInvalidLineId(null);
+      setInvalidField(null);
+      return;
+    }
+
+    setInvalidLineId(lineId);
+    setInvalidField(field ?? "amount");
+    window.requestAnimationFrame(() => {
+      rowRefs.current[lineId]?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (field == null || field === "amount") {
+        amountRefs.current[lineId]?.focus();
+      }
+    });
   }
 
   function addLine(afterId?: string) {
@@ -141,6 +234,36 @@ export default function TransactionBatchForm({
     window.requestAnimationFrame(() => amountRefs.current[lineId]?.focus());
   }
 
+  function openCreditRepay() {
+    setFormError(null);
+    setFormMessage(null);
+    setCreditRepayError(null);
+    setCreditRepayForm(prefillCreditRepayForm(wallets, walletId, getCreditWallets(wallets)[0]?.id));
+    setCreditRepayOpen(true);
+  }
+
+  async function handleCreditRepaySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreditRepaying(true);
+    setCreditRepayError(null);
+
+    try {
+      const validationError = validateCreditRepayForm(creditRepayForm, wallets);
+      if (validationError) {
+        throw new Error(validationError);
+      }
+
+      const supabase = createClient();
+      await executeWalletTransfer(supabase, creditRepayForm);
+      setCreditRepayOpen(false);
+      setFormMessage(t("wallets.creditRepayDone"));
+    } catch (repayError) {
+      setCreditRepayError(getWalletTransferErrorMessage(repayError));
+    } finally {
+      setCreditRepaying(false);
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || !tryBeginSave(saveGuardRef.current)) {
@@ -152,10 +275,41 @@ export default function TransactionBatchForm({
     if (parsed.error) {
       endSave(saveGuardRef.current);
       setFormError(parsed.error);
+      highlightInvalidLine(parsed.errorLineId, parsed.errorField);
       return;
     }
 
+    for (const line of parsed.lines) {
+      if (!line.custodyFunding?.length) {
+        continue;
+      }
+
+      const lineWalletId = line.walletId || walletId;
+      const fundingError = validateCustodyFunding({
+        expenseAmount: line.amount,
+        funding: line.custodyFunding,
+        walletId: lineWalletId,
+        allocations: custody.allocations,
+        options: custody.options,
+      });
+
+      if (fundingError) {
+        endSave(saveGuardRef.current);
+        setFormError(fundingError);
+        const sourceLine = lines.find(
+          (row) =>
+            (row.walletId || walletId) === lineWalletId &&
+            Number(row.amount) === line.amount &&
+            (row.custodyFunding?.length ?? 0) > 0,
+        );
+        highlightInvalidLine(sourceLine?.id ?? null, "funding");
+        return;
+      }
+    }
+
     setFormError(null);
+    setInvalidLineId(null);
+    setInvalidField(null);
     onSave(parsed.lines);
   }
 
@@ -195,7 +349,24 @@ export default function TransactionBatchForm({
             />
           </label>
         </div>
-        <SelectedWalletPanel snapshot={selectedWalletSnapshot} type="expense" currency={currency} />
+        <SelectedWalletPanel
+          snapshot={selectedWalletSnapshot}
+          type="expense"
+          currency={currency}
+          custodyFundingAvailable={hasCustodyFunding}
+          custodyFundingOpen={custodyFundingOpen}
+          custodyFundingLabel={t("expenses.fundingTitle")}
+          onCustodyFundingToggle={() => setCustodyFundingOpen((open) => !open)}
+          creditRepayAvailable={creditRepayAvailable}
+          creditRepayLabel={t("wallets.creditRepayTitle")}
+          onCreditRepay={openCreditRepay}
+        />
+
+        {formMessage ? (
+          <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {formMessage}
+          </p>
+        ) : null}
 
         {voiceTranscript ? (
           <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
@@ -216,40 +387,72 @@ export default function TransactionBatchForm({
 
         <div className="space-y-2">
           {lines.map((line, index) => (
-            <TransactionDraftLineRow
-              key={line.id}
-              line={line}
-              index={index}
-              categories={categories}
-              fieldClass={fieldClass}
-              showRemove={lines.length > 1}
-              autoFocus={focusLineId === line.id}
-              amountRef={(node) => {
-                amountRefs.current[line.id] = node;
-              }}
-              expenseLabel={t("expenses.typeExpense")}
-              incomeLabel={t("expenses.typeIncome")}
-              categoryPlaceholder={t("expenses.formCategory")}
-              amountLabel={t("expenses.formAmount")}
-              noteLabel={t("expenses.formNote")}
-              notePlaceholder={t("expenses.formNoteOptional")}
-              partyLabel={t("expenses.formParty")}
-              partyPlaceholder={t("expenses.formPartyPlaceholder")}
-              debtParties={debtParties}
-              removeLabel={t("expenses.removeLine")}
-              amountNeedsReviewLabel={t("expenses.amountNeedsReview")}
-              onChange={(patch) => updateLine(line.id, patch)}
-              onPicked={() => {
-                setFocusLineId(null);
-                focusAmount(line.id);
-              }}
-              onCreateCategory={(name) => {
-                setActiveLineId(line.id);
-                categoryForm.openForm(null, name);
-              }}
-              onAddAfter={() => addLine(line.id)}
-              onRemove={() => removeLine(line.id)}
-            />
+            <div key={line.id} className="space-y-2">
+              <TransactionDraftLineRow
+                line={line}
+                index={index}
+                categories={categories}
+                fieldClass={fieldClass}
+                showRemove={lines.length > 1}
+                autoFocus={focusLineId === line.id}
+                amountRef={(node) => {
+                  amountRefs.current[line.id] = node;
+                }}
+                rowRef={(node) => {
+                  rowRefs.current[line.id] = node;
+                }}
+                invalid={invalidLineId === line.id}
+                invalidField={invalidLineId === line.id ? invalidField : null}
+                expenseLabel={t("expenses.typeExpense")}
+                incomeLabel={t("expenses.typeIncome")}
+                categoryPlaceholder={t("expenses.formCategory")}
+                amountLabel={t("expenses.formAmount")}
+                noteLabel={t("expenses.formNote")}
+                notePlaceholder={t("expenses.formNoteOptional")}
+                partyLabel={
+                  isCustodyLinkedCategory(
+                    categories.find((category) => category.id === line.categoryId) ?? null,
+                  )
+                    ? t("expenses.formCustodyParty")
+                    : t("expenses.formParty")
+                }
+                partyPlaceholder={
+                  isCustodyLinkedCategory(
+                    categories.find((category) => category.id === line.categoryId) ?? null,
+                  )
+                    ? t("expenses.formCustodyPartyPlaceholder")
+                    : t("expenses.formPartyPlaceholder")
+                }
+                debtParties={debtParties}
+                removeLabel={t("expenses.removeLine")}
+                amountNeedsReviewLabel={t("expenses.amountNeedsReview")}
+                onChange={(patch) => updateLine(line.id, patch)}
+                onPicked={() => {
+                  setFocusLineId(null);
+                  focusAmount(line.id);
+                }}
+                onCreateCategory={(name) => {
+                  setActiveLineId(line.id);
+                  categoryForm.openForm(null, name);
+                }}
+                onAddAfter={() => addLine(line.id)}
+                onRemove={() => removeLine(line.id)}
+              />
+              {custodyFundingOpen &&
+              hasCustodyFunding &&
+              line.type === "expense" &&
+              !isCustodyLinkedCategory(
+                categories.find((category) => category.id === line.categoryId) ?? null,
+              ) ? (
+                <ExpenseFundingEditor
+                  expenseAmount={Number(line.amount) || 0}
+                  currency={currency}
+                  options={custody.options}
+                  funding={line.custodyFunding ?? []}
+                  onChange={(custodyFunding) => updateLine(line.id, { custodyFunding })}
+                />
+              ) : null}
+            </div>
           ))}
         </div>
 
@@ -305,6 +508,21 @@ export default function TransactionBatchForm({
           onClose={categoryForm.closeForm}
           zIndexClassName="z-[100]"
           compact
+        />
+      ) : null}
+
+      {creditRepayOpen ? (
+        <CreditRepayModal
+          wallets={wallets}
+          transactions={creditRepayTransactions}
+          currency={currency}
+          form={creditRepayForm}
+          submitting={creditRepaying}
+          error={creditRepayError}
+          onChange={setCreditRepayForm}
+          onSubmit={(event) => void handleCreditRepaySubmit(event)}
+          onClose={() => setCreditRepayOpen(false)}
+          zIndexClassName="z-[100]"
         />
       ) : null}
     </>

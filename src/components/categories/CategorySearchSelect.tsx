@@ -186,7 +186,17 @@ export default function CategorySearchSelect({
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (!open && (event.key === "ArrowDown" || event.key === "Enter")) {
+    if (!open && event.key === "Enter") {
+      event.preventDefault();
+      if (value) {
+        onPicked?.(value);
+        return;
+      }
+      setOpen(true);
+      return;
+    }
+
+    if (!open && event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
       return;

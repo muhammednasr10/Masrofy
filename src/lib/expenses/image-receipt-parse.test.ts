@@ -8,7 +8,7 @@ const hints = [
 ];
 
 describe("parseReceiptOcrText", () => {
-  it("extracts line items from a noisy Arabic/English receipt", () => {
+  it("keeps labeled line items when they match the total", () => {
     const ocr = `
       Welcome
       Tel: 01012345678
@@ -19,7 +19,6 @@ describe("parseReceiptOcrText", () => {
     `;
 
     const { transactions } = parseReceiptOcrText(ocr, hints);
-    expect(transactions.length).toBeGreaterThanOrEqual(2);
     expect(transactions.map((row) => row.amount)).toEqual(expect.arrayContaining([85, 20.5]));
     expect(transactions.some((row) => row.amount === 105.5)).toBe(false);
   });
@@ -66,7 +65,7 @@ describe("parseReceiptOcrText", () => {
     expect(transactions[0]?.amount).toBe(220);
   });
 
-  it("keeps labeled Egyptian pound line items", () => {
+  it("keeps labeled Egyptian pound line items when they match the sum", () => {
     const ocr = `
       شاي 15 ج.م
       قهوة 25 ج.م
@@ -76,5 +75,17 @@ describe("parseReceiptOcrText", () => {
     const { transactions } = parseReceiptOcrText(ocr, hints);
     expect(transactions.map((row) => row.amount)).toEqual(expect.arrayContaining([15, 25]));
     expect(transactions.some((row) => row.amount === 40)).toBe(false);
+  });
+
+  it("uses total when labeled items do not match", () => {
+    const ocr = `
+      شاي 15 ج.م
+      قهوة 25 ج.م
+      الإجمالي 200 ج.م
+    `;
+
+    const { transactions } = parseReceiptOcrText(ocr, hints);
+    expect(transactions).toHaveLength(1);
+    expect(transactions[0]?.amount).toBe(200);
   });
 });

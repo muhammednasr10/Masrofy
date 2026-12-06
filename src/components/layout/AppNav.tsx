@@ -12,11 +12,11 @@ import HeaderMonthSwitcher from "@/components/layout/HeaderMonthSwitcher";
 import HeaderNotificationsToggle from "@/components/layout/HeaderNotificationsToggle";
 import HeaderPwaInstallButton from "@/components/layout/HeaderPwaInstallButton";
 import { MasrofyLogo } from "@/components/layout/MasrofyLogo";
+import { useAddonAccess } from "@/hooks/useAddonAccess";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { createClient } from "@/lib/supabase/client";
 import {
   ADMIN_NAV_LINK,
-  isMoreNavActive,
   isNavLinkActive,
   MORE_NAV_LINKS,
   PRIMARY_NAV_LINKS,
@@ -30,6 +30,7 @@ export function AppNav() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const { isAdmin } = useIsAdmin();
+  const { canAccessRoute, loading: addonLoading } = useAddonAccess();
   const moreRef = useRef<HTMLDivElement>(null);
 
   const moreLinks = useMemo(() => {
@@ -37,8 +38,13 @@ export function AppNav() {
     if (isAdmin) {
       links.splice(links.length - 1, 0, ADMIN_NAV_LINK);
     }
-    return links;
-  }, [isAdmin]);
+    if (addonLoading) {
+      return links;
+    }
+    return links.filter(
+      (link) => link.href === ADMIN_NAV_LINK.href || canAccessRoute(link.href),
+    );
+  }, [addonLoading, canAccessRoute, isAdmin]);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -100,7 +106,7 @@ export function AppNav() {
     router.refresh();
   }
 
-  const moreActive = isMoreNavActive(pathname, isAdmin);
+  const moreActive = moreLinks.some((link) => isNavLinkActive(pathname, link.href));
 
   return (
     <>

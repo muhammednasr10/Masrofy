@@ -22,10 +22,24 @@ export default function SelectedWalletPanel({
   snapshot,
   type,
   currency,
+  custodyFundingAvailable = false,
+  custodyFundingOpen = false,
+  custodyFundingLabel = "تمويل من أمانة",
+  onCustodyFundingToggle,
+  creditRepayAvailable = false,
+  creditRepayLabel = "سداد كريديت",
+  onCreditRepay,
 }: {
   snapshot: SelectedWalletSnapshot | null;
   type: TransactionType;
   currency: string;
+  custodyFundingAvailable?: boolean;
+  custodyFundingOpen?: boolean;
+  custodyFundingLabel?: string;
+  onCustodyFundingToggle?: () => void;
+  creditRepayAvailable?: boolean;
+  creditRepayLabel?: string;
+  onCreditRepay?: () => void;
 }) {
   if (!snapshot) {
     return null;
@@ -44,7 +58,38 @@ export default function SelectedWalletPanel({
           {snapshot.wallet.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-slate-900">{snapshot.wallet.name}</p>
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 truncate font-medium text-slate-900">
+              {snapshot.wallet.name}
+            </p>
+            {custodyFundingAvailable && onCustodyFundingToggle ? (
+              <button
+                type="button"
+                onClick={onCustodyFundingToggle}
+                aria-pressed={custodyFundingOpen}
+                aria-label={custodyFundingLabel}
+                title={custodyFundingLabel}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm transition ${
+                  custodyFundingOpen
+                    ? "border-amber-400 bg-amber-100 text-amber-900"
+                    : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                }`}
+              >
+                <span aria-hidden>🤝</span>
+              </button>
+            ) : null}
+            {creditRepayAvailable && onCreditRepay ? (
+              <button
+                type="button"
+                onClick={onCreditRepay}
+                aria-label={creditRepayLabel}
+                title={creditRepayLabel}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-sm text-rose-800 transition hover:bg-rose-100"
+              >
+                <span aria-hidden>💳</span>
+              </button>
+            ) : null}
+          </div>
           {snapshot.parent ? (
             <p className="text-xs text-slate-500">
               {snapshot.parent.icon} {snapshot.parent.name}

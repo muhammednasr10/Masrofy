@@ -11,6 +11,8 @@ export const ONBOARDING_CATEGORY_PRESETS = [
   { name: "أقساط", icon: "📅", color: "#78716c" },
   { name: "سلفة", icon: "🤝", color: "#0ea5e9" },
   { name: "رد السلفة", icon: "↩️", color: "#14b8a6" },
+  { name: "أمانة", icon: "🔐", color: "#f59e0b" },
+  { name: "رد الأمانة", icon: "🔓", color: "#d97706" },
   { name: "ادّخار", icon: "🎯", color: "#10b981" },
   { name: "أخرى", icon: "📦", color: "#64748b" },
 ];

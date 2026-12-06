@@ -25,8 +25,10 @@ export function buildWhatsAppSupportMessage(options: WhatsAppSupportMessageOptio
   return lines.join("\n");
 }
 
-export function getWhatsAppSupportUrl(options: WhatsAppSupportMessageOptions = {}) {
-  const phone = getSupportWhatsAppNumber();
+export function getWhatsAppSupportUrl(
+  options: WhatsAppSupportMessageOptions & { phone?: string } = {},
+) {
+  const phone = (options.phone ?? "").replace(/\D/g, "") || getSupportWhatsAppNumber();
 
   if (!phone) {
     return null;

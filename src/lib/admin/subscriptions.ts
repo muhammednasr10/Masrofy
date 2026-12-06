@@ -12,14 +12,31 @@ export type AdminSubscriberUpdate = {
 };
 
 export async function loadAdminProfiles(supabase: SupabaseClient) {
+  const rpcResult = await supabase.rpc("admin_list_subscribers");
+
+  if (!rpcResult.error) {
+    return {
+      profiles: (rpcResult.data ?? []) as Profile[],
+      error: null as string | null,
+    };
+  }
+
+  // Fallback before migration 050 is applied.
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
     .order("created_at", { ascending: false });
 
+  if (!error) {
+    return {
+      profiles: (data ?? []) as Profile[],
+      error: null as string | null,
+    };
+  }
+
   return {
-    profiles: (data ?? []) as Profile[],
-    error: error?.message ?? null,
+    profiles: [] as Profile[],
+    error: error.message,
   };
 }
 

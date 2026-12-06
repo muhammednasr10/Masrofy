@@ -2,10 +2,7 @@
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useFormat } from "@/hooks/useFormat";
-import {
-  ANNUAL_DISCOUNT_RATE,
-  type ResolvedSubscriptionPricing,
-} from "@/lib/subscriptions/pricing";
+import type { ResolvedSubscriptionPricing } from "@/lib/subscriptions/pricing";
 
 export default function SubscriptionPricingCards({
   pricing,
@@ -14,7 +11,7 @@ export default function SubscriptionPricingCards({
 }) {
   const t = useTranslations();
   const { formatCurrency } = useFormat();
-  const discountPercent = Math.round(ANNUAL_DISCOUNT_RATE * 100);
+  const discountPercent = Math.round(pricing.annualDiscountPercent);
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">

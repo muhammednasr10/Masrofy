@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import WalletBalanceCell from "@/components/wallets/WalletBalanceCell";
+import WalletDefaultStar from "@/components/wallets/WalletDefaultStar";
 import WalletTypeBadge from "@/components/wallets/WalletTypeBadge";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { CustodyAllocation } from "@/lib/custody/balance";
@@ -23,6 +24,7 @@ export type WalletListItemProps = {
   expandedParents: Set<string>;
   onToggleExpand: (parentId: string) => void;
   onOpenDetails: (walletId: string) => void;
+  onSetDefault: (walletId: string) => void;
 };
 
 function getWalletRowData(
@@ -66,6 +68,7 @@ const WalletListItem = memo(function WalletListItem({
   expandedParents,
   onToggleExpand,
   onOpenDetails,
+  onSetDefault,
 }: WalletListItemProps) {
   const t = useTranslations();
   const data = getWalletRowData(
@@ -78,7 +81,7 @@ const WalletListItem = memo(function WalletListItem({
   );
   const { wallet, depth, hasChildren, typeLabel, aggregatedSummary, isExpanded } = data;
   const isChild = depth > 0;
-  const rowPad = isChild ? "py-0.5" : "py-1.5";
+  const rowPad = isChild ? "py-1.5" : "py-2";
   const iconBox = isChild
     ? "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm"
     : "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base";
@@ -127,11 +130,6 @@ const WalletListItem = memo(function WalletListItem({
           </span>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {wallet.is_default ? (
-              <span className="text-amber-500" title={t("wallets.defaultWallet")}>
-                ⭐
-              </span>
-            ) : null}
             <span
               className={`wrap-text tracking-tight text-slate-900 ${
                 isChild ? "text-sm font-medium" : "text-sm font-semibold"
@@ -143,7 +141,7 @@ const WalletListItem = memo(function WalletListItem({
           </div>
         </div>
       </td>
-      <td className={`${rowPad} pe-3 ps-2 text-end align-middle`}>
+      <td className={`${rowPad} pe-2 ps-2 text-end align-middle`}>
         <WalletBalanceCell
           wallet={wallet}
           transactions={transactions}
@@ -153,6 +151,16 @@ const WalletListItem = memo(function WalletListItem({
           custodyAllocations={custodyAllocations}
           compact
         />
+      </td>
+      <td className={`${rowPad} pe-3 ps-1 align-middle`}>
+        <div className="flex justify-end">
+          <WalletDefaultStar
+            walletId={wallet.id}
+            walletName={wallet.name}
+            isDefault={wallet.is_default}
+            onSetDefault={onSetDefault}
+          />
+        </div>
       </td>
     </tr>
   );

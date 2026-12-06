@@ -20,6 +20,7 @@ import { useRouter } from "@/lib/router/navigation";
 import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/expenses";
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
 import type { ParsedImportRow } from "@/lib/expenses/import-csv";
+import { listCustodyPartyNames } from "@/lib/custody/custody-from-transaction";
 import { listDebtPartyNames } from "@/lib/debts/loan-from-transaction";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, Debt, Transaction, TransactionType, Wallet } from "@/lib/types/database";
@@ -94,14 +95,18 @@ export function useExpenseTransactions({
 
   const refreshDebtParties = useCallback(async () => {
     const supabase = createClient();
-    const { data, error } = await supabase.from("debts").select("name");
+    const [{ data: debtRows }, { data: custodyRows }] = await Promise.all([
+      supabase.from("debts").select("name"),
+      supabase.from("custodies").select("person_name"),
+    ]);
 
-    if (error) {
-      setDebtParties([]);
-      return;
-    }
-
-    setDebtParties(listDebtPartyNames((data ?? []) as Pick<Debt, "name">[]));
+    const debtNames = listDebtPartyNames((debtRows ?? []) as Pick<Debt, "name">[]);
+    const custodyNames = listCustodyPartyNames(
+      (custodyRows ?? []) as Array<{ person_name: string }>,
+    );
+    setDebtParties(
+      [...new Set([...debtNames, ...custodyNames])].sort((a, b) => a.localeCompare(b, "ar")),
+    );
   }, []);
 
   useEffect(() => {

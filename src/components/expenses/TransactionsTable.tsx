@@ -10,14 +10,25 @@ import { getTransactionWalletDisplay } from "@/lib/expenses/display";
 import type { TransactionFilters } from "@/lib/expenses/filters";
 import { groupIdenticalTransactions } from "@/lib/expenses/group-transactions";
 import { getTransactionCategoryColumns } from "@/lib/expenses/transaction-display";
+import { resolveCustodyLabelForGroup } from "@/lib/custody/transaction-labels";
 import type { OfflineTransaction } from "@/lib/offline/types";
 import type { Category, Wallet } from "@/lib/types/database";
 
 function getWalletLabel(
   wallets: Wallet[],
-  transaction: OfflineTransaction,
+  transaction: OfflineTransaction & {
+    transferPair?: {
+      fromWalletLabel: string;
+      toWalletLabel: string;
+    };
+  },
   noWalletLabel: string,
+  transferArrowLabel: string,
 ) {
+  if (transaction.transferPair) {
+    return `${transaction.transferPair.fromWalletLabel} ${transferArrowLabel} ${transaction.transferPair.toWalletLabel}`;
+  }
+
   const walletDisplay = getTransactionWalletDisplay(wallets, transaction.wallet_id);
 
   if (!walletDisplay) {
@@ -79,6 +90,7 @@ function MetaIcon({
 
 function TransactionActions({
   canEdit,
+  canDelete,
   hasNote,
   note,
   hasAttachment,
@@ -91,6 +103,7 @@ function TransactionActions({
   onDelete,
 }: {
   canEdit: boolean;
+  canDelete: boolean;
   hasNote: boolean;
   note: string | null;
   hasAttachment: boolean;
@@ -116,7 +129,11 @@ function TransactionActions({
       ) : (
         <span className="inline-block h-8 w-8 shrink-0" aria-hidden />
       )}
-      <IconActionButton icon="🗑️" label={deleteLabel} onClick={onDelete} tone="red" />
+      {canDelete ? (
+        <IconActionButton icon="🗑️" label={deleteLabel} onClick={onDelete} tone="red" />
+      ) : (
+        <span className="inline-block h-8 w-8 shrink-0" aria-hidden />
+      )}
     </div>
   );
 }
@@ -136,6 +153,7 @@ export default function TransactionsTable({
   defaultDateFrom,
   defaultDateTo,
   attachmentUrls,
+  custodyLabelsByTx = {},
   onFiltersChange,
   onDelete,
   onEdit,
@@ -148,6 +166,7 @@ export default function TransactionsTable({
   defaultDateFrom: string;
   defaultDateTo: string;
   attachmentUrls: Record<string, string>;
+  custodyLabelsByTx?: Record<string, string>;
   onFiltersChange: (filters: TransactionFilters) => void;
   onDelete: (ids: string[]) => void;
   onEdit: (transaction: OfflineTransaction) => void;
@@ -246,6 +265,7 @@ export default function TransactionsTable({
               <option value="all">{t("expenses.typeAll")}</option>
               <option value="expense">{t("expenses.typeExpense")}</option>
               <option value="income">{t("expenses.typeIncome")}</option>
+              <option value="transfer">{t("expenses.typeTransfer")}</option>
               <option value="custody">{t("custody.typeBadge")}</option>
             </select>
           </label>
@@ -327,6 +347,7 @@ export default function TransactionsTable({
                   <option value="all">{t("expenses.typeAll")}</option>
                   <option value="expense">{t("expenses.typeExpense")}</option>
                   <option value="income">{t("expenses.typeIncome")}</option>
+                  <option value="transfer">{t("expenses.typeTransfer")}</option>
                   <option value="custody">{t("custody.typeBadge")}</option>
                 </select>
               </th>
@@ -360,7 +381,16 @@ export default function TransactionsTable({
               </tr>
             ) : (
               groupedTransactions.map((transaction) => {
-                const walletLabel = getWalletLabel(wallets, transaction, t("expenses.noWallet"));
+                const walletLabel = getWalletLabel(
+                  wallets,
+                  transaction,
+                  t("expenses.noWallet"),
+                  t("expenses.transferArrow"),
+                );
+                const custodyLabel = resolveCustodyLabelForGroup(
+                  transaction.groupIds,
+                  custodyLabelsByTx,
+                );
                 const { mainLabel, subLabel } = getTransactionCategoryColumns(
                   transaction,
                   categories,
@@ -371,17 +401,23 @@ export default function TransactionsTable({
                   transaction.type !== "transfer" &&
                   transaction.type !== "custody" &&
                   !transaction.offlinePending;
+                const canDelete = canEdit;
                 const note = transaction.note?.trim() || "";
                 const hasNote = note.length > 0;
                 const attachmentUrl = transaction.groupIds
                   .map((id) => attachmentUrls[id])
                   .find(Boolean);
                 const hasAttachment = Boolean(attachmentUrl);
+                const isTransferPair =
+                  transaction.type === "transfer" && Boolean(transaction.transferPair);
                 const isOutflow =
-                  transaction.type === "expense" ||
-                  (transaction.type === "custody" && transaction.transfer_role === "out") ||
-                  (transaction.type === "transfer" && transaction.transfer_role === "out");
-                const amountText = `${isOutflow ? "-" : "+"}${formatCurrency(Number(transaction.amount), currency)}`;
+                  !isTransferPair &&
+                  (transaction.type === "expense" ||
+                    (transaction.type === "custody" && transaction.transfer_role === "out") ||
+                    (transaction.type === "transfer" && transaction.transfer_role === "out"));
+                const amountText = isTransferPair
+                  ? formatCurrency(Number(transaction.amount), currency)
+                  : `${isOutflow ? "-" : "+"}${formatCurrency(Number(transaction.amount), currency)}`;
                 const typeBadge =
                   transaction.type === "expense"
                     ? { label: t("expenses.typeExpense"), className: "bg-red-50 text-red-700" }
@@ -396,7 +432,7 @@ export default function TransactionsTable({
                             className: "bg-sky-50 text-sky-800",
                           }
                         : {
-                            label: t("wallets.transferTransaction"),
+                            label: t("expenses.typeTransfer"),
                             className: "bg-indigo-50 text-indigo-700",
                           };
 
@@ -423,11 +459,15 @@ export default function TransactionsTable({
                         </div>
                         <p
                           className={`shrink-0 text-base font-semibold md:hidden ${
-                            isOutflow ? "text-red-600" : "text-emerald-600"
+                            isTransferPair
+                              ? "text-indigo-700"
+                              : isOutflow
+                                ? "text-red-600"
+                                : "text-emerald-600"
                           }`}
                         >
                           {amountText}
-                          {transaction.groupCount > 1 ? (
+                          {!isTransferPair && transaction.groupCount > 1 ? (
                             <span className="ms-1 text-xs font-medium text-slate-400">
                               ×{transaction.groupCount}
                             </span>
@@ -464,23 +504,32 @@ export default function TransactionsTable({
                     <td
                       data-label={t("expenses.tableWallet")}
                       className="px-0 py-0 text-slate-600 md:truncate md:px-1.5 md:py-1.5"
-                      title={walletLabel}
+                      title={custodyLabel ? `${walletLabel} — ${custodyLabel}` : walletLabel}
                     >
-                      <span className="text-sm md:text-inherit">{walletLabel}</span>
+                      <span className="block text-sm md:text-inherit">{walletLabel}</span>
+                      {custodyLabel ? (
+                        <span className="mt-0.5 block truncate text-[11px] text-amber-700">
+                          {custodyLabel}
+                        </span>
+                      ) : null}
                     </td>
                     <td
                       data-label={t("expenses.tableAmount")}
                       className={`max-md:!hidden font-semibold md:table-cell md:truncate md:px-1.5 md:py-1.5 ${
-                        isOutflow ? "text-red-600" : "text-emerald-600"
+                        isTransferPair
+                          ? "text-indigo-700"
+                          : isOutflow
+                            ? "text-red-600"
+                            : "text-emerald-600"
                       }`}
                       title={
-                        transaction.groupCount > 1
+                        !isTransferPair && transaction.groupCount > 1
                           ? t("expenses.groupedCount", { count: transaction.groupCount })
                           : undefined
                       }
                     >
                       {amountText}
-                      {transaction.groupCount > 1 ? (
+                      {!isTransferPair && transaction.groupCount > 1 ? (
                         <span className="ms-1 text-[11px] font-medium text-slate-400">
                           ×{transaction.groupCount}
                         </span>
@@ -492,6 +541,7 @@ export default function TransactionsTable({
                     >
                       <TransactionActions
                         canEdit={canEdit}
+                        canDelete={canDelete}
                         hasNote={hasNote}
                         note={note || null}
                         hasAttachment={hasAttachment}

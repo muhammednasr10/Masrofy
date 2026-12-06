@@ -5,14 +5,20 @@ import { useRouter } from "@/lib/router/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { loadAdminProfiles } from "@/lib/admin/subscriptions";
 import { loadPendingCategorySuggestions } from "@/lib/admin/suggestions";
+import { useAdminAddons } from "@/hooks/useAdminAddons";
 import { useAdminPricing } from "@/hooks/useAdminPricing";
 import { useAdminSubscribers } from "@/hooks/useAdminSubscribers";
 import { useAdminSuggestions } from "@/hooks/useAdminSuggestions";
+import { useAdminSupportContact } from "@/hooks/useAdminSupportContact";
+import { loadSubscriptionAddons } from "@/lib/subscriptions/addons-api";
+import type { SubscriptionAddon } from "@/lib/subscriptions/addons";
 import { loadSubscriptionPricing } from "@/lib/subscriptions/pricing-api";
 import { DEFAULT_SUBSCRIPTION_PRICING } from "@/lib/subscriptions/pricing";
+import { buildSupportContactDraft, type SupportContact } from "@/lib/support/contact";
+import { loadSupportContactDraft } from "@/lib/support/contact-api";
 import type { CategorySuggestion, DefaultCategory, Profile } from "@/lib/types/database";
 
-export type AdminProgramTab = "subscribers" | "defaults" | "pricing";
+export type AdminProgramTab = "subscribers" | "defaults" | "pricing" | "support";
 
 export function useAdminProgramPage() {
   const router = useRouter();
@@ -26,6 +32,10 @@ export function useAdminProgramPage() {
   const [catalog, setCatalog] = useState<DefaultCategory[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [pricing, setPricing] = useState(DEFAULT_SUBSCRIPTION_PRICING);
+  const [addons, setAddons] = useState<SubscriptionAddon[]>([]);
+  const [supportContact, setSupportContact] = useState<SupportContact>(() =>
+    buildSupportContactDraft(null),
+  );
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -37,22 +47,34 @@ export function useAdminProgramPage() {
       return;
     }
 
-    const [suggestionRows, { data: catalogRows }, accountsResult, pricingResult] =
-      await Promise.all([
-        loadPendingCategorySuggestions(supabase),
-        supabase.from("default_categories").select("*").eq("is_active", true).order("sort_order"),
-        loadAdminProfiles(supabase),
-        loadSubscriptionPricing(supabase),
-      ]);
+    const [
+      suggestionRows,
+      { data: catalogRows },
+      accountsResult,
+      pricingResult,
+      supportResult,
+      addonsResult,
+    ] = await Promise.all([
+      loadPendingCategorySuggestions(supabase),
+      supabase.from("default_categories").select("*").eq("is_active", true).order("sort_order"),
+      loadAdminProfiles(supabase),
+      loadSubscriptionPricing(supabase),
+      loadSupportContactDraft(supabase),
+      loadSubscriptionAddons(supabase),
+    ]);
 
     if (accountsResult.error) {
       setError(accountsResult.error);
+    } else if (addonsResult.error) {
+      setError(addonsResult.error);
     }
 
     setSuggestions(suggestionRows);
     setCatalog((catalogRows ?? []) as DefaultCategory[]);
     setProfiles(accountsResult.profiles);
     setPricing(pricingResult.pricing);
+    setSupportContact(supportResult.contact);
+    setAddons(addonsResult.addons);
     setLoading(false);
   }, []);
 
@@ -75,6 +97,14 @@ export function useAdminProgramPage() {
   );
   const suggestionActions = useAdminSuggestions(load, setActingId, setError, setMessage);
   const pricingActions = useAdminPricing(pricing, setPricing, setActingId, setError, setMessage);
+  const supportActions = useAdminSupportContact(
+    supportContact,
+    setSupportContact,
+    setActingId,
+    setError,
+    setMessage,
+  );
+  const addonActions = useAdminAddons(addons, setAddons, setActingId, setError, setMessage);
 
   return {
     activeTab,
@@ -90,6 +120,8 @@ export function useAdminProgramPage() {
     subscriberQuery: subscribers.subscriberQuery,
     setSubscriberQuery: subscribers.setSubscriberQuery,
     pricing,
+    addons,
+    supportContact,
     clearFeedback: () => {
       setError(null);
       setMessage(null);
@@ -100,5 +132,8 @@ export function useAdminProgramPage() {
     saveSubscriber: subscribers.saveSubscriber,
     deleteSubscriber: subscribers.deleteSubscriber,
     savePricing: pricingActions.savePricing,
+    saveAddon: addonActions.saveAddon,
+    setProfileAddon: addonActions.setProfileAddon,
+    saveSupportContact: supportActions.saveSupportContact,
   };
 }

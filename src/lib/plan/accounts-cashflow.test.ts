@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAccountsCashflowComparison,
   buildAccountsCashflowRows,
   projectOpeningThroughPeriods,
 } from "@/lib/plan/accounts-cashflow";
@@ -32,6 +33,7 @@ describe("accounts cashflow", () => {
       closing: 6000,
       periodDeficit: 0,
       fundingNeed: 0,
+      cumulativeNet: 4000,
     });
     expect(rows[1]).toMatchObject({
       opening: 6000,
@@ -39,6 +41,7 @@ describe("accounts cashflow", () => {
       closing: 0,
       periodDeficit: 6000,
       fundingNeed: 0,
+      cumulativeNet: -2000,
     });
   });
 
@@ -62,6 +65,7 @@ describe("accounts cashflow", () => {
       closing: -2350,
       periodDeficit: 3350,
       fundingNeed: 2350,
+      cumulativeNet: -3350,
     });
   });
 
@@ -80,5 +84,59 @@ describe("accounts cashflow", () => {
     );
 
     expect(opening).toBe(1500);
+  });
+
+  it("compares plan vs actual with separate cumulative nets", () => {
+    const rows = buildAccountsCashflowComparison(
+      [
+        {
+          label: "ديسمبر",
+          start: "2026-12-01",
+          end: "2026-12-31",
+          income: 19000,
+          expense: 22000,
+        },
+        {
+          label: "يناير",
+          start: "2027-01-01",
+          end: "2027-01-31",
+          income: 19000,
+          expense: 15000,
+        },
+      ],
+      5000,
+      [{ start: "2026-12-01", income: 17695, expense: 14458 }],
+    );
+
+    expect(rows[0].plan).toMatchObject({
+      opening: 5000,
+      income: 19000,
+      expense: 22000,
+      net: -3000,
+      closing: 2000,
+      cumulativeNet: -3000,
+    });
+    expect(rows[0].actual).toMatchObject({
+      opening: 5000,
+      income: 17695,
+      expense: 14458,
+      net: 3237,
+      closing: 8237,
+      cumulativeNet: 3237,
+    });
+    expect(rows[1].plan).toMatchObject({
+      opening: 2000,
+      net: 4000,
+      closing: 6000,
+      cumulativeNet: 1000,
+    });
+    expect(rows[1].actual).toMatchObject({
+      opening: 8237,
+      income: 19000,
+      expense: 15000,
+      net: 4000,
+      closing: 12237,
+      cumulativeNet: 7237,
+    });
   });
 });

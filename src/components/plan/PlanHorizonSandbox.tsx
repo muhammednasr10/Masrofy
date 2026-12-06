@@ -7,7 +7,7 @@ import { PlanOverviewEmptyState } from "@/components/plan/overview/PlanOverviewP
 import { usePlanOverviewRange } from "@/components/plan/overview/usePlanOverviewRange";
 import type { PlanOverviewPanelProps } from "@/components/plan/overview/planOverviewProps";
 import {
-  buildAccountsCashflowRows,
+  buildAccountsCashflowComparison,
   projectOpeningThroughPeriods,
 } from "@/lib/plan/accounts-cashflow";
 import { buildPlanOverviewPeriodRows } from "@/lib/plan/overview-rates";
@@ -28,6 +28,8 @@ export default function PlanHorizonSandbox({
   openingBalance,
   currentMonthPlannedIncome,
   currentMonthPlannedExpense,
+  actualMonthIncome,
+  actualMonthExpense,
 }: PlanOverviewPanelProps & {
   openingBalance: number;
   currentMonthPlannedIncome?: number;
@@ -42,6 +44,7 @@ export default function PlanHorizonSandbox({
     setRangeEnd,
     rangeReady,
   } = usePlanOverviewRange(initialRangeStart);
+  const [sandboxMode, setSandboxMode] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, PeriodOverride>>({});
 
   useEffect(() => {
@@ -105,7 +108,7 @@ export default function PlanHorizonSandbox({
   const editedPeriods = useMemo(
     () =>
       baseRows.map((row) => {
-        const override = overrides[overviewPeriodKey(row)];
+        const override = sandboxMode ? overrides[overviewPeriodKey(row)] : undefined;
         return {
           label: row.label,
           start: row.start,
@@ -114,7 +117,7 @@ export default function PlanHorizonSandbox({
           expense: override ? override.expense : row.expense,
         };
       }),
-    [baseRows, overrides],
+    [baseRows, overrides, sandboxMode],
   );
 
   const openingForRange = useMemo(() => {
@@ -174,19 +177,50 @@ export default function PlanHorizonSandbox({
     rangeStart,
   ]);
 
+  const actualPeriods = useMemo(() => {
+    if (rangeStart > currentMonthStart || rangeEnd < currentMonthStart) {
+      return [];
+    }
+
+    return [
+      {
+        start: currentMonthStart,
+        income: actualMonthIncome,
+        expense: actualMonthExpense,
+      },
+    ];
+  }, [
+    actualMonthExpense,
+    actualMonthIncome,
+    currentMonthStart,
+    rangeEnd,
+    rangeStart,
+  ]);
+
   const rows = useMemo(
-    () => buildAccountsCashflowRows(editedPeriods, openingForRange),
-    [editedPeriods, openingForRange],
+    () =>
+      buildAccountsCashflowComparison(editedPeriods, openingForRange, actualPeriods),
+    [actualPeriods, editedPeriods, openingForRange],
   );
 
-  const hasOverrides = Object.keys(overrides).length > 0;
-  const totalFundingNeed = rows.reduce(
-    (maxNeed, row) => Math.max(maxNeed, row.fundingNeed),
-    0,
-  );
-  const finalClosing = rows.at(-1)?.closing;
+  const finalClosing = rows.at(-1)?.plan.closing;
+  const finalActualClosing = rows.at(-1)?.actual?.closing;
+
+  function enterSandbox() {
+    setOverrides({});
+    setSandboxMode(true);
+  }
+
+  function exitSandbox() {
+    setOverrides({});
+    setSandboxMode(false);
+  }
 
   function updatePeriod(start: string, end: string, field: "income" | "expense", raw: string) {
+    if (!sandboxMode) {
+      return;
+    }
+
     const value = parseMoneyInput(raw);
     const key = `${start}:${end}`;
     const base = baseRows.find((item) => overviewPeriodKey(item) === key);
@@ -213,22 +247,37 @@ export default function PlanHorizonSandbox({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold text-slate-900">حسابات</h2>
           <p className="text-sm text-slate-500">
-            كل شهر: معاك كام في الأول، الدخل والمصروف، وهيتبقى كام في الآخر. لو الشهر هيخلّصك بالسالب،
-            العمود الأخير بيقولك محتاج تضيف كام عشان تعوّض العجز. التعديل هنا للتجربة وبس.
+            {sandboxMode
+              ? "وضع تجربة افتراضية: عدّل الدخل والمصروف براحتك. أول ما تخرج، الأرقام بترجع زي ما جت من وضع الخطة."
+              : "كل شهر فيه مقارنة بين الخطة والواقع لنفس القيم. أرقام الخطة ثابتة من وضع الخطة."}
           </p>
         </div>
-        {hasOverrides ? (
+        {sandboxMode ? (
           <button
             type="button"
-            onClick={() => setOverrides({})}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            onClick={exitSandbox}
+            className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100"
           >
-            رجّع الأرقام الأصلية
+            خروج من التجربة
           </button>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            onClick={enterSandbox}
+            className="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+          >
+            تجربة افتراضية
+          </button>
+        )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {sandboxMode ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          أنت في تجربة افتراضية — التغييرات مش بتتحفظ ومش بتأثر على وضع الخطة.
+        </div>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
           رصيد بداية المدى
           <span className="mt-1 block text-lg font-semibold text-slate-900">
@@ -236,19 +285,26 @@ export default function PlanHorizonSandbox({
           </span>
         </div>
         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          رصيد آخر مدى
-          <span
-            className={`mt-1 block text-lg font-semibold ${
-              (finalClosing ?? 0) >= 0 ? "text-emerald-800" : "text-red-700"
-            }`}
-          >
-            {finalClosing == null ? "—" : formatCurrency(finalClosing, currency)}
-          </span>
-        </div>
-        <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          أكبر مبلغ تعويض محتاجاه
-          <span className="mt-1 block text-lg font-semibold">
-            {totalFundingNeed > 0 ? formatCurrency(totalFundingNeed, currency) : "—"}
+          المبلغ المتوقع نهاية المدى (خطة / واقع)
+          <span className="mt-1 block space-y-0.5 text-lg font-semibold">
+            <span
+              className={`block ${(finalClosing ?? 0) >= 0 ? "text-emerald-800" : "text-red-700"}`}
+            >
+              {finalClosing == null ? "—" : formatCurrency(finalClosing, currency)}
+            </span>
+            <span
+              className={`block text-base ${
+                finalActualClosing == null
+                  ? "text-slate-400"
+                  : finalActualClosing >= 0
+                    ? "text-emerald-800"
+                    : "text-red-700"
+              }`}
+            >
+              {finalActualClosing == null
+                ? "—"
+                : formatCurrency(finalActualClosing, currency)}
+            </span>
           </span>
         </div>
       </div>
@@ -270,16 +326,18 @@ export default function PlanHorizonSandbox({
         <PlanOverviewEmptyState message="مفيش شهور في المدى ده." />
       ) : (
         <div className="rounded-2xl border border-slate-100 md:x-scroll md:overflow-x-auto">
-          <table className="stack-table w-full text-sm md:min-w-[52rem]">
+          <table className="stack-table w-full text-sm md:min-w-[64rem]">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                <th className="px-4 py-3 text-right font-medium">الشهر</th>
-                <th className="px-4 py-3 text-right font-medium">أول الشهر</th>
-                <th className="px-4 py-3 text-right font-medium">الدخل</th>
-                <th className="px-4 py-3 text-right font-medium">المصروف</th>
-                <th className="px-4 py-3 text-right font-medium">صافي الشهر</th>
-                <th className="px-4 py-3 text-right font-medium">آخر الشهر</th>
-                <th className="px-4 py-3 text-right font-medium">مطلوب للتعويض</th>
+              <tr className="border-b-2 border-slate-300 bg-slate-50 text-slate-500">
+                <th className="px-4 py-3 text-center font-medium">الشهر</th>
+                <th className="w-14 px-2 py-3 text-center font-medium"> </th>
+                <th className="px-4 py-3 text-center font-medium">أول الشهر</th>
+                <th className="px-4 py-3 text-center font-medium">الدخل</th>
+                <th className="px-4 py-3 text-center font-medium">المصروف</th>
+                <th className="px-4 py-3 text-center font-medium">صافي الشهر</th>
+                <th className="px-4 py-3 text-center font-medium">
+                  المبلغ المتوقع نهاية الشهر
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -288,6 +346,7 @@ export default function PlanHorizonSandbox({
                   key={`${row.start}:${row.end}`}
                   row={row}
                   currency={currency}
+                  editable={sandboxMode}
                   onIncomeChange={(value) => updatePeriod(row.start, row.end, "income", value)}
                   onExpenseChange={(value) => updatePeriod(row.start, row.end, "expense", value)}
                 />

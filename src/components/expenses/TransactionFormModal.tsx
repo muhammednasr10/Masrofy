@@ -6,7 +6,7 @@ import TransactionBatchForm from "@/components/expenses/TransactionBatchForm";
 import TransactionForm from "@/components/expenses/TransactionForm";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { ReadyTransactionDraft, TransactionDraftLine } from "@/lib/expenses/batch-draft";
-import type { Category, TransactionType, Wallet } from "@/lib/types/database";
+import type { Category, Transaction, TransactionType, Wallet } from "@/lib/types/database";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
 
 type WalletSnapshot = ReturnType<typeof getSelectedWalletSnapshot>;
@@ -29,6 +29,10 @@ type TransactionFormModalProps = {
   receiptFile: File | null;
   submitting: boolean;
   selectedWalletSnapshot: WalletSnapshot;
+  balanceTransactions?: Pick<
+    Transaction,
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
+  >[];
   onAmountChange: (value: string) => void;
   onCategoryChange: (value: string) => void;
   onWalletChange: (value: string) => void;
@@ -117,6 +121,7 @@ export default function TransactionFormModal({
             receiptFile={formProps.receiptFile}
             submitting={submitting}
             selectedWalletSnapshot={formProps.selectedWalletSnapshot}
+            balanceTransactions={formProps.balanceTransactions}
             debtParties={formProps.debtParties}
             initialLines={formProps.initialLines}
             voiceTranscript={formProps.voiceTranscript}

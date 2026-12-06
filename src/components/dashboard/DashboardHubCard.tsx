@@ -27,10 +27,12 @@ export default function DashboardHubCard({
   secondaryValue,
   stats,
   tone,
+  tourTarget,
 }: HubCard) {
   return (
     <Link
       href={href}
+      data-tour={tourTarget}
       className={`group block rounded-3xl border border-white bg-gradient-to-br ${toneClasses[tone]} p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5`}
     >
       <div className="flex items-start justify-between gap-3">

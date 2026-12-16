@@ -55,6 +55,17 @@ describe("resolveDraftCategoryIds + consent", () => {
     expect(collectUnresolvedCategoryNames(resolved)).toEqual(["كافيه جديد"]);
   });
 
+  it("links everyday aliases such as أكل to the registered طعام category", () => {
+    const resolved = resolveDraftCategoryIds(
+      [{ id: "1", categoryId: "", categoryName: "أكل", amount: "120" }],
+      categories,
+    );
+
+    expect(resolved[0].categoryId).toBe("food");
+    expect(resolved[0].categoryName).toBe("طعام");
+    expect(collectUnresolvedCategoryNames(resolved)).toEqual([]);
+  });
+
   it("asks once per name and applies create/link/exclude to all matching rows", () => {
     const drafts: Array<{
       id: string;

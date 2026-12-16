@@ -83,7 +83,7 @@ const NOISE_WORDS = [
 ];
 
 const AMOUNT_PATTERN =
-  "(?:بـ\\s*|ب\\s*|بمبلغ\\s*|مبلغ\\s*|قيمة\\s*)?(\\d+(?:[.,]\\d{1,2})?)\\s*(?:جنيهات|جنيه|جني|ج\\.?\\s*م\\.?|جم|ج|egp)?";
+  "(?:(?:^|[\\s])(?:بـ|بمبلغ|مبلغ|قيمة|ب)\\s*)?(\\d+(?:[.,]\\d{1,2})?)\\s*(?:جنيهات|جنيه|جني|ج\\.?\\s*م\\.?|جم|ج|egp)?";
 
 function createAmountRegex() {
   return new RegExp(AMOUNT_PATTERN, "gi");

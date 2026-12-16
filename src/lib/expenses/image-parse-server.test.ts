@@ -51,6 +51,15 @@ describe("toParsedImageTransactions", () => {
     expect(parsed[2].categoryName).toBe("راتب");
   });
 
+  it("maps receipt aliases such as أكل onto طعام", () => {
+    const parsed = toParsedImageTransactions(
+      [{ type: "expense", amount: 80, categoryName: "أكل", note: "شاورما" }],
+      hints,
+    );
+    expect(parsed[0]?.categoryId).toBe("food");
+    expect(parsed[0]?.categoryName).toBe("طعام");
+  });
+
   it("does not invent amounts for empty amount fields", () => {
     const parsed = toParsedImageTransactions(
       [{ type: "expense", amount: "", categoryName: "مواصلات" }],

@@ -77,6 +77,14 @@ describe("parseReceiptOcrText", () => {
     expect(transactions.some((row) => row.amount === 40)).toBe(false);
   });
 
+  it("maps a handwritten أكل line onto the registered طعام category", () => {
+    const { transactions } = parseReceiptOcrText("أكل 120", hints);
+    expect(transactions).toHaveLength(1);
+    expect(transactions[0]?.amount).toBe(120);
+    expect(transactions[0]?.categoryId).toBe("1");
+    expect(transactions[0]?.categoryName).toBe("طعام");
+  });
+
   it("uses total when labeled items do not match", () => {
     const ocr = `
       شاي 15 ج.م

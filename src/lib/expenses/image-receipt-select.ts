@@ -74,9 +74,36 @@ function amountsMatchTotal(itemSum: number, total: number) {
  * Prefer a clear receipt total unless labeled line items add up to that total.
  * This keeps noisy Tesseract output usable for Egyptian receipts.
  */
+function applyReceiptCategoryFallback(
+  transactions: ParsedImageTransaction[],
+  hints: ImageCategoryHint[],
+  receiptText?: string,
+) {
+  const fallbackText = receiptText?.trim();
+  if (!fallbackText) {
+    return transactions;
+  }
+
+  const fallback = findBestCategoryInText(fallbackText, hints);
+  if (!fallback) {
+    return transactions;
+  }
+
+  return transactions.map((row) =>
+    row.categoryId
+      ? row
+      : {
+          ...row,
+          categoryId: fallback.id,
+          categoryName: fallback.name,
+        },
+  );
+}
+
 export function selectTransactionsFromHits(
   hits: ReceiptLineHit[],
   hints: ImageCategoryHint[],
+  receiptText?: string,
 ): { transactions: ParsedImageTransaction[]; warnings: string[] } {
   const warnings: string[] = [];
   const strongHits = hits.filter((hit) => hit.score >= 2 || hit.isTotal || hit.hasCurrency);
@@ -110,6 +137,8 @@ export function selectTransactionsFromHits(
     transactions = [buildRow(best.amount, best.label || best.line, hints, true)];
     warnings.push("استخرجنا أوضح مبلغ ظاهر في الصورة. راجعه قبل الحفظ.");
   }
+
+  transactions = applyReceiptCategoryFallback(transactions, hints, receiptText);
 
   if (transactions.length === 0) {
     warnings.push("قرأنا نص من الصورة لكن مقدرناش نحدد مبالغ بوضوح.");

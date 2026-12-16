@@ -35,7 +35,7 @@ export function parseReceiptOcrText(
     .filter((line) => line.length >= 2 && !shouldSkipReceiptLine(line));
 
   const hits = collectReceiptLineHits(lines);
-  const parsed = selectTransactionsFromHits(hits, hints);
+  const parsed = selectTransactionsFromHits(hits, hints, text);
   const receiptDate = detectSpokenOrPrintedDate(text);
 
   if (!receiptDate) {

@@ -1,4 +1,4 @@
-import { findBestCategoryInText, matchCategoryId } from "@/lib/expenses/voice-parse-match";
+import { resolveParsedCategory } from "@/lib/expenses/voice-parse-match";
 import type {
   ImageCategoryHint,
   ImageParseResult,
@@ -103,21 +103,14 @@ function mapLlmRow(row: LlmRow, hints: ImageCategoryHint[]): ParsedImageTransact
     return null;
   }
 
-  const matchedId =
-    matchCategoryId(categoryName, hints) ??
-    matchCategoryId(note, hints) ??
-    findBestCategoryInText(`${categoryName ?? ""} ${note ?? ""}`.trim(), hints)?.id ??
-    null;
-  const matchedName = matchedId
-    ? hints.find((hint) => hint.id === matchedId)?.name ?? categoryName
-    : categoryName;
+  const matched = resolveParsedCategory(categoryName, note, hints);
 
   return {
     type,
     amount,
     amountNeedsReview,
-    categoryId: matchedId,
-    categoryName: matchedName,
+    categoryId: matched.categoryId,
+    categoryName: matched.categoryName,
     note: note || (row.isTotalOrHeader ? "إجمالي الفاتورة" : null),
     transactionDate,
     walletName,

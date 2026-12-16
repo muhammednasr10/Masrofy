@@ -1,5 +1,5 @@
 import { detectSpokenOrPrintedDate } from "@/lib/expenses/spoken-date";
-import { findBestCategoryInText, matchCategoryId } from "@/lib/expenses/voice-parse-match";
+import { matchCategoryId, resolveParsedCategory } from "@/lib/expenses/voice-parse-match";
 import type {
   ParsedVoiceTransaction,
   VoiceCategoryHint,
@@ -55,18 +55,13 @@ function toParsedTransactions(rows: LlmRow[], hints: VoiceCategoryHint[]): Parse
     const transactionDate =
       (/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null) ??
       detectSpokenOrPrintedDate(`${rawDate} ${note ?? ""} ${categoryName ?? ""}`);
-    const matchedId =
-      matchCategoryId(categoryName, hints) ??
-      matchCategoryId(note, hints) ??
-      findBestCategoryInText(`${categoryName ?? ""} ${note ?? ""}`.trim(), hints)?.id ??
-      null;
-    const matchedName = matchedId ? hints.find((hint) => hint.id === matchedId)?.name ?? categoryName : categoryName;
+    const matched = resolveParsedCategory(categoryName, note, hints);
 
     parsed.push({
       type,
       amount: Math.round(amount * 100) / 100,
-      categoryId: matchedId,
-      categoryName: matchedName,
+      categoryId: matched.categoryId,
+      categoryName: matched.categoryName,
       note,
       transactionDate,
     });

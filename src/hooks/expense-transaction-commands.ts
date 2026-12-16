@@ -38,7 +38,7 @@ import { formatCurrency } from "@/lib/utils/format";
 
 type BalanceTransaction = Pick<
   Transaction,
-  "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+  "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
 >;
 
 type ExpenseSnapshot = {

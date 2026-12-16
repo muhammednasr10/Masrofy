@@ -28,7 +28,7 @@ export function useExpensesData() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<OfflineTransaction[]>([]);
   const [balanceTransactions, setBalanceTransactions] = useState<
-    Pick<Transaction, "id" | "wallet_id" | "amount" | "type" | "transfer_role">[]
+    Pick<Transaction, "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date">[]
   >([]);
   const [monthTransactions, setMonthTransactions] = useState<OfflineTransaction[]>([]);
   const [filters, setFilters] = useState(() =>
@@ -50,7 +50,7 @@ export function useExpensesData() {
         monthTransactions: OfflineTransaction[];
         balanceTransactions: Pick<
           Transaction,
-          "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+          "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
         >[];
         monthStartDay?: number;
       },
@@ -156,7 +156,7 @@ export function useExpensesData() {
       monthTransactions: OfflineTransaction[];
       balanceTransactions: Pick<
         Transaction,
-        "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+        "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
       >[];
     }) => {
       const supabase = createClient();

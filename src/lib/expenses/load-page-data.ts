@@ -90,7 +90,7 @@ export async function loadExpensesPageData(
     );
     const balanceTransactions = (balanceRows ?? []) as Pick<
       Transaction,
-      "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+      "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
     >[];
 
     const snapshot: ExpensesPageSnapshot = {

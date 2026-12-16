@@ -118,6 +118,7 @@ export function AppNav() {
         <div className="mx-auto flex w-full min-w-0 max-w-7xl items-center gap-1.5 px-3 py-2 sm:gap-3 sm:px-4 sm:py-3">
           <button
             type="button"
+            data-tour="nav-more"
             onClick={() => setSidebarOpen(true)}
             className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 text-lg text-slate-700 transition hover:bg-slate-50 md:hidden"
             aria-expanded={sidebarOpen}
@@ -136,7 +137,7 @@ export function AppNav() {
             </div>
           </div>
 
-          <nav className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
+          <nav data-tour="nav-primary" className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
             {PRIMARY_NAV_LINKS.map((link) => {
               const active = isNavLinkActive(pathname, link.href);
 

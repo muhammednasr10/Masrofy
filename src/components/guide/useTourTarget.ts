@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { findVisibleTourTarget } from "@/lib/guide/tour-target";
 import type { GuideTourStepDefinition } from "@/lib/guide/types";
 
-const TARGET_WAIT_MS = 2500;
+const TARGET_WAIT_MS = 4000;
 const TARGET_POLL_MS = 120;
 
 export function useTourTarget(input: {
@@ -35,7 +36,7 @@ export function useTourTarget(input: {
         return;
       }
 
-      const el = document.querySelector(`[data-tour="${step.target}"]`);
+      const el = findVisibleTourTarget(step.target);
       if (el) {
         found = true;
         setTargetElement(el);

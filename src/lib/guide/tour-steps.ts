@@ -64,7 +64,7 @@ export const GUIDE_TOUR_STEPS: GuideTourStepDefinition[] = [
   {
     id: "nav-primary",
     route: "/dashboard",
-    target: "nav-dashboard",
+    target: "nav-primary",
     optional: true,
   },
 

@@ -8,4 +8,5 @@ export * from "@/lib/guide/setup-steps";
 export * from "@/lib/guide/steps";
 export * from "@/lib/guide/tour-layout";
 export * from "@/lib/guide/tour-steps";
+export * from "@/lib/guide/tour-target";
 export * from "@/lib/guide/types";

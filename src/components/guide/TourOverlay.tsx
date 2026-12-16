@@ -70,7 +70,7 @@ export default function TourOverlay({
   }, [targetElement, step.id]);
 
   return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="tour-step-title">
+    <div className="fixed inset-0 z-[110]" role="dialog" aria-modal="true" aria-labelledby="tour-step-title">
       {highlight ? (
         <TourHighlight
           highlight={highlight}

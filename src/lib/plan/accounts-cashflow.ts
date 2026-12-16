@@ -76,8 +76,6 @@ export function buildAccountsCashflowRows(
 
     return {
       ...period,
-      income: totals.income,
-      expense: totals.expense,
       ...totals,
     };
   });

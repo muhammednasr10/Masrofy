@@ -34,7 +34,7 @@ type ExpensesSnapshot = {
   monthTransactions: OfflineTransaction[];
   balanceTransactions: Pick<
     Transaction,
-    "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
   >[];
 };
 
@@ -47,7 +47,7 @@ type UseExpenseTransactionsOptions = {
   setMonthTransactions: Dispatch<SetStateAction<OfflineTransaction[]>>;
   setBalanceTransactions: Dispatch<
     SetStateAction<
-      Pick<Transaction, "id" | "wallet_id" | "amount" | "type" | "transfer_role">[]
+      Pick<Transaction, "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date">[]
     >
   >;
   setAttachmentUrls: Dispatch<SetStateAction<Record<string, string>>>;
@@ -56,7 +56,7 @@ type UseExpenseTransactionsOptions = {
     monthTransactions: OfflineTransaction[];
     balanceTransactions: Pick<
       Transaction,
-      "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+      "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
     >[];
   }) => Promise<void>;
   setError: (message: string | null) => void;

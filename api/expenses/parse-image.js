@@ -29247,7 +29247,7 @@ function toParsedImageTransactions(rows, hints) {
   if (items.length > 0) {
     return items;
   }
-  const totals = totalRows.map((row) => mapLlmRow(row, hints)).filter((row) => Boolean(row) && row.amount != null);
+  const totals = totalRows.map((row) => mapLlmRow(row, hints)).filter((row) => row != null && row.amount != null);
   if (totals.length === 0) {
     return [];
   }

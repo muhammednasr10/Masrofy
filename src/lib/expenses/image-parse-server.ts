@@ -126,7 +126,7 @@ export function toParsedImageTransactions(
 
   const totals = totalRows
     .map((row) => mapLlmRow(row, hints))
-    .filter((row): row is ParsedImageTransaction => Boolean(row) && row.amount != null);
+    .filter((row): row is ParsedImageTransaction => row != null && row.amount != null);
 
   if (totals.length === 0) {
     return [];

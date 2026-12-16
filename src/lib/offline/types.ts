@@ -14,7 +14,7 @@ export type ExpensesCacheSnapshot = {
   monthTransactions: OfflineTransaction[];
   balanceTransactions: Pick<
     Transaction,
-    "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
   >[];
   monthStart: string;
   monthEnd: string;

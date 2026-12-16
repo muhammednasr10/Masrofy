@@ -1,3 +1,5 @@
+import { detectSpokenOrPrintedDate } from "@/lib/expenses/spoken-date";
+import { replaceSpokenArabicNumbers } from "@/lib/expenses/voice-number-words";
 import { findBestCategoryInText } from "@/lib/expenses/voice-parse-match";
 import type {
   ParsedVoiceTransaction,
@@ -98,10 +100,12 @@ function normalizeDigits(text: string) {
 }
 
 function normalizeTranscript(text: string) {
-  return normalizeDigits(text)
-    .replace(/[ـ]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return replaceSpokenArabicNumbers(
+    normalizeDigits(text)
+      .replace(/[ـ]/g, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
 }
 
 function includesAny(text: string, words: string[]) {
@@ -184,6 +188,7 @@ function parseSegment(
     categoryId: category?.id ?? null,
     categoryName: category?.name ?? null,
     note: cleanNote(withoutAmount, category?.name ?? null),
+    transactionDate: detectSpokenOrPrintedDate(text),
   };
 }
 

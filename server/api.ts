@@ -17,6 +17,7 @@ import {
   type ImageCategoryHint,
 } from "@/lib/expenses/image-parse-server";
 import {
+  extractTransactionsFromTranscript,
   hasOpenAiKey,
   parseVoiceExpenseAudio,
   type VoiceCategoryHint,
@@ -341,10 +342,22 @@ async function handleParseVoiceExpense(request: Request) {
     }
 
     const form = await request.formData();
+    const transcriptEntry = form.get("transcript");
     const audioEntry = form.get("audio");
 
+    if (typeof transcriptEntry === "string" && transcriptEntry.trim()) {
+      const categoriesOrError = parseCategoryHints(form.get("categories"));
+      if ("error" in categoriesOrError) {
+        return Response.json({ error: categoriesOrError.error }, { status: 400 });
+      }
+
+      const transcript = transcriptEntry.trim().slice(0, 4000);
+      const transactions = await extractTransactionsFromTranscript(transcript, categoriesOrError);
+      return Response.json({ transcript, transactions });
+    }
+
     if (typeof audioEntry === "string" || !audioEntry || typeof audioEntry.arrayBuffer !== "function") {
-      return Response.json({ error: "ملف الصوت مطلوب." }, { status: 400 });
+      return Response.json({ error: "ملف الصوت أو النص المفرَّغ مطلوب." }, { status: 400 });
     }
 
     const audioBlob = audioEntry as Blob;

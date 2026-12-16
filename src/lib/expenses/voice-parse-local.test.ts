@@ -56,4 +56,19 @@ describe("parseTranscriptLocally", () => {
   it("returns empty when no amount is present", () => {
     expect(parseTranscriptLocally("اشتريت أكل", hints)).toEqual([]);
   });
+
+  it("understands spoken Egyptian amounts and food aliases", () => {
+    const rows = parseTranscriptLocally("اشتريت أكل بمية وعشرين جنيه النهارده", hints);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.amount).toBe(120);
+    expect(rows[0]?.categoryId).toBe("1");
+    expect(rows[0]?.transactionDate).toBeTruthy();
+  });
+
+  it("maps everyday transport words onto مواصلات", () => {
+    const rows = parseTranscriptLocally("ركبت أوبر بخمسين", hints);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.amount).toBe(50);
+    expect(rows[0]?.categoryId).toBe("2");
+  });
 });

@@ -1,4 +1,5 @@
-import { matchExtractedCategoryName } from "@/lib/expenses/draft-category-resolution";
+import { matchExtractedCategoryName, normalizeCategoryLabel } from "@/lib/expenses/draft-category-resolution";
+import { categoryAliasNeedles } from "@/lib/expenses/category-aliases";
 import { buildCategorySearchIndex, normalizeSearchText, searchCategoryItems } from "@/lib/categories/search";
 import type { VoiceCategoryHint } from "@/lib/expenses/voice-parse-types";
 import type { Category } from "@/lib/types/database";
@@ -55,6 +56,18 @@ export function findBestCategoryInText(text: string, hints: VoiceCategoryHint[])
 
   if (contained[0]) {
     return { id: contained[0].category.id, name: contained[0].category.name };
+  }
+
+  const queryLabel = normalizeCategoryLabel(query);
+  const aliasHits = categories
+    .flatMap((category) =>
+      categoryAliasNeedles(category.name).map((needle) => ({ category, needle })),
+    )
+    .filter((entry) => entry.needle.length >= 2 && queryLabel.includes(entry.needle))
+    .sort((left, right) => right.needle.length - left.needle.length);
+
+  if (aliasHits[0]) {
+    return { id: aliasHits[0].category.id, name: aliasHits[0].category.name };
   }
 
   return null;

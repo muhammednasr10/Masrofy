@@ -4,6 +4,7 @@ import type {
 } from "@/lib/expenses/image-parse-types";
 import { collectReceiptLineHits } from "@/lib/expenses/image-receipt-amount";
 import { selectTransactionsFromHits } from "@/lib/expenses/image-receipt-select";
+import { detectSpokenOrPrintedDate } from "@/lib/expenses/spoken-date";
 import {
   normalizeReceiptText,
   shouldSkipReceiptLine,
@@ -34,5 +35,18 @@ export function parseReceiptOcrText(
     .filter((line) => line.length >= 2 && !shouldSkipReceiptLine(line));
 
   const hits = collectReceiptLineHits(lines);
-  return selectTransactionsFromHits(hits, hints);
+  const parsed = selectTransactionsFromHits(hits, hints);
+  const receiptDate = detectSpokenOrPrintedDate(text);
+
+  if (!receiptDate) {
+    return parsed;
+  }
+
+  return {
+    ...parsed,
+    transactions: parsed.transactions.map((row) => ({
+      ...row,
+      transactionDate: row.transactionDate ?? receiptDate,
+    })),
+  };
 }

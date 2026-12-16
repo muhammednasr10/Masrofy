@@ -14,6 +14,7 @@ function buildRow(
   label: string,
   hints: ImageCategoryHint[],
   needsReview: boolean,
+  transactionDate: string | null = null,
 ): ParsedImageTransaction {
   const note = stripCurrencyMarkers(label);
   const category = findBestCategoryInText(note || label, hints);
@@ -25,7 +26,7 @@ function buildRow(
     categoryId: category?.id ?? null,
     categoryName: category?.name ?? null,
     note: note || null,
-    transactionDate: null,
+    transactionDate,
     walletName: null,
   };
 }

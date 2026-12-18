@@ -8,6 +8,7 @@ import GuideWelcomeCard from "@/components/guide/GuideWelcomeCard";
 import { useTour } from "@/components/guide/TourProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { useGuidePage } from "@/hooks/useGuidePage";
 
 export default function GuidePage() {
@@ -17,7 +18,7 @@ export default function GuidePage() {
   const tourCompleted = Boolean(page.data?.flags.guide_tour_completed);
 
   if (page.loading || !page.data) {
-    return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
+    return <PageLoading label={t("common.loading")} />;
   }
 
   return (

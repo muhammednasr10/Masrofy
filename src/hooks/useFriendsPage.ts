@@ -1,21 +1,19 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
+import { useFriendsInvite } from "@/hooks/useFriendsInvite";
+import { useFriendsTransfer } from "@/hooks/useFriendsTransfer";
 import {
-  inviteFriendByEmail,
   loadFriendActivity,
   loadFriendsPageData,
-  loadFriendWallets,
   respondToFriendRequest,
-  sendFriendTransfer,
   updateFriendshipLink,
 } from "@/lib/friends";
 import { resolveFriendsActionFeedback } from "@/lib/friends/action-messages";
 import type { FriendActivity, Friendship, RelationshipType, Wallet, WalletTransfer } from "@/lib/types/database";
-import type { FriendWallet } from "@/lib/friends/types";
 
 export function useFriendsPage() {
   const t = useTranslations();
@@ -26,42 +24,16 @@ export function useFriendsPage() {
   const [myWallets, setMyWallets] = useState<Wallet[]>([]);
   const [friendships, setFriendships] = useState<Friendship[]>([]);
   const [transfers, setTransfers] = useState<WalletTransfer[]>([]);
-  const [friendWallets, setFriendWallets] = useState<FriendWallet[]>([]);
   const [friendActivity, setFriendActivity] = useState<FriendActivity | null>(null);
   const [myMonthExpenses, setMyMonthExpenses] = useState(0);
   const [myMonthIncome, setMyMonthIncome] = useState(0);
-
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [relationshipType, setRelationshipType] = useState<RelationshipType>("friend");
-  const [shareMyActivity, setShareMyActivity] = useState(false);
   const [pendingShareBack, setPendingShareBack] = useState<Record<string, boolean>>({});
-
-  const [selectedFriendId, setSelectedFriendId] = useState("");
   const [senderWalletId, setSenderWalletId] = useState("");
-  const [receiverWalletId, setReceiverWalletId] = useState("");
-  const [transferAmount, setTransferAmount] = useState("");
-  const [transferNote, setTransferNote] = useState("");
-
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const applyActionResult = useCallback(
-    (result: Parameters<typeof resolveFriendsActionFeedback>[0], fallbackMessageKey?: string) => {
-      const feedback = resolveFriendsActionFeedback(result, t);
-      if (feedback.error) {
-        setError(feedback.error);
-        return false;
-      }
-      setMessage(feedback.message ?? (fallbackMessageKey ? t(fallbackMessageKey) : ""));
-      return true;
-    },
-    [setError, setMessage, t],
-  );
-
   const loadData = useCallback(async () => {
-    const supabase = createClient();
-    const data = await loadFriendsPageData(supabase);
+    const data = await loadFriendsPageData(createClient());
 
     if (!data) {
       setLoading(false);
@@ -81,6 +53,27 @@ export function useFriendsPage() {
     void loadData();
   }, [loadData]);
 
+  const invite = useFriendsInvite({
+    currentUserId,
+    t,
+    clearFeedback,
+    setError,
+    setMessage,
+    setSubmitting,
+    loadData,
+  });
+
+  const transfer = useFriendsTransfer({
+    senderWalletId,
+    setSenderWalletId,
+    t,
+    clearFeedback,
+    setError,
+    setMessage,
+    setSubmitting,
+    loadData,
+  });
+
   const tableFriendships = useMemo(
     () =>
       friendships.filter(
@@ -89,55 +82,21 @@ export function useFriendsPage() {
     [friendships],
   );
 
-  function openInvite() {
-    setInviteEmail("");
-    setRelationshipType("friend");
-    setShareMyActivity(false);
-    setInviteOpen(true);
-  }
-
-  function closeInvite() {
-    setInviteOpen(false);
-  }
-
-  async function handleInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitting(true);
-    clearFeedback();
-
-    const supabase = createClient();
-    const result = await inviteFriendByEmail(supabase, {
-      currentUserId,
-      email: inviteEmail,
-      relationshipType,
-      shareMyActivity,
-    });
-
-    if (!applyActionResult(result, "friends.inviteSentFallback")) {
-      setSubmitting(false);
-      return;
-    }
-
-    setInviteEmail("");
-    setShareMyActivity(false);
-    setInviteOpen(false);
-    setSubmitting(false);
-    await loadData();
-  }
-
   async function handleRespond(
     friendshipId: string,
     status: "accepted" | "declined",
     shareBack = false,
   ) {
     clearFeedback();
-    const supabase = createClient();
-    const result = await respondToFriendRequest(supabase, friendshipId, status, shareBack);
+    const result = await respondToFriendRequest(createClient(), friendshipId, status, shareBack);
+    const feedback = resolveFriendsActionFeedback(result, t);
 
-    if (!applyActionResult(result)) {
+    if (feedback.error) {
+      setError(feedback.error);
       return;
     }
 
+    setMessage(feedback.message ?? "");
     setPendingShareBack((prev) => {
       const next = { ...prev };
       delete next[friendshipId];
@@ -148,22 +107,23 @@ export function useFriendsPage() {
 
   async function handleRelationshipChange(friendshipId: string, nextType: RelationshipType) {
     clearFeedback();
-    const supabase = createClient();
-    const result = await updateFriendshipLink(supabase, friendshipId, {
+    const result = await updateFriendshipLink(createClient(), friendshipId, {
       relationshipType: nextType,
     });
+    const feedback = resolveFriendsActionFeedback(result, t);
 
-    if (!applyActionResult(result)) {
+    if (feedback.error) {
+      setError(feedback.error);
       return;
     }
 
+    setMessage(feedback.message ?? "");
     await loadData();
   }
 
   async function handleShareChange(friendship: Friendship, share: boolean) {
     clearFeedback();
-    const supabase = createClient();
-    const result = await updateFriendshipLink(supabase, friendship.id, {
+    const result = await updateFriendshipLink(createClient(), friendship.id, {
       shareMyActivity: share,
       currentUserId,
       requesterId: friendship.requester_id,
@@ -171,7 +131,8 @@ export function useFriendsPage() {
     });
 
     if (result.error || result.errorKey) {
-      applyActionResult(result);
+      const feedback = resolveFriendsActionFeedback(result, t);
+      setError(feedback.error);
       return;
     }
 
@@ -183,34 +144,16 @@ export function useFriendsPage() {
     setPendingShareBack((prev) => ({ ...prev, [friendshipId]: share }));
   }
 
-  async function handleSelectFriend(friendId: string) {
-    setSelectedFriendId(friendId);
-    setFriendActivity(null);
-    setFriendWallets([]);
-    setReceiverWalletId("");
-    clearFeedback();
-
-    const supabase = createClient();
-    const result = await loadFriendWallets(supabase, friendId);
-
-    if (result.error || result.errorKey) {
-      applyActionResult(result);
-      return;
-    }
-
-    setFriendWallets(result.wallets ?? []);
-    setReceiverWalletId(result.defaultReceiverWalletId ?? "");
-  }
-
   async function handleViewActivity(friendId: string) {
     clearFeedback();
     setFriendActivity(null);
 
     const supabase = createClient();
     const result = await loadFriendActivity(supabase, friendId);
+    const feedback = resolveFriendsActionFeedback(result, t);
 
-    if (result.error || result.errorKey) {
-      applyActionResult(result);
+    if (feedback.error) {
+      setError(feedback.error);
       return;
     }
 
@@ -239,30 +182,6 @@ export function useFriendsPage() {
     setMyMonthIncome(income);
   }
 
-  async function handleTransfer(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitting(true);
-    clearFeedback();
-
-    const supabase = createClient();
-    const result = await sendFriendTransfer(supabase, {
-      senderWalletId,
-      receiverWalletId,
-      amount: Number(transferAmount),
-      note: transferNote.trim() || null,
-    });
-
-    if (!applyActionResult(result, "friends.transferSentFallback")) {
-      setSubmitting(false);
-      return;
-    }
-
-    setTransferAmount("");
-    setTransferNote("");
-    setSubmitting(false);
-    await loadData();
-  }
-
   return {
     loading,
     submitting,
@@ -271,38 +190,38 @@ export function useFriendsPage() {
     currency,
     myWallets,
     tableFriendships,
-    friendWallets,
+    friendWallets: transfer.friendWallets,
     friendActivity,
     myMonthExpenses,
     myMonthIncome,
-    selectedFriendId,
-    senderWalletId,
-    receiverWalletId,
-    transferAmount,
-    transferNote,
-    inviteOpen,
-    inviteEmail,
-    relationshipType,
-    shareMyActivity,
+    selectedFriendId: transfer.selectedFriendId,
+    senderWalletId: transfer.senderWalletId,
+    receiverWalletId: transfer.receiverWalletId,
+    transferAmount: transfer.transferAmount,
+    transferNote: transfer.transferNote,
+    inviteOpen: invite.inviteOpen,
+    inviteEmail: invite.inviteEmail,
+    relationshipType: invite.relationshipType,
+    shareMyActivity: invite.shareMyActivity,
     pendingShareBack,
     transfers,
     currentUserId,
-    openInvite,
-    closeInvite,
-    setInviteEmail,
-    setRelationshipType,
-    setShareMyActivity,
-    setSenderWalletId,
-    setReceiverWalletId,
-    setTransferAmount,
-    setTransferNote,
-    handleInvite,
+    openInvite: invite.openInvite,
+    closeInvite: invite.closeInvite,
+    setInviteEmail: invite.setInviteEmail,
+    setRelationshipType: invite.setRelationshipType,
+    setShareMyActivity: invite.setShareMyActivity,
+    setSenderWalletId: transfer.setSenderWalletId,
+    setReceiverWalletId: transfer.setReceiverWalletId,
+    setTransferAmount: transfer.setTransferAmount,
+    setTransferNote: transfer.setTransferNote,
+    handleInvite: invite.handleInvite,
     handleRespond,
     handleRelationshipChange,
     handleShareChange,
     handlePendingShareBackChange,
-    handleSelectFriend,
+    handleSelectFriend: transfer.handleSelectFriend,
     handleViewActivity,
-    handleTransfer,
+    handleTransfer: transfer.handleTransfer,
   };
 }

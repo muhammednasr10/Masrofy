@@ -8,6 +8,7 @@ import ExpensesTransactionLog from "@/components/expenses/ExpensesTransactionLog
 import MonthDailySummaryPanel from "@/components/expenses/MonthDailySummaryPanel";
 import TransactionFormModal from "@/components/expenses/TransactionFormModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useAddTransactionEntry } from "@/hooks/useAddTransactionEntry";
 import { useExpensesPage } from "@/hooks/useExpensesPage";
@@ -145,7 +146,7 @@ function ExpensesPageContent() {
   }, [submitting, message, error, entry, editingTransactionId, closeTransactionModal]);
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("expenses.loading")}</p>;
+    return <PageLoading label={t("expenses.loading")} />;
   }
 
   return (

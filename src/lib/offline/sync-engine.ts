@@ -99,7 +99,7 @@ async function flushSyncQueueItem(
   } catch (transferError) {
     await markSyncItemFailed(
       item.id,
-      transferError instanceof Error ? transferError.message : "تعذر مزامنة التحويل.",
+      transferError instanceof Error ? transferError.message : "offline.errSyncTransfer",
     );
     return "failed";
   }

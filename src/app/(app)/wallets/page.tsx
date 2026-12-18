@@ -13,6 +13,7 @@ import WalletsSummaryCard from "@/components/wallets/WalletsSummaryCard";
 import WalletsTable from "@/components/wallets/WalletsTable";
 import WalletsToolbar from "@/components/wallets/WalletsToolbar";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { useWalletsPage } from "@/hooks/useWalletsPage";
 import { useWalletsView } from "@/hooks/useWalletsView";
 import {
@@ -54,7 +55,7 @@ export default function WalletsPage() {
   }, [forceAdvanced, searchParams]);
 
   if (page.loading) {
-    return <p className="text-sm text-slate-500">{t("wallets.loading")}</p>;
+    return <PageLoading label={t("wallets.loading")} />;
   }
 
   const advancedVisible = shouldShowWalletsAdvanced(showAdvanced, forceAdvanced);

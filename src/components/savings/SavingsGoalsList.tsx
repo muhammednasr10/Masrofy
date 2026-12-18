@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import type { SavingsGoal } from "@/lib/types/database";
 import {
   getSavingsGoalProgress,
@@ -27,7 +28,7 @@ export default function SavingsGoalsList({
   const t = useTranslations();
 
   if (goals.length === 0) {
-    return <p className="mt-4 text-sm text-slate-500">{t("savings.empty")}</p>;
+    return <EmptyState message={t("savings.empty")} />;
   }
 
   return (

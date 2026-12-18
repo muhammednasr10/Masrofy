@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import SavingsContributionModal from "@/components/savings/SavingsContributionModal";
 import SavingsGoalFormModal from "@/components/savings/SavingsGoalFormModal";
 import SavingsGoalsList from "@/components/savings/SavingsGoalsList";
@@ -37,7 +38,7 @@ export default function SavingsGoalsPage() {
   } = useSavingsGoalsPage();
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("savings.loading")}</p>;
+    return <PageLoading label={t("savings.loading")} />;
   }
 
   return (

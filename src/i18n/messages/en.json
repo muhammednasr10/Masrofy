@@ -752,7 +752,10 @@
     "custodyFundingDefault": "Fund from custody",
     "creditRepayDefault": "Credit repayment",
     "creditHintExpense": "Spending on credit increases the amount owed.",
-    "creditHintIncome": "Income on credit counts as repayment and lowers the amount owed."
+    "creditHintIncome": "Income on credit counts as repayment and lowers the amount owed.",
+    "errOfflineNoCache": "No local cache yet. Connect online at least once.",
+    "msgShowingCached": "Could not connect — showing the last locally saved copy.",
+    "errLoadFailed": "Could not load expenses."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -857,7 +860,28 @@
     "showAdvanced": "Show advanced (custody / transfers / reconcile)",
     "hideAdvanced": "Hide advanced",
     "dependentTitle": "Dependent wallets",
-    "dependentDesc": "Wallets from accounts you marked as dependents."
+    "dependentDesc": "Wallets from accounts you marked as dependents.",
+    "errTransferPickWallets": "Choose source and destination wallets.",
+    "errTransferDistinctWallets": "Choose two different wallets.",
+    "errTransferAmount": "Enter a valid amount.",
+    "errTransferDate": "Choose a transfer date.",
+    "errTransferRpcMissing": "Transfer function is missing. Apply migration 034_ensure_wallet_transfers.sql.",
+    "errTransferPermission": "No permission to transfer. Apply migration 034_ensure_wallet_transfers.sql and retry.",
+    "errTransferSession": "Session expired. Sign in and try again.",
+    "errTransferWalletMissing": "Wallet not found or does not belong to your account.",
+    "errTransferInvestment": "Cannot transfer from or to an investment wallet.",
+    "errTransferIncomplete": "Transfer data incomplete. Confirm both wallets and the date.",
+    "errTransferFailed": "Could not complete the transfer.",
+    "errCreditRepayNeedsOnline": "Credit repayment requires an internet connection.",
+    "errCreditRepayPickWallets": "Choose the payment wallet and the credit wallet.",
+    "errCreditRepayDistinct": "Choose two different wallets.",
+    "errCreditRepayFromCash": "Payment wallet must be cash or debit (not credit).",
+    "errCreditRepayToCredit": "Choose a credit wallet to repay.",
+    "errCreditRepayAmount": "Enter a valid repayment amount.",
+    "errCreditRepayDate": "Choose a repayment date.",
+    "msgTransferQueuedOffline": "Transfer saved locally — it will sync when you’re back online.",
+    "msgCreditRepaid": "Credit repayment completed.",
+    "msgTransferred": "Transfer between wallets completed."
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",
@@ -938,7 +962,33 @@
     "allocateCardBody": "Mark money already in the wallet as someone else’s. Balance stays; personal available drops.",
     "showProtections": "Protection settings",
     "hideProtections": "Hide protection settings",
-    "listTitle": "Current custody holds"
+    "listTitle": "Current custody holds",
+    "errPersonRequired": "Enter the custody holder’s name.",
+    "errAmountPositive": "Amount must be greater than zero.",
+    "errWalletRequired": "Choose a wallet.",
+    "errExceedsPersonal": "Amount exceeds personal available in this wallet.",
+    "errNotFound": "Custody not found.",
+    "errExceedsRemaining": "Amount exceeds remaining custody on this wallet.",
+    "errExceedsBalance": "Amount exceeds the wallet’s actual balance.",
+    "errPickSourceDest": "Choose source and destination wallets.",
+    "errDistinctWallets": "Choose two different wallets.",
+    "errExceedsSourceRemaining": "Amount exceeds remaining custody on the source wallet.",
+    "errDeleteHasRemaining": "Return or clear remaining custody before deleting.",
+    "errAdjustPositive": "Adjustment amount must be greater than zero.",
+    "errAdjustExceedsRemaining": "Adjustment exceeds remaining custody on this wallet.",
+    "errFundingPositive": "Custody funding amount must be greater than zero.",
+    "errFundingExceedsRemaining": "Funding exceeds remaining custody on this wallet.",
+    "errPickExpenseAndCustody": "Pick an expense and a custody.",
+    "errCreateFailed": "Could not create custody.",
+    "errTableMissing": "Custody table is missing. Apply migration 047_wallet_custody.sql.",
+    "errNotCustodyCategory": "That category is not a custody category.",
+    "errActionFailed": "Could not complete the custody action.",
+    "msgReceived": "Custody received and wallet balance increased.",
+    "msgAllocated": "Custody reserved from current balance without increasing it.",
+    "msgReturned": "Custody returned; balance and remaining decreased.",
+    "msgTransferred": "Custody moved between wallets.",
+    "msgAttached": "Expense linked to custody and claim reduced.",
+    "msgAdjusted": "Custody claim reduced."
   },
   "investments": {
     "loading": "Loading investments...",
@@ -953,7 +1003,8 @@
     "editDescVariable": "Update investment details — profits are logged from the 💰 button.",
     "saving": "Saving...",
     "submitAdd": "Add investment",
-    "submitEdit": "Save changes"
+    "submitEdit": "Save changes",
+    "empty": "Add your first investment to get started."
   },
   "plan": {
     "loading": "Loading plan...",
@@ -962,7 +1013,13 @@
       "month": "Month",
       "horizon": "Plan mode",
       "accounts": "Accounts"
-    }
+    },
+    "errSave": "Could not save the plan.",
+    "errSaveHorizon": "Could not save the full plan.",
+    "msgCategoryAdded": "Added category \"{name}\".",
+    "emptyIncomeCategories": "No income categories yet. Tap “Add category” and set the type to income.",
+    "emptyExpenseCategories": "No expense categories yet. Tap “Add category” to start.",
+    "emptyCategories": "No categories yet. Tap “Add category” to start."
   },
   "reports": {
     "loading": "Loading reports...",
@@ -1036,7 +1093,14 @@
     "worksLabel": "Works offline",
     "notYetLabel": "Needs internet",
     "syncing": "Uploading saved transactions...",
-    "pending": "{count} transactions pending sync..."
+    "pending": "{count} transactions pending sync...",
+    "canExpenses": "Add, edit, and delete expenses/income",
+    "canTransfers": "Wallet transfers (sync when back online)",
+    "notCustodyDebts": "Custody and debts",
+    "notImportReports": "Import and reports",
+    "notSubscriptions": "Subscription and addon requests",
+    "errSyncTransfer": "Could not sync the transfer.",
+    "loadingPage": "Loading..."
   },
   "alerts": {
     "title": "Notifications",
@@ -1602,5 +1666,16 @@
     "weekly": "Weekly",
     "monthly": "Monthly",
     "yearly": "Yearly"
+  },
+  "onboarding": {
+    "welcome": "Welcome to Masrofy",
+    "later": "Later",
+    "title": "Quick setup (optional)",
+    "subtitle": "The main path is now the user guide tab: starter steps plus short goal tours.",
+    "prev": "Back",
+    "next": "Next",
+    "submitting": "Setting up...",
+    "start": "Start using Masrofy",
+    "skip": "Skip — continue from the user guide"
   }
 }

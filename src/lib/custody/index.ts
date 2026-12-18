@@ -7,6 +7,7 @@ export * from "@/lib/custody/form-state";
 export * from "@/lib/custody/funding";
 export * from "@/lib/custody/hard-block-prefs";
 export * from "@/lib/custody/load-page-data";
+export * from "@/lib/custody/message-keys";
 export * from "@/lib/custody/personal-available-warning";
 export * from "@/lib/custody/rows";
 export * from "@/lib/custody/run-spend-guard";

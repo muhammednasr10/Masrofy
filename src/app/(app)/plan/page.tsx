@@ -9,6 +9,7 @@ import PlanWealthForecast from "@/components/plan/PlanWealthForecast";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { getParentCategories } from "@/lib/categories/hierarchy";
 import { isExpenseCategory } from "@/lib/categories/flow";
 import { filterMonthComparisonExpenseRows } from "@/lib/plan/horizon-visibility";
@@ -62,7 +63,7 @@ export default function PlanPage() {
   const [showAdvanced, setShowAdvanced] = useState(() => readPlanShowAdvanced());
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("plan.loading")}</p>;
+    return <PageLoading label={t("plan.loading")} />;
   }
 
   const advancedVisible = shouldShowAdvancedPlanTabs(comparison.hasPlan, showAdvanced);

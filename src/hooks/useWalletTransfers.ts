@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { checkPersonalAvailableSpend } from "@/lib/custody/personal-available-warning";
 import { runPersonalAvailableSpendGuard } from "@/lib/custody/run-spend-guard";
 import {
@@ -13,6 +14,7 @@ import {
   prefillCreditRepayForm,
   validateCreditRepayForm,
 } from "@/lib/wallets/credit-repay";
+import { translateMaybeWalletMessage } from "@/lib/wallets/message-keys";
 import {
   executeWalletTransfer,
   getWalletTransferErrorMessage,
@@ -50,6 +52,7 @@ export function useWalletTransfers({
   setMessage,
   clearFeedback,
 }: UseWalletTransfersOptions) {
+  const t = useTranslations();
   const [internalTransfers, setInternalTransfers] = useState<InternalWalletTransfer[]>([]);
   const [transferModalKind, setTransferModalKind] = useState<TransferModalKind>(null);
   const [transferForm, setTransferForm] = useState<WalletTransferFormState>(
@@ -144,7 +147,7 @@ export function useWalletTransfers({
 
       if (!isBrowserOnline()) {
         if (transferModalKind === "creditRepay") {
-          throw new Error("سداد الكريديت يحتاج إنترنت.");
+          throw new Error("wallets.errCreditRepayNeedsOnline");
         }
 
         const user = await requireAuthenticatedUser(supabase);
@@ -157,7 +160,7 @@ export function useWalletTransfers({
         });
         setTransferModalKind(null);
         setTransferForm(prefillWalletTransferForm(transferableWalletIds, defaultWalletId));
-        setMessage("اتحفظ التحويل محلياً — هيترفع عند عودة الإنترنت.");
+        setMessage(t("wallets.msgTransferQueuedOffline"));
         return;
       }
 
@@ -170,10 +173,10 @@ export function useWalletTransfers({
       const wasCreditRepay = transferModalKind === "creditRepay";
       setTransferModalKind(null);
       setTransferForm(prefillWalletTransferForm(transferableWalletIds, defaultWalletId));
-      setMessage(wasCreditRepay ? "تم سداد الكريديت." : "تم التحويل بين المحافظ.");
+      setMessage(wasCreditRepay ? t("wallets.msgCreditRepaid") : t("wallets.msgTransferred"));
       await onTransferred();
     } catch (transferError) {
-      setError(getWalletTransferErrorMessage(transferError));
+      setError(translateMaybeWalletMessage(getWalletTransferErrorMessage(transferError), t));
     } finally {
       setTransferring(false);
     }

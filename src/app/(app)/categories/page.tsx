@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import CategoriesTable from "@/components/categories/CategoriesTable";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { createClient } from "@/lib/supabase/client";
 import {
   categoryToFormState,
@@ -247,7 +248,7 @@ export default function CategoriesPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
+    return <PageLoading label={t("common.loading")} />;
   }
 
   return (

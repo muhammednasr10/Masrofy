@@ -47,7 +47,7 @@ export async function loadExpensesPageData(
     if (!cached) {
       return {
         kind: "offline-missing",
-        message: "لا توجد بيانات محفوظة محلياً. اتصل بالإنترنت مرة واحدة على الأقل.",
+        message: "expenses.errOfflineNoCache",
       };
     }
 
@@ -133,14 +133,15 @@ export async function loadExpensesPageData(
     if (cached) {
       return {
         kind: "error",
-        message: "تعذر الاتصال — تم عرض آخر نسخة محفوظة محلياً.",
+        message: "expenses.msgShowingCached",
         fallbackSnapshot: sliceExpensesSnapshot(cached, monthStart, monthEnd),
       };
     }
 
     return {
       kind: "error",
-      message: loadFailure instanceof Error ? loadFailure.message : "تعذر تحميل المصروفات.",
+      message:
+        loadFailure instanceof Error ? loadFailure.message : "expenses.errLoadFailed",
     };
   }
 }

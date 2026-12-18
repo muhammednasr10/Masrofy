@@ -5,6 +5,7 @@ import InvestmentsPageModals from "@/components/investments/InvestmentsPageModal
 import InvestmentsSummaryCard from "@/components/investments/InvestmentsSummaryCard";
 import InvestmentsTable from "@/components/investments/InvestmentsTable";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { useInvestmentsPage } from "@/hooks/useInvestmentsPage";
 
 export default function InvestmentsPage() {
@@ -59,7 +60,7 @@ export default function InvestmentsPage() {
   } = useInvestmentsPage();
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("investments.loading")}</p>;
+    return <PageLoading label={t("investments.loading")} />;
   }
 
   return (

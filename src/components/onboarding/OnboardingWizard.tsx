@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useOnboardingContext } from "@/components/onboarding/OnboardingProvider";
 import OnboardingCategoryStep from "@/components/onboarding/steps/OnboardingCategoryStep";
 import OnboardingPlanStep from "@/components/onboarding/steps/OnboardingPlanStep";
 import OnboardingWalletStep from "@/components/onboarding/steps/OnboardingWalletStep";
 
 export default function OnboardingWizard() {
+  const t = useTranslations();
   const {
     step,
     submitting,
@@ -28,20 +30,18 @@ export default function OnboardingWizard() {
       <section className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white bg-white p-5 shadow-xl sm:max-h-[90vh] sm:max-w-2xl sm:rounded-3xl sm:p-8">
         <div className="mb-6">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-emerald-700">مرحباً بك في مصروفي</p>
+            <p className="text-sm text-emerald-700">{t("onboarding.welcome")}</p>
             <button
               type="button"
               onClick={skipOnboarding}
               disabled={submitting}
               className="shrink-0 rounded-full px-3 py-1 text-xs text-slate-500 transition hover:bg-slate-100 disabled:opacity-60"
             >
-              لاحقاً
+              {t("onboarding.later")}
             </button>
           </div>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">إعداد سريع (اختياري)</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            المسار الأساسي دلوقتي من تبويب دليل المستخدم: خطوات البداية + جولات قصيرة حسب الهدف.
-          </p>
+          <h1 className="mt-1 text-2xl font-semibold text-slate-900">{t("onboarding.title")}</h1>
+          <p className="mt-2 text-sm text-slate-500">{t("onboarding.subtitle")}</p>
           <div className="mt-4 flex gap-2">
             {[1, 2, 3].map((item) => (
               <div
@@ -85,7 +85,7 @@ export default function OnboardingWizard() {
               onClick={() => setStep(step - 1)}
               className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
             >
-              السابق
+              {t("onboarding.prev")}
             </button>
           ) : null}
 
@@ -96,7 +96,7 @@ export default function OnboardingWizard() {
               disabled={step === 2 && selectedCategories.length === 0}
               className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
-              التالي
+              {t("onboarding.next")}
             </button>
           ) : (
             <button
@@ -105,7 +105,7 @@ export default function OnboardingWizard() {
               disabled={submitting}
               className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
-              {submitting ? "جاري الإعداد..." : "ابدأ استخدام مصروفي"}
+              {submitting ? t("onboarding.submitting") : t("onboarding.start")}
             </button>
           )}
 
@@ -115,12 +115,9 @@ export default function OnboardingWizard() {
             disabled={submitting}
             className="rounded-2xl px-5 py-3 text-sm font-medium text-slate-500 transition hover:bg-slate-50 disabled:opacity-60"
           >
-            تخطي — أكمل من دليل المستخدم
+            {t("onboarding.skip")}
           </button>
         </div>
-        <p className="mt-4 text-xs text-slate-400">
-          تقدر تتخطى دلوقتي وتكمّل من تبويب دليل المستخدم في أي وقت. عدم اكتمال الإعداد مش بيمنعك تستخدم البرنامج.
-        </p>
       </section>
     </div>
   );

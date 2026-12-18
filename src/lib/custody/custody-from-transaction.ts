@@ -51,7 +51,7 @@ async function findOpenCustodiesByPerson(
 
   if (error) {
     if (error.code === "42P01" || error.message.includes("public.custodies")) {
-      throw new Error("جدول الأمانات لسه مش موجود. نفّذ ملف 047_wallet_custody.sql في محرر SQL.");
+      throw new Error("custody.errTableMissing");
     }
     throw new Error(error.message);
   }
@@ -156,21 +156,21 @@ export async function applyCustodyCategoryTransaction(
 ): Promise<Transaction> {
   const kind = getCustodyCategoryKind(input.category);
   if (!kind) {
-    throw new Error("الفئة مش فئة أمانة.");
+    throw new Error("custody.errNotCustodyCategory");
   }
 
   const party = custodyTransactionNote(input.partyName);
   if (!party) {
-    throw new Error("اختَر أو اكتب صاحب الأمانة.");
+    throw new Error("custody.errPersonRequired");
   }
 
   const amount = roundMoney(input.amount);
   if (!(amount > 0)) {
-    throw new Error("المبلغ لازم يكون أكبر من صفر.");
+    throw new Error("custody.errAmountPositive");
   }
 
   if (!input.walletId) {
-    throw new Error("اختر المحفظة.");
+    throw new Error("custody.errWalletRequired");
   }
 
   const user = await requireAuthenticatedUser(supabase);

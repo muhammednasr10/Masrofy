@@ -4,6 +4,7 @@ import DebtFormModal from "@/components/debts/DebtFormModal";
 import DebtPaymentModal from "@/components/debts/DebtPaymentModal";
 import DebtsTable from "@/components/debts/DebtsTable";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useDebtsPage } from "@/hooks/useDebtsPage";
 import { formatCurrency } from "@/lib/utils/format";
@@ -14,7 +15,7 @@ export default function DebtsPage() {
   const page = useDebtsPage();
 
   if (page.loading) {
-    return <p className="text-sm text-slate-500">{t("debts.loading")}</p>;
+    return <PageLoading label={t("debts.loading")} />;
   }
 
   function handleSave(event: FormEvent<HTMLFormElement>) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import { useFormat } from "@/hooks/useFormat";
 import type { WalletActivityRow } from "@/lib/reports";
 
@@ -15,7 +16,7 @@ export default function WalletActivityReport({
   const { formatCurrency } = useFormat();
 
   if (rows.length === 0) {
-    return <p className="text-sm text-slate-500">{t("reports.activityEmpty")}</p>;
+    return <EmptyState message={t("reports.activityEmpty")} className="" />;
   }
 
   return (

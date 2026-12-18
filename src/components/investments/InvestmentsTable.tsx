@@ -3,6 +3,8 @@
 import InvestmentMobileCard from "@/components/investments/InvestmentMobileCard";
 import InvestmentTableRow from "@/components/investments/InvestmentTableRow";
 import type { InvestmentRow, InvestmentRowHandlers } from "@/components/investments/investment-row";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import type { InvestmentProfitEntry } from "@/lib/types/database";
 
 type InvestmentsTableProps = {
@@ -25,8 +27,9 @@ export default function InvestmentsTable({
   onViewHistory,
   onDeleteInvestment,
 }: InvestmentsTableProps) {
+  const t = useTranslations();
   if (rows.length === 0) {
-    return <p className="mt-4 text-sm text-slate-500">ابدأ بإضافة أول استثمار.</p>;
+    return <EmptyState message={t("investments.empty")} />;
   }
 
   const sharedProps = {

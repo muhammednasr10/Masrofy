@@ -5,21 +5,21 @@ import type { WalletTransferFormState } from "@/lib/wallets/transfer";
 
 export function validateWalletTransferForm(form: WalletTransferFormState) {
   if (!form.fromWalletId || !form.toWalletId) {
-    return "اختر المحفظة المصدر والوجهة.";
+    return "wallets.errTransferPickWallets";
   }
 
   if (form.fromWalletId === form.toWalletId) {
-    return "اختر محفظتين مختلفتين.";
+    return "wallets.errTransferDistinctWallets";
   }
 
   const amount = Number(form.amount);
 
   if (Number.isNaN(amount) || amount <= 0) {
-    return "أدخل مبلغاً صحيحاً.";
+    return "wallets.errTransferAmount";
   }
 
   if (!form.transactionDate) {
-    return "اختر تاريخ التحويل.";
+    return "wallets.errTransferDate";
   }
 
   return null;
@@ -37,31 +37,31 @@ export function getWalletTransferErrorMessage(error: unknown) {
         text.includes("does not exist") ||
         text.includes("could not find")))
   ) {
-    return "دالة التحويل غير موجودة على قاعدة البيانات. طبّق ملف الهجرة 034_ensure_wallet_transfers.sql.";
+    return "wallets.errTransferRpcMissing";
   }
 
   if (code === "42501" || text.includes("permission denied")) {
-    return "لا توجد صلاحية لتنفيذ التحويل. طبّق ملف الهجرة 034_ensure_wallet_transfers.sql ثم أعد المحاولة.";
+    return "wallets.errTransferPermission";
   }
 
   if (text.includes("not authenticated")) {
-    return "انتهت الجلسة. سجّل الدخول ثم أعد المحاولة.";
+    return "wallets.errTransferSession";
   }
 
   if (text.includes("source wallet not found") || text.includes("destination wallet not found")) {
-    return "المحفظة غير موجودة أو لا تتبع حسابك.";
+    return "wallets.errTransferWalletMissing";
   }
 
   if (text.includes("cannot transfer to the same wallet")) {
-    return "اختر محفظتين مختلفتين.";
+    return "wallets.errTransferDistinctWallets";
   }
 
   if (text.includes("investment")) {
-    return "لا يمكن التحويل من أو إلى محفظة استثمار.";
+    return "wallets.errTransferInvestment";
   }
 
   if (text.includes("amount must")) {
-    return "أدخل مبلغاً صحيحاً.";
+    return "wallets.errTransferAmount";
   }
 
   if (
@@ -69,10 +69,10 @@ export function getWalletTransferErrorMessage(error: unknown) {
     text.includes("invalid input syntax for type uuid") ||
     text.includes("invalid input syntax for type date")
   ) {
-    return "بيانات التحويل غير مكتملة. تأكد من اختيار المحفظتين والتاريخ.";
+    return "wallets.errTransferIncomplete";
   }
 
-  return message || "تعذر تنفيذ التحويل.";
+  return message || "wallets.errTransferFailed";
 }
 
 export async function executeWalletTransfer(
@@ -97,7 +97,7 @@ export async function executeWalletTransfer(
   );
 
   if (transferError || !transferId) {
-    throw new Error(getWalletTransferErrorMessage(transferError ?? "تعذر تنفيذ التحويل."));
+    throw new Error(getWalletTransferErrorMessage(transferError ?? "wallets.errTransferFailed"));
   }
 
   const { data: transferRow } = await supabase

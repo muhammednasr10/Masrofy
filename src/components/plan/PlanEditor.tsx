@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import type { Category } from "@/lib/types/database";
 import { compareCategoriesForDisplay } from "@/lib/categories/display-order";
 import { getParentCategories } from "@/lib/categories/hierarchy";
@@ -40,6 +42,7 @@ export default function PlanEditor({
   notesPlaceholder = "مثال: الشهر ده فيه مصاريف مدرسة وزيادة فواتير...",
   currency = "EGP",
 }: PlanEditorProps) {
+  const t = useTranslations();
   const parentCategories = getParentCategories(categories).sort(compareCategoriesForDisplay);
   const plannedIncomeAmount = Number(plannedIncome) || 0;
   const allocatedExpenses = parentCategories.reduce(
@@ -88,9 +91,7 @@ export default function PlanEditor({
         </div>
 
         {categories.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-            مفيش فئات لسه. اضغط «إضافة فئة» للبدء.
-          </p>
+          <EmptyState message={t("plan.emptyCategories")} className="" />
         ) : (
         <div className="space-y-3">
           {parentCategories.map((category) => (

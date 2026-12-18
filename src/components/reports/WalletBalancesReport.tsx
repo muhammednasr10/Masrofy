@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import { useFormat } from "@/hooks/useFormat";
 import type { Wallet } from "@/lib/types/database";
 import { isCreditWallet } from "@/lib/wallets/balance";
@@ -23,7 +24,7 @@ export default function WalletBalancesReport({
   const { formatCurrency } = useFormat();
 
   if (balances.length === 0) {
-    return <p className="text-sm text-slate-500">{t("reports.walletsEmpty")}</p>;
+    return <EmptyState message={t("reports.walletsEmpty")} className="" />;
   }
 
   return (

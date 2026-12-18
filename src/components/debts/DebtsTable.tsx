@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import type { DebtRow } from "@/hooks/useDebtsPage";
 import type { Category } from "@/lib/types/database";
 import { useFormat } from "@/hooks/useFormat";
@@ -25,11 +26,7 @@ export default function DebtsTable({
   const names = new Map(categories.map((category) => [category.id, category.name]));
 
   if (rows.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-        {t("debts.empty")}
-      </p>
-    );
+    return <EmptyState message={t("debts.empty")} className="" />;
   }
 
   return (

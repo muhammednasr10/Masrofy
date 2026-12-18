@@ -31,7 +31,7 @@ export async function adjustCustodyClaim(
   const user = await requireAuthenticatedUser(supabase);
   const amount = roundMoney(input.amount);
   if (!(amount > 0)) {
-    throw new Error("مبلغ التعديل لازم يكون أكبر من صفر.");
+    throw new Error("custody.errAdjustPositive");
   }
 
   const remaining = getCustodyWalletRemaining(
@@ -42,7 +42,7 @@ export async function adjustCustodyClaim(
 
   const next = input.reduce === false ? remaining + amount : remaining - amount;
   if (next < -0.001) {
-    throw new Error("مبلغ التعديل أكبر من متبقي الأمانة على المحفظة دي.");
+    throw new Error("custody.errAdjustExceedsRemaining");
   }
 
   await upsertCustodyAllocation(
@@ -94,7 +94,7 @@ export async function spendCustodyTowardExpense(
   for (const line of input.lines) {
     const amount = roundMoney(line.amount);
     if (!(amount > 0)) {
-      throw new Error("مبلغ التمويل من الأمانة لازم يكون أكبر من صفر.");
+      throw new Error("custody.errFundingPositive");
     }
 
     const remaining = getCustodyWalletRemaining(
@@ -104,7 +104,7 @@ export async function spendCustodyTowardExpense(
     );
 
     if (amount > remaining + 0.001) {
-      throw new Error("مبلغ التمويل أكبر من متبقي الأمانة على المحفظة دي.");
+      throw new Error("custody.errFundingExceedsRemaining");
     }
 
     await upsertCustodyAllocation(

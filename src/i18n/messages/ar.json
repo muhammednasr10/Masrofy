@@ -752,7 +752,10 @@
     "custodyFundingDefault": "تمويل من أمانة",
     "creditRepayDefault": "سداد كريديت",
     "creditHintExpense": "المصروف على الكريديت يزيد المبلغ المستحق.",
-    "creditHintIncome": "الدخل على الكريديت يُعتبر سدادًا ويقلّل المستحق."
+    "creditHintIncome": "الدخل على الكريديت يُعتبر سدادًا ويقلّل المستحق.",
+    "errOfflineNoCache": "لا توجد بيانات محفوظة محلياً. اتصل بالإنترنت مرة واحدة على الأقل.",
+    "msgShowingCached": "تعذر الاتصال — تم عرض آخر نسخة محفوظة محلياً.",
+    "errLoadFailed": "تعذر تحميل المصروفات."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -857,7 +860,28 @@
     "showAdvanced": "أظهر المتقدم (أمانات / تحويلات / مطابقة)",
     "hideAdvanced": "إخفاء المتقدم",
     "dependentTitle": "محافظ تابعة",
-    "dependentDesc": "محافظ الحسابات اللي اخترت إنها تابعة لك."
+    "dependentDesc": "محافظ الحسابات اللي اخترت إنها تابعة لك.",
+    "errTransferPickWallets": "اختر المحفظة المصدر والوجهة.",
+    "errTransferDistinctWallets": "اختر محفظتين مختلفتين.",
+    "errTransferAmount": "أدخل مبلغاً صحيحاً.",
+    "errTransferDate": "اختر تاريخ التحويل.",
+    "errTransferRpcMissing": "دالة التحويل غير موجودة على قاعدة البيانات. طبّق ملف الهجرة 034_ensure_wallet_transfers.sql.",
+    "errTransferPermission": "لا توجد صلاحية لتنفيذ التحويل. طبّق ملف الهجرة 034_ensure_wallet_transfers.sql ثم أعد المحاولة.",
+    "errTransferSession": "انتهت الجلسة. سجّل الدخول ثم أعد المحاولة.",
+    "errTransferWalletMissing": "المحفظة غير موجودة أو لا تتبع حسابك.",
+    "errTransferInvestment": "لا يمكن التحويل من أو إلى محفظة استثمار.",
+    "errTransferIncomplete": "بيانات التحويل غير مكتملة. تأكد من اختيار المحفظتين والتاريخ.",
+    "errTransferFailed": "تعذر تنفيذ التحويل.",
+    "errCreditRepayNeedsOnline": "سداد الكريديت يحتاج إنترنت.",
+    "errCreditRepayPickWallets": "اختَر محفظة الدفع ومحفظة الكريديت.",
+    "errCreditRepayDistinct": "اختَر محفظتين مختلفتين.",
+    "errCreditRepayFromCash": "محفظة الدفع لازم تكون كاش أو ديبت (مش كريديت).",
+    "errCreditRepayToCredit": "اختَر محفظة كريديت للسداد.",
+    "errCreditRepayAmount": "أدخل مبلغ سداد صحيح.",
+    "errCreditRepayDate": "اختَر تاريخ السداد.",
+    "msgTransferQueuedOffline": "اتحفظ التحويل محلياً — هيترفع عند عودة الإنترنت.",
+    "msgCreditRepaid": "تم سداد الكريديت.",
+    "msgTransferred": "تم التحويل بين المحافظ."
   },
   "custody": {
     "sectionTitle": "الأمانات",
@@ -938,7 +962,33 @@
     "allocateCardBody": "جزء من فلوس المحفظة فعلاً مش بتاعك. الرصيد ثابت والمتاح الشخصي يقل.",
     "showProtections": "إعدادات الحماية",
     "hideProtections": "إخفاء إعدادات الحماية",
-    "listTitle": "الأمانات الحالية"
+    "listTitle": "الأمانات الحالية",
+    "errPersonRequired": "اكتب اسم صاحب الأمانة.",
+    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر.",
+    "errWalletRequired": "اختر المحفظة.",
+    "errExceedsPersonal": "المبلغ أكبر من المتاح الشخصي في المحفظة.",
+    "errNotFound": "الأمانة غير موجودة.",
+    "errExceedsRemaining": "المبلغ أكبر من المتبقي من الأمانة على هذه المحفظة.",
+    "errExceedsBalance": "المبلغ أكبر من الرصيد الفعلي للمحفظة.",
+    "errPickSourceDest": "اختر محفظة المصدر والوجهة.",
+    "errDistinctWallets": "اختر محفظتين مختلفتين.",
+    "errExceedsSourceRemaining": "المبلغ أكبر من متبقي الأمانة على محفظة المصدر.",
+    "errDeleteHasRemaining": "ارجع الأمانة أو صفّر المتبقي قبل الحذف.",
+    "errAdjustPositive": "مبلغ التعديل لازم يكون أكبر من صفر.",
+    "errAdjustExceedsRemaining": "مبلغ التعديل أكبر من متبقي الأمانة على المحفظة دي.",
+    "errFundingPositive": "مبلغ التمويل من الأمانة لازم يكون أكبر من صفر.",
+    "errFundingExceedsRemaining": "مبلغ التمويل أكبر من متبقي الأمانة على المحفظة دي.",
+    "errPickExpenseAndCustody": "اختَر المصروف والأمانة.",
+    "errCreateFailed": "تعذر إنشاء الأمانة.",
+    "errTableMissing": "جدول الأمانات لسه مش موجود. نفّذ ملف 047_wallet_custody.sql في محرر SQL.",
+    "errNotCustodyCategory": "الفئة مش فئة أمانة.",
+    "errActionFailed": "تعذر تنفيذ عملية الأمانة.",
+    "msgReceived": "تم استلام الأمانة وزيادة رصيد المحفظة.",
+    "msgAllocated": "تم حجز الأمانة من الرصيد الحالي بدون زيادة الرصيد.",
+    "msgReturned": "تم رد الأمانة وإنقاص الرصيد والمتبقي.",
+    "msgTransferred": "تم نقل الأمانة بين المحافظ.",
+    "msgAttached": "تم ربط المصروف بالأمانة وتخفيض المطالبة.",
+    "msgAdjusted": "تم تخفيض مطالبة الأمانة."
   },
   "investments": {
     "loading": "جاري تحميل الاستثمارات...",
@@ -953,7 +1003,8 @@
     "editDescVariable": "حدّث بيانات الاستثمار — الأرباح تُسجّل من زر 💰.",
     "saving": "جاري الحفظ...",
     "submitAdd": "إضافة الاستثمار",
-    "submitEdit": "حفظ التعديلات"
+    "submitEdit": "حفظ التعديلات",
+    "empty": "ابدأ بإضافة أول استثمار."
   },
   "plan": {
     "loading": "جاري تحميل الخطة...",
@@ -962,7 +1013,13 @@
       "month": "الشهر",
       "horizon": "وضع الخطة",
       "accounts": "حسابات"
-    }
+    },
+    "errSave": "تعذر حفظ الخطة.",
+    "errSaveHorizon": "تعذر حفظ الخطة الكاملة.",
+    "msgCategoryAdded": "تمت إضافة فئة \"{name}\".",
+    "emptyIncomeCategories": "مفيش فئات دخل لسه. اضغط «إضافة فئة» واختَر نوعها دخل.",
+    "emptyExpenseCategories": "مفيش فئات مصاريف لسه. اضغط «إضافة فئة» للبدء.",
+    "emptyCategories": "مفيش فئات لسه. اضغط «إضافة فئة» للبدء."
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -1036,7 +1093,14 @@
     "worksLabel": "يشتغل أوفلاين",
     "notYetLabel": "محتاج نت",
     "syncing": "جاري رفع العمليات المحفوظة محلياً...",
-    "pending": "{count} عملية في انتظار المزامنة..."
+    "pending": "{count} عملية في انتظار المزامنة...",
+    "canExpenses": "إضافة وتعديل وحذف المصروفات/الدخل",
+    "canTransfers": "تحويل بين المحافظ (هيترفع عند عودة النت)",
+    "notCustodyDebts": "الأمانات والديون",
+    "notImportReports": "الاستيراد والتقارير",
+    "notSubscriptions": "طلبات الاشتراك والإضافات",
+    "errSyncTransfer": "تعذر مزامنة التحويل.",
+    "loadingPage": "جاري التحميل..."
   },
   "alerts": {
     "title": "التنبيهات",
@@ -1602,5 +1666,16 @@
     "weekly": "أسبوعي",
     "monthly": "شهري",
     "yearly": "سنوي"
+  },
+  "onboarding": {
+    "welcome": "مرحباً بك في مصروفي",
+    "later": "لاحقاً",
+    "title": "إعداد سريع (اختياري)",
+    "subtitle": "المسار الأساسي دلوقتي من تبويب دليل المستخدم: خطوات البداية + جولات قصيرة حسب الهدف.",
+    "prev": "السابق",
+    "next": "التالي",
+    "submitting": "جاري الإعداد...",
+    "start": "ابدأ استخدام مصروفي",
+    "skip": "تخطي — أكمل من دليل المستخدم"
   }
 }

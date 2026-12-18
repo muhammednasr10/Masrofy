@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import { useFormat } from "@/hooks/useFormat";
 import { investmentTypeOptions } from "@/lib/constants/investment-options";
 import type { summarizeInvestments } from "@/lib/investments/utils";
@@ -20,7 +21,7 @@ export default function InvestmentSnapshotReport({
   const { formatCurrency } = useFormat();
 
   if (summary.items.length === 0) {
-    return <p className="text-sm text-slate-500">{t("reports.investmentsEmpty")}</p>;
+    return <EmptyState message={t("reports.investmentsEmpty")} className="" />;
   }
 
   return (

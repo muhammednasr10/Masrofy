@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   buildCustodyRows,
   emptyCustodyForm,
   filterOpenCustodyRows,
   groupMovementsByCustody,
+  isCustodyMessageKey,
   listWalletCustodyDeficits,
   loadCustodyPageData,
   readCustodyHardBlock,
@@ -54,6 +56,7 @@ export function useWalletCustody({
   setMessage,
   clearFeedback,
 }: UseWalletCustodyOptions) {
+  const t = useTranslations();
   const [custodies, setCustodies] = useState<Custody[]>([]);
   const [allocations, setAllocations] = useState<CustodyWalletBalance[]>([]);
   const [movements, setMovements] = useState<CustodyMovement[]>([]);
@@ -137,12 +140,16 @@ export function useWalletCustody({
         allocations: allocationSummaries,
         recentExpenses,
       });
-      setMessage(message);
+      setMessage(isCustodyMessageKey(message) ? t(message) : message);
       closeModal();
       await load();
       await onChanged();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "تعذر تنفيذ عملية الأمانة.");
+      if (error instanceof Error && isCustodyMessageKey(error.message)) {
+        setError(t(error.message));
+      } else {
+        setError(error instanceof Error ? error.message : t("custody.errActionFailed"));
+      }
     } finally {
       setSubmitting(false);
     }

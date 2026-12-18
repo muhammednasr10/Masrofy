@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import {
   getRelationshipLabel,
   relationshipOptions,
@@ -44,11 +45,7 @@ export default function FriendsTable({
   const [householdFriendId, setHouseholdFriendIdState] = useState(() => getHouseholdFriendId());
 
   if (friendships.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-        {t("friends.empty")}
-      </p>
-    );
+    return <EmptyState message={t("friends.empty")} className="" />;
   }
 
   return (

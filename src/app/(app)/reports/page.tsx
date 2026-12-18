@@ -16,6 +16,7 @@ import WalletReconciliationHistory from "@/components/wallets/WalletReconciliati
 import WalletsSummaryCard from "@/components/wallets/WalletsSummaryCard";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { useReportsPage } from "@/hooks/useReportsPage";
 import {
   readReportsShowAdvanced,
@@ -60,7 +61,7 @@ export default function ReportsPage() {
   const reportLinks = advancedVisible ? [...primaryLinks, ...advancedLinks] : primaryLinks;
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("reports.loading")}</p>;
+    return <PageLoading label={t("reports.loading")} />;
   }
 
   return (

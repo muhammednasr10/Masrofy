@@ -56,6 +56,6 @@ describe("credit repay helpers", () => {
         },
         [cash, debit, credit],
       ),
-    ).toBe("اختَر محفظة كريديت للسداد.");
+    ).toBe("wallets.errCreditRepayToCredit");
   });
 });

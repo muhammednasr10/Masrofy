@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import FullPlanRow from "@/components/plan/FullPlanRow";
+import EmptyState from "@/components/ui/EmptyState";
 import {
   buildScopedPlanRows,
   collectConfirmedScopedLines,
@@ -43,6 +45,7 @@ export default function FullPlanPanel({
   onLineChange: (categoryId: string, patch: Partial<HorizonLineDraft>) => void;
   onAddCategory: () => void;
 }) {
+  const t = useTranslations();
   const [planKind, setPlanKind] = useState<PlanKindTab>("expense");
   const [expandedParentIds, setExpandedParentIds] = useState<Set<string>>(() => new Set());
   const { scopedCategories, rows } = buildScopedPlanRows(categories, lines, planKind);
@@ -66,9 +69,7 @@ export default function FullPlanPanel({
         ? incomeOverride.amount
         : baselineMonthTotal;
   const emptyLabel =
-    planKind === "income"
-      ? "مفيش فئات دخل لسه. اضغط «إضافة فئة» واختَر نوعها دخل."
-      : "مفيش فئات مصاريف لسه. اضغط «إضافة فئة» للبدء.";
+    planKind === "income" ? t("plan.emptyIncomeCategories") : t("plan.emptyExpenseCategories");
   const amountAriaPrefix = planKind === "income" ? "دخل" : "مصروف";
   const totalLabel = planKind === "income" ? "إجمالي الدخل" : "إجمالي المصاريف";
 
@@ -146,9 +147,7 @@ export default function FullPlanPanel({
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-          {emptyLabel}
-        </p>
+        <EmptyState message={emptyLabel} className="" />
       ) : (
         <div className="rounded-2xl border border-slate-100 md:overflow-hidden">
           <table className="stack-table w-full text-sm md:table-fixed">

@@ -4,34 +4,34 @@ export type CollectionStatus = "pending" | "due_today" | "overdue" | "collected"
 
 export function getCollectionPeriodLabel(period: CollectionPeriod | null | undefined) {
   if (period === "monthly") {
-    return "شهري";
+    return "investments.periodMonthly";
   }
 
-  return "سنوي";
+  return "investments.periodAnnual";
 }
 
 export function getFixedReturnPercentLabel(period: CollectionPeriod | null | undefined) {
   if (period === "monthly") {
-    return "نسبة الربح الشهرية (%)";
+    return "investments.fixedPercentMonthly";
   }
 
-  return "نسبة الربح السنوية (%)";
+  return "investments.fixedPercentAnnual";
 }
 
 export function getExpectedProfitLabel(period: CollectionPeriod | null | undefined) {
   if (period === "monthly") {
-    return "الربح المتوقع (شهريًا)";
+    return "investments.expectedProfitMonthly";
   }
 
-  return "الربح المتوقع (سنويًا)";
+  return "investments.expectedProfitAnnual";
 }
 
 export function getCollectionDateLabel(period: CollectionPeriod | null | undefined) {
   if (period === "monthly") {
-    return "ميعاد القبض الشهري";
+    return "investments.collectionDateMonthly";
   }
 
-  return "ميعاد القبض السنوي";
+  return "investments.collectionDateAnnual";
 }
 
 export function isFixedReturnInvestment(investment: Pick<Investment, "is_fixed_return">) {
@@ -102,13 +102,13 @@ export function getDaysUntilCollection(investment: Investment) {
 export function getCollectionStatusLabel(status: CollectionStatus) {
   switch (status) {
     case "pending":
-      return "قيد الانتظار";
+      return "investments.statusPending";
     case "due_today":
-      return "مستحق اليوم";
+      return "investments.statusDueToday";
     case "overdue":
-      return "متأخر القبض";
+      return "investments.statusOverdue";
     case "collected":
-      return "تم القبض";
+      return "investments.statusCollected";
   }
 }
 
@@ -213,11 +213,11 @@ export function validateInvestmentForm(form: {
   }
 
   if (!form.fixedReturnPercent.trim() || Number(form.fixedReturnPercent) < 0) {
-    return "أدخل نسبة ربح ثابتة صحيحة.";
+    return "investments.errFixedPercent";
   }
 
   if (!form.collectionDate.trim()) {
-    return "اختر ميعاد القبض.";
+    return "investments.errCollectionDate";
   }
 
   return null;

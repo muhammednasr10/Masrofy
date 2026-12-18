@@ -38,15 +38,15 @@ export async function receiveCustody(supabase: SupabaseClient, input: ReceiveCus
   const amount = roundMoney(input.amount);
 
   if (!personName) {
-    throw new Error("اكتب اسم صاحب الأمانة.");
+    throw new Error("custody.errPersonRequired");
   }
 
   if (!(amount > 0)) {
-    throw new Error("المبلغ لازم يكون أكبر من صفر.");
+    throw new Error("custody.errAmountPositive");
   }
 
   if (!input.walletId) {
-    throw new Error("اختر المحفظة.");
+    throw new Error("custody.errWalletRequired");
   }
 
   const { data: custody, error: custodyError } = await supabase
@@ -61,7 +61,7 @@ export async function receiveCustody(supabase: SupabaseClient, input: ReceiveCus
     .single();
 
   if (custodyError || !custody) {
-    throw new Error(migrationHint(custodyError ?? { message: "" }) ?? custodyError?.message ?? "تعذر إنشاء الأمانة.");
+    throw new Error(migrationHint(custodyError ?? { message: "" }) ?? custodyError?.message ?? "custody.errCreateFailed");
   }
 
   const note =
@@ -107,22 +107,22 @@ export async function allocateCustody(supabase: SupabaseClient, input: AllocateC
   const amount = roundMoney(input.amount);
 
   if (!personName) {
-    throw new Error("اكتب اسم صاحب الأمانة.");
+    throw new Error("custody.errPersonRequired");
   }
 
   if (!(amount > 0)) {
-    throw new Error("المبلغ لازم يكون أكبر من صفر.");
+    throw new Error("custody.errAmountPositive");
   }
 
   if (!input.walletId) {
-    throw new Error("اختر المحفظة.");
+    throw new Error("custody.errWalletRequired");
   }
 
   if (
     input.personalAvailable != null &&
     amount > roundMoney(input.personalAvailable)
   ) {
-    throw new Error("المبلغ أكبر من المتاح الشخصي في المحفظة.");
+    throw new Error("custody.errExceedsPersonal");
   }
 
   const { data: custody, error: custodyError } = await supabase
@@ -137,7 +137,7 @@ export async function allocateCustody(supabase: SupabaseClient, input: AllocateC
     .single();
 
   if (custodyError || !custody) {
-    throw new Error(migrationHint(custodyError ?? { message: "" }) ?? custodyError?.message ?? "تعذر إنشاء الأمانة.");
+    throw new Error(migrationHint(custodyError ?? { message: "" }) ?? custodyError?.message ?? "custody.errCreateFailed");
   }
 
   // Allocate reserves existing balance — no wallet transaction.
@@ -169,7 +169,7 @@ export async function returnCustody(supabase: SupabaseClient, input: ReturnCusto
   const amount = roundMoney(input.amount);
 
   if (!(amount > 0)) {
-    throw new Error("المبلغ لازم يكون أكبر من صفر.");
+    throw new Error("custody.errAmountPositive");
   }
 
   const { data: custody, error: custodyError } = await supabase
@@ -183,21 +183,21 @@ export async function returnCustody(supabase: SupabaseClient, input: ReturnCusto
   }
 
   if (!custody) {
-    throw new Error("الأمانة غير موجودة.");
+    throw new Error("custody.errNotFound");
   }
 
   const allocations = await loadAllocations(supabase, input.custodyId);
   const remainingOnWallet = getCustodyWalletRemaining(input.custodyId, input.walletId, allocations);
 
   if (amount > remainingOnWallet) {
-    throw new Error("المبلغ أكبر من المتبقي من الأمانة على هذه المحفظة.");
+    throw new Error("custody.errExceedsRemaining");
   }
 
   if (
     input.walletActualBalance != null &&
     amount > roundMoney(input.walletActualBalance)
   ) {
-    throw new Error("المبلغ أكبر من الرصيد الفعلي للمحفظة.");
+    throw new Error("custody.errExceedsBalance");
   }
 
   const note =
@@ -246,15 +246,15 @@ export async function transferCustody(supabase: SupabaseClient, input: TransferC
   const amount = roundMoney(input.amount);
 
   if (!(amount > 0)) {
-    throw new Error("المبلغ لازم يكون أكبر من صفر.");
+    throw new Error("custody.errAmountPositive");
   }
 
   if (!input.fromWalletId || !input.toWalletId) {
-    throw new Error("اختر محفظة المصدر والوجهة.");
+    throw new Error("custody.errPickSourceDest");
   }
 
   if (input.fromWalletId === input.toWalletId) {
-    throw new Error("اختر محفظتين مختلفتين.");
+    throw new Error("custody.errDistinctWallets");
   }
 
   const { data: custody, error: custodyError } = await supabase
@@ -268,7 +268,7 @@ export async function transferCustody(supabase: SupabaseClient, input: TransferC
   }
 
   if (!custody) {
-    throw new Error("الأمانة غير موجودة.");
+    throw new Error("custody.errNotFound");
   }
 
   const allocations = await loadAllocations(supabase, input.custodyId);
@@ -279,7 +279,7 @@ export async function transferCustody(supabase: SupabaseClient, input: TransferC
   );
 
   if (amount > remainingOnSource) {
-    throw new Error("المبلغ أكبر من متبقي الأمانة على محفظة المصدر.");
+    throw new Error("custody.errExceedsSourceRemaining");
   }
 
   const destRemaining = getCustodyWalletRemaining(
@@ -353,7 +353,7 @@ export async function deleteCustody(supabase: SupabaseClient, custodyId: string)
   const remaining = getCustodyRemaining(custodyId, allocations);
 
   if (remaining > 0) {
-    throw new Error("ارجع الأمانة أو صفّر المتبقي قبل الحذف.");
+    throw new Error("custody.errDeleteHasRemaining");
   }
 
   const { error } = await supabase.from("custodies").delete().eq("id", custodyId);

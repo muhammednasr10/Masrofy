@@ -32,11 +32,19 @@ export type PlanOverviewSource = {
   actualMonthExpense: number;
 };
 
+export const OVERVIEW_VIEW_LABEL_KEYS: Record<OverviewView, string> = {
+  daily: "plan.viewDaily",
+  weekly: "plan.viewWeekly",
+  monthly: "plan.viewMonthly",
+  yearly: "plan.viewYearly",
+};
+
+/** @deprecated Prefer OVERVIEW_VIEW_LABEL_KEYS + t() */
 export const OVERVIEW_VIEW_LABELS: Record<OverviewView, string> = {
-  daily: "يومي",
-  weekly: "أسبوعي",
-  monthly: "شهري",
-  yearly: "سنوي",
+  daily: "plan.viewDaily",
+  weekly: "plan.viewWeekly",
+  monthly: "plan.viewMonthly",
+  yearly: "plan.viewYearly",
 };
 
 const TO_MONTHLY: Record<HorizonCadence, number> = {
@@ -75,16 +83,16 @@ export function isOverviewRangeReady(rangeStart: string, rangeEnd: string) {
 
 export function periodColumnLabel(view: OverviewView) {
   if (view === "daily") {
-    return "اليوم";
+    return "plan.periodDay";
   }
 
   if (view === "weekly") {
-    return "الأسبوع";
+    return "plan.periodWeek";
   }
 
   if (view === "yearly") {
-    return "السنة";
+    return "plan.periodYear";
   }
 
-  return "الشهر";
+  return "plan.periodMonth";
 }

@@ -6,6 +6,7 @@ import {
   filterTransactions,
   loadExpensesPageData,
 } from "@/lib/expenses";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
@@ -17,9 +18,11 @@ import {
   loadCustodyLabelsByTransactionId,
   type CustodyLabelByTransactionId,
 } from "@/lib/custody/transaction-labels";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import { summarizeTransactions } from "@/lib/utils/summary";
 
 export function useExpensesData() {
+  const t = useTranslations();
   const online = useNetworkStatus();
   const { error, message, setError, setMessage, clearFeedback } = usePageFeedback();
 
@@ -89,7 +92,7 @@ export function useExpensesData() {
     );
 
     if (result.kind === "offline-missing") {
-      setError(result.message);
+      setError(translateExpenseFeedback(result.message, t));
       setLoading(false);
       return;
     }
@@ -104,9 +107,9 @@ export function useExpensesData() {
     if (result.kind === "error") {
       if (result.fallbackSnapshot) {
         applySnapshot(result.fallbackSnapshot, { fromCache: true });
-        setMessage(result.message);
+        setMessage(translateExpenseFeedback(result.message, t));
       } else {
-        setError(result.message);
+        setError(translateExpenseFeedback(result.message, t));
       }
       setCustodyLabelsByTx({});
       setLoading(false);
@@ -123,7 +126,7 @@ export function useExpensesData() {
     }
 
     setLoading(false);
-  }, [applySnapshot, month.end, month.start, setError, setMessage]);
+  }, [applySnapshot, month.end, month.start, setError, setMessage, t]);
 
   useEffect(() => {
     void loadData();

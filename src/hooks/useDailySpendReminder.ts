@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 import type { Locale } from "@/i18n/config";
+import arMessages from "@/i18n/messages/ar.json";
+import enMessages from "@/i18n/messages/en.json";
+import { createTranslator } from "@/i18n/translate";
 import { createClient } from "@/lib/supabase/client";
 import {
   isReminderDue,
@@ -70,13 +73,13 @@ export function useDailySpendReminder(locale: Locale) {
         const now = new Date();
         const today = localDateKey(now);
         const sent = loadDailyReminderSent();
-        const isArabic = locale !== "en";
+        const t = createTranslator(locale === "en" ? enMessages : arMessages);
         const title = "Masrofy";
 
         if (isReminderDue(now, settings.todayTime, sent.today)) {
           await showDailyNotification(
             title,
-            isArabic ? "انت صرفت إيه النهاردة؟" : "What did you spend today?",
+            t("notifications.dailySpendBody"),
             `daily-spend:${today}`,
           );
           saveDailyReminderSent({ ...loadDailyReminderSent(), today });
@@ -92,7 +95,7 @@ export function useDailySpendReminder(locale: Locale) {
           if (empty) {
             await showDailyNotification(
               title,
-              isArabic ? "انت مسجلتش أى مصاريف أمس" : "You didn't record any expenses yesterday",
+              t("notifications.dailyMissedBody"),
               `daily-missed:${today}`,
             );
           }

@@ -1,6 +1,9 @@
+"use client";
+
 import type { TransactionType } from "@/lib/types/database";
-import { getCreditTransactionHint } from "@/lib/expenses/display";
-import { formatCurrency } from "@/lib/utils/format";
+import { getCreditTransactionHintKey } from "@/lib/expenses/display";
+import { useFormat } from "@/hooks/useFormat";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 type SelectedWalletSnapshot = {
   wallet: {
@@ -26,10 +29,10 @@ export default function SelectedWalletPanel({
   currency,
   custodyFundingAvailable = false,
   custodyFundingOpen = false,
-  custodyFundingLabel = "تمويل من أمانة",
+  custodyFundingLabel,
   onCustodyFundingToggle,
   creditRepayAvailable = false,
-  creditRepayLabel = "سداد كريديت",
+  creditRepayLabel,
   onCreditRepay,
 }: {
   snapshot: SelectedWalletSnapshot | null;
@@ -43,6 +46,11 @@ export default function SelectedWalletPanel({
   creditRepayLabel?: string;
   onCreditRepay?: () => void;
 }) {
+  const t = useTranslations();
+  const { formatCurrency } = useFormat();
+  const fundingLabel = custodyFundingLabel ?? t("expenses.custodyFundingDefault");
+  const repayLabel = creditRepayLabel ?? t("expenses.creditRepayDefault");
+
   if (!snapshot) {
     return null;
   }
@@ -61,16 +69,14 @@ export default function SelectedWalletPanel({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="min-w-0 truncate font-medium text-slate-900">
-              {snapshot.wallet.name}
-            </p>
+            <p className="min-w-0 truncate font-medium text-slate-900">{snapshot.wallet.name}</p>
             {custodyFundingAvailable && onCustodyFundingToggle ? (
               <button
                 type="button"
                 onClick={onCustodyFundingToggle}
                 aria-pressed={custodyFundingOpen}
-                aria-label={custodyFundingLabel}
-                title={custodyFundingLabel}
+                aria-label={fundingLabel}
+                title={fundingLabel}
                 className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm transition ${
                   custodyFundingOpen
                     ? "border-amber-400 bg-amber-100 text-amber-900"
@@ -84,8 +90,8 @@ export default function SelectedWalletPanel({
               <button
                 type="button"
                 onClick={onCreditRepay}
-                aria-label={creditRepayLabel}
-                title={creditRepayLabel}
+                aria-label={repayLabel}
+                title={repayLabel}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-sm text-rose-800 transition hover:bg-rose-100"
               >
                 <span aria-hidden>💳</span>
@@ -98,31 +104,41 @@ export default function SelectedWalletPanel({
             </p>
           ) : null}
           {snapshot.typeLabel ? (
-            <p className="text-xs text-slate-500">{snapshot.typeLabel}</p>
+            <p className="text-xs text-slate-500">
+              {snapshot.typeLabel.startsWith("wallets.")
+                ? t(snapshot.typeLabel)
+                : snapshot.typeLabel}
+            </p>
           ) : null}
           {snapshot.isCredit ? (
             <>
               <p className="mt-1 text-sm font-semibold text-red-600">
-                مستحق: {formatCurrency(snapshot.balance, currency)}
+                {t("expenses.walletDue", {
+                  amount: formatCurrency(snapshot.balance, currency),
+                })}
               </p>
               {snapshot.creditAvailable != null ? (
                 <p className="text-xs text-emerald-700">
-                  متاح: {formatCurrency(snapshot.creditAvailable, currency)}
+                  {t("expenses.walletAvailable", {
+                    amount: formatCurrency(snapshot.creditAvailable, currency),
+                  })}
                 </p>
               ) : null}
-              <p className="mt-2 text-xs text-amber-700">
-                {getCreditTransactionHint(type)}
-              </p>
+              <p className="mt-2 text-xs text-amber-700">{t(getCreditTransactionHintKey(type))}</p>
             </>
           ) : (
             <>
               <p className="mt-1 text-sm font-semibold text-slate-900">
-                الرصيد: {formatCurrency(snapshot.balance, currency)}
+                {t("expenses.walletBalance", {
+                  amount: formatCurrency(snapshot.balance, currency),
+                })}
               </p>
               {(snapshot.custodyTotal ?? 0) > 0 ? (
                 <div className="mt-1 space-y-0.5 text-xs">
                   <p className="text-sky-800">
-                    أمانة: {formatCurrency(snapshot.custodyTotal ?? 0, currency)}
+                    {t("expenses.walletCustody", {
+                      amount: formatCurrency(snapshot.custodyTotal ?? 0, currency),
+                    })}
                   </p>
                   <p
                     className={
@@ -131,8 +147,12 @@ export default function SelectedWalletPanel({
                         : "text-teal-800"
                     }
                   >
-                    متاح شخصي:{" "}
-                    {formatCurrency(snapshot.personalAvailable ?? snapshot.balance, currency)}
+                    {t("expenses.walletPersonal", {
+                      amount: formatCurrency(
+                        snapshot.personalAvailable ?? snapshot.balance,
+                        currency,
+                      ),
+                    })}
                   </p>
                 </div>
               ) : null}

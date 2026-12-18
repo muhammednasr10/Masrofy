@@ -34,7 +34,7 @@ export async function deleteExpenseTransactions(
   });
 
   if (locked) {
-    context.setError("حذف التحويلات وحركات الأمانة يتم من صفحة المحافظ.");
+    context.setError("expenses.errDeleteTransferCustody");
     return;
   }
 
@@ -60,8 +60,8 @@ export async function deleteExpenseTransactions(
       });
       context.setMessage(
         uniqueIds.length === 1
-          ? "اتحذف محلياً — هيتزامن عند عودة الإنترنت."
-          : `اتحذف ${uniqueIds.length} عمليات محلياً — هيتزامنوا عند عودة الإنترنت.`,
+          ? "expenses.msgDeletedOffline"
+          : `expenses.msgDeletedOfflineBatch|${uniqueIds.length}`,
       );
       return;
     }
@@ -92,10 +92,10 @@ export async function deleteExpenseTransactions(
     });
 
     context.setMessage(
-      uniqueIds.length === 1 ? "تم حذف العملية." : `تم حذف ${uniqueIds.length} عمليات مجمّعة.`,
+      uniqueIds.length === 1 ? "expenses.msgDeleted" : `expenses.msgDeletedBatch|${uniqueIds.length}`,
     );
     context.router.refresh();
   } catch (deleteFailure) {
-    context.setError(deleteFailure instanceof Error ? deleteFailure.message : "تعذر حذف العملية.");
+    context.setError(deleteFailure instanceof Error ? deleteFailure.message : "expenses.errDeleteFailed");
   }
 }

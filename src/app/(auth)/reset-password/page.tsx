@@ -3,10 +3,12 @@
 import Link from "@/components/router/Link";
 import { useRouter } from "@/lib/router/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function ResetPasswordPage() {
+  const t = useTranslations();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -23,14 +25,14 @@ export default function ResetPasswordPage() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        setError("رابط إعادة التعيين غير صالح أو منتهي. اطلب رابطاً جديداً.");
+        setError(t("auth.resetInvalidLink"));
       }
 
       setCheckingSession(false);
     }
 
     verifySession();
-  }, []);
+  }, [t]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,12 +40,12 @@ export default function ResetPasswordPage() {
     setMessage(null);
 
     if (password.length < 6) {
-      setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+      setError(t("auth.resetPasswordTooShort"));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("كلمتا المرور غير متطابقتين.");
+      setError(t("auth.resetPasswordMismatch"));
       return;
     }
 
@@ -57,14 +59,16 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    setMessage("تم تحديث كلمة المرور بنجاح.");
+    setMessage(t("auth.resetPasswordUpdated"));
     setLoading(false);
     router.push("/dashboard");
     router.refresh();
   }
 
   if (checkingSession) {
-    return <p className="px-4 py-12 text-sm text-slate-500">جاري التحقق من الرابط...</p>;
+    return (
+      <p className="px-4 py-12 text-sm text-slate-500">{t("auth.resetCheckingLink")}</p>
+    );
   }
 
   const hasRecoverySession = !error;
@@ -72,9 +76,9 @@ export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-8 shadow-sm">
-        <p className="text-sm text-emerald-700">Masrofy</p>
-        <h1 className="mt-2 text-2xl font-semibold text-slate-900">كلمة مرور جديدة</h1>
-        <p className="mt-2 text-sm text-slate-500">اختر كلمة مرور قوية لحسابك.</p>
+        <p className="text-sm text-emerald-700">{t("common.appShortName")}</p>
+        <h1 className="mt-2 text-2xl font-semibold text-slate-900">{t("auth.resetNewTitle")}</h1>
+        <p className="mt-2 text-sm text-slate-500">{t("auth.resetNewSubtitle")}</p>
 
         {error ? (
           <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
@@ -83,7 +87,7 @@ export default function ResetPasswordPage() {
         {hasRecoverySession ? (
           <form onSubmit={handleSubmit} className="mt-8 space-y-4">
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">كلمة المرور الجديدة</span>
+            <span className="text-sm font-medium text-slate-700">{t("auth.resetNewPassword")}</span>
             <PasswordInput
               required
               minLength={6}
@@ -94,7 +98,7 @@ export default function ResetPasswordPage() {
           </label>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">تأكيد كلمة المرور</span>
+            <span className="text-sm font-medium text-slate-700">{t("auth.resetConfirmPassword")}</span>
             <PasswordInput
               required
               minLength={6}
@@ -113,14 +117,14 @@ export default function ResetPasswordPage() {
             disabled={loading}
             className="w-full rounded-2xl bg-emerald-600 px-4 py-3 font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
-            {loading ? "جاري الحفظ..." : "حفظ كلمة المرور"}
+            {loading ? t("common.saving") : t("auth.resetSavePassword")}
           </button>
         </form>
         ) : null}
 
         <p className="mt-6 text-center text-sm text-slate-500">
           <Link href="/forgot-password" className="font-medium text-emerald-700">
-            طلب رابط جديد
+            {t("auth.resetRequestNewLink")}
           </Link>
         </p>
       </div>

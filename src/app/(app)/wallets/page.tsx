@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import CustodyModals from "@/components/custody/CustodyModals";
 import CustodySection from "@/components/custody/CustodySection";
 import DependentWalletsList from "@/components/friends/DependentWalletsList";
 import InternalTransfersList from "@/components/wallets/InternalTransfersList";
+import ContextualTip from "@/components/ui/ContextualTip";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import WalletReconciliationHistory from "@/components/wallets/WalletReconciliationHistory";
 import WalletsPageModals from "@/components/wallets/WalletsPageModals";
@@ -12,8 +13,14 @@ import WalletsSummaryCard from "@/components/wallets/WalletsSummaryCard";
 import WalletsTable from "@/components/wallets/WalletsTable";
 import WalletsToolbar from "@/components/wallets/WalletsToolbar";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { useWalletsPage } from "@/hooks/useWalletsPage";
 import { useWalletsView } from "@/hooks/useWalletsView";
+import {
+  readWalletsShowAdvanced,
+  shouldShowWalletsAdvanced,
+  writeWalletsShowAdvanced,
+} from "@/lib/wallets/advanced-disclosure";
 import { canRepayCredit } from "@/lib/wallets/credit-repay";
 import { useRouter, useSearchParams } from "@/lib/router/navigation";
 
@@ -24,6 +31,11 @@ export default function WalletsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const openedInventoryRef = useRef(false);
+  const [showAdvanced, setShowAdvanced] = useState(() => readWalletsShowAdvanced());
+  const forceAdvanced =
+    searchParams.get("advanced") === "1" ||
+    searchParams.get("custody") === "1" ||
+    Boolean(page.custodyDeficits?.length);
 
   useEffect(() => {
     if (page.loading || openedInventoryRef.current) {
@@ -36,14 +48,27 @@ export default function WalletsPage() {
     }
   }, [page.loading, page.openInventoryModal, router, searchParams]);
 
+  useEffect(() => {
+    if (readWalletsShowAdvanced() || forceAdvanced) {
+      setShowAdvanced(true);
+    }
+  }, [forceAdvanced, searchParams]);
+
   if (page.loading) {
-    return <p className="text-sm text-slate-500">{t("wallets.loading")}</p>;
+    return <PageLoading label={t("wallets.loading")} />;
   }
+
+  const advancedVisible = shouldShowWalletsAdvanced(showAdvanced, forceAdvanced);
 
   return (
     <div className="space-y-6">
       <WalletsSummaryCard summary={page.portfolioSummary} currency={page.currency} />
       <FeedbackBanner error={page.error} message={page.message} />
+      <ContextualTip
+        tipId="wallets-basics"
+        title={t("tips.wallets.title")}
+        body={t("tips.wallets.body")}
+      />
 
       <WalletsToolbar
         hasReconcilableWallets={page.reconcilableWalletIds.size > 0}
@@ -83,49 +108,81 @@ export default function WalletsPage() {
         />
       </section>
 
-      <CustodySection
-        rows={page.custodyRows}
-        currency={page.currency}
-        deficits={page.custodyDeficits}
-        movementsByCustody={page.custodyMovementsByCustody}
-        hardBlock={page.custodyHardBlock}
-        onHardBlockChange={page.setCustodyHardBlock}
-        cashHardBlock={page.cashHardBlock}
-        onCashHardBlockChange={page.setCashHardBlock}
-        onReceive={page.openCustodyReceive}
-        onAllocate={page.openCustodyAllocate}
-        onReturn={page.openCustodyReturn}
-        onTransfer={page.openCustodyTransfer}
-        onAttachDeficit={(walletId) => page.openCustodyAttach(walletId)}
-        onAdjustDeficit={(walletId) => page.openCustodyAdjust(walletId)}
-      />
-
-      {page.dependentWallets.length > 0 ? (
-        <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
-          <h2 className="text-xl font-semibold text-slate-900">محافظ تابعة</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            محافظ الحسابات اللي اخترت إنها تابعة لك.
-          </p>
-          <div className="mt-4">
-            <DependentWalletsList wallets={page.dependentWallets} currency={page.currency} />
+      {!advancedVisible ? (
+        <div data-tour="wallets-advanced" className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              setShowAdvanced(true);
+              writeWalletsShowAdvanced(true);
+            }}
+            className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            {t("wallets.showAdvanced")}
+          </button>
+        </div>
+      ) : (
+        <div data-tour="wallets-advanced" className="space-y-6">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAdvanced(false);
+                writeWalletsShowAdvanced(false);
+              }}
+              className="rounded-2xl px-3 py-1.5 text-sm text-slate-500 transition hover:bg-slate-100"
+            >
+              {t("wallets.hideAdvanced")}
+            </button>
           </div>
-        </section>
-      ) : null}
 
-      <InternalTransfersList
-        transfers={page.internalTransfers}
-        wallets={page.wallets}
-        currency={page.currency}
-      />
+          <div data-tour="wallets-custody">
+            <CustodySection
+              rows={page.custodyRows}
+              currency={page.currency}
+              deficits={page.custodyDeficits}
+              movementsByCustody={page.custodyMovementsByCustody}
+              hardBlock={page.custodyHardBlock}
+              onHardBlockChange={page.setCustodyHardBlock}
+              cashHardBlock={page.cashHardBlock}
+              onCashHardBlockChange={page.setCashHardBlock}
+              onReceive={page.openCustodyReceive}
+              onAllocate={page.openCustodyAllocate}
+              onReturn={page.openCustodyReturn}
+              onTransfer={page.openCustodyTransfer}
+              onAttachDeficit={(walletId) => page.openCustodyAttach(walletId)}
+              onAdjustDeficit={(walletId) => page.openCustodyAdjust(walletId)}
+            />
+          </div>
 
-      <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="text-xl font-semibold text-slate-900">{t("wallets.reconciliationTitle")}</h2>
-        <p className="mt-1 text-sm text-slate-500">{t("wallets.reconciliationDesc")}</p>
-        <WalletReconciliationHistory
-          reconciliations={page.reconciliations}
-          currency={page.currency}
-        />
-      </section>
+          {page.dependentWallets.length > 0 ? (
+            <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
+              <h2 className="text-xl font-semibold text-slate-900">{t("wallets.dependentTitle")}</h2>
+              <p className="mt-1 text-sm text-slate-500">{t("wallets.dependentDesc")}</p>
+              <div className="mt-4">
+                <DependentWalletsList wallets={page.dependentWallets} currency={page.currency} />
+              </div>
+            </section>
+          ) : null}
+
+          <div data-tour="wallets-transfer">
+            <InternalTransfersList
+              transfers={page.internalTransfers}
+              wallets={page.wallets}
+              currency={page.currency}
+            />
+          </div>
+
+          <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
+            <h2 className="text-xl font-semibold text-slate-900">{t("wallets.reconciliationTitle")}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t("wallets.reconciliationDesc")}</p>
+            <WalletReconciliationHistory
+              reconciliations={page.reconciliations}
+              currency={page.currency}
+            />
+          </section>
+        </div>
+      )}
 
       <WalletsPageModals
         currency={page.currency}

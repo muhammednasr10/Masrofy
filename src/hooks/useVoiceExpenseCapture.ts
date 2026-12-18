@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { parseVoiceTranscriptSmart } from "@/lib/expenses/voice-parse-client";
 import {
   isSpeechRecognitionSupported,
@@ -10,13 +11,21 @@ import {
 } from "@/lib/expenses/voice-speech";
 import type { Category } from "@/lib/types/database";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 
 export type VoiceCapturePhase = "idle" | "recording" | "processing" | "done" | "error";
 
 export function useVoiceExpenseCapture(categories: Category[]) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<VoiceCapturePhase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateExpenseFeedback(message, t) : null);
+    },
+    [t],
+  );
   const [transcript, setTranscript] = useState("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [drafts, setDrafts] = useState<TransactionDraftLine[] | null>(null);
@@ -85,7 +94,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
 
       if (!result.transcript) {
         setPhase("error");
-        setError("مفيش كلام واضح. جرّب تاني وقول المبلغ والفئة.");
+        reportError("expenses.errVoiceEmpty");
         return;
       }
 
@@ -93,7 +102,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
 
       if (result.transactions.length === 0) {
         setPhase("error");
-        setError("مفهمتش معاملات من الكلام. حاول تقول المبلغ والفئة بوضوح، مثلًا: أكل 120.");
+        reportError("expenses.errVoiceNoTx");
         return;
       }
 
@@ -102,9 +111,11 @@ export function useVoiceExpenseCapture(categories: Category[]) {
     } catch (captureError) {
       sessionRef.current = null;
       setPhase("error");
-      setError(captureError instanceof Error ? captureError.message : "تعذر تحليل التسجيل.");
+      reportError(
+        captureError instanceof Error ? captureError.message : "expenses.errVoiceParse",
+      );
     }
-  }, [categories, clearTimers]);
+  }, [categories, clearTimers, reportError]);
 
   const startRecording = useCallback(async () => {
     setError(null);
@@ -113,7 +124,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
 
     if (!isSpeechRecognitionSupported()) {
       setPhase("error");
-      setError("المتصفح مش بيدعم التعرف على الصوت. جرّب Chrome أو Edge.");
+      reportError("expenses.errVoiceUnsupported");
       return;
     }
 
@@ -135,13 +146,13 @@ export function useVoiceExpenseCapture(categories: Category[]) {
       }, VOICE_SPEECH_MAX_SECONDS * 1000);
     } catch (captureError) {
       setPhase("error");
-      setError(
+      reportError(
         captureError instanceof Error
           ? captureError.message
-          : "المتصفح رفض الوصول للمايكروفون.",
+          : "expenses.errVoiceMicDenied",
       );
     }
-  }, [stopAndParse]);
+  }, [reportError, stopAndParse]);
 
   return {
     open,

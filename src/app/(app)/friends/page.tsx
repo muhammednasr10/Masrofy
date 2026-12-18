@@ -5,15 +5,17 @@ import FriendInviteForm from "@/components/friends/FriendInviteForm";
 import FriendTransferForm from "@/components/friends/FriendTransferForm";
 import FriendsTable from "@/components/friends/FriendsTable";
 import RecentTransfersList from "@/components/friends/RecentTransfersList";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import PageLoading from "@/components/ui/PageLoading";
 import { useFriendsPage } from "@/hooks/useFriendsPage";
 
 export default function FriendsPage() {
+  const t = useTranslations();
   const friends = useFriendsPage();
 
   if (friends.loading) {
-    return <PageLoading label="جاري تحميل العلاقات..." />;
+    return <PageLoading label={t("friends.loading")} />;
   }
 
   return (
@@ -23,17 +25,15 @@ export default function FriendsPage() {
       <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">العلاقات</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              نوع العلاقة للتصنيف فقط. مشاركة الملخص والمصروفات والمعاملات من التشيك بوكس.
-            </p>
+            <h1 className="text-xl font-semibold text-slate-900">{t("friends.title")}</h1>
+            <p className="mt-1 text-sm text-slate-500">{t("friends.subtitle")}</p>
           </div>
           <button
             type="button"
             onClick={friends.openInvite}
             className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700"
           >
-            + إضافة علاقة جديدة
+            {t("friends.add")}
           </button>
         </div>
 

@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   OVERVIEW_VIEWS,
-  OVERVIEW_VIEW_LABELS,
+  OVERVIEW_VIEW_LABEL_KEYS,
   type OverviewView,
 } from "@/lib/plan/overview-rates";
 
@@ -25,11 +26,13 @@ export default function PlanOverviewControls({
   hideViewSwitch?: boolean;
   minRangeStart?: string;
 }) {
+  const t = useTranslations();
+
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">من</span>
+          <span className="text-sm font-medium text-slate-700">{t("common.from")}</span>
           <input
             type="date"
             value={rangeStart}
@@ -40,7 +43,7 @@ export default function PlanOverviewControls({
           />
         </label>
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">إلى</span>
+          <span className="text-sm font-medium text-slate-700">{t("common.to")}</span>
           <input
             type="date"
             value={rangeEnd}
@@ -64,7 +67,7 @@ export default function PlanOverviewControls({
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              {OVERVIEW_VIEW_LABELS[option]}
+              {t(OVERVIEW_VIEW_LABEL_KEYS[option])}
             </button>
           ))}
         </div>

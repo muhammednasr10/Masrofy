@@ -17,6 +17,8 @@ import {
   checkCashBalanceSpend,
   runCashBalanceSpendGuard,
 } from "@/lib/wallets/cash-balance-guard";
+import { readCashBalanceHardBlock } from "@/lib/wallets/cash-hard-block-prefs";
+import { assertWalletSpendIntegrity } from "@/lib/wallets/spend-integrity";
 
 type AllocationRow = {
   custody_id: string;
@@ -102,9 +104,28 @@ export async function runSingleExpenseSpendPreflight(input: {
     }
   } else if (check.exceeds && readCustodyHardBlock()) {
     input.context.setError(
-      `المبلغ الشخصي أكبر من المتاح الشخصي (${formatCurrency(check.personalAvailable, input.context.data.currency)}). المنع الصارم مفعّل.`,
+      `expenses.errPersonalHardBlock|${formatCurrency(check.personalAvailable, input.context.data.currency)}`,
     );
     return { proceed: false, resolvedFunding };
+  }
+
+  const personalShare = personalShareFromFunding(
+    input.amount,
+    sumCustodyFunding(resolvedFunding),
+  );
+  if (
+    input.wallet?.id &&
+    (readCashBalanceHardBlock() || readCustodyHardBlock())
+  ) {
+    const serverCheck = await assertWalletSpendIntegrity(input.supabase, {
+      walletId: input.wallet.id,
+      cashAmount: input.cashSpendAmount,
+      personalShare: readCustodyHardBlock() ? personalShare : null,
+    });
+    if (!serverCheck.ok) {
+      input.context.setError(serverCheck.key);
+      return { proceed: false, resolvedFunding };
+    }
   }
 
   return { proceed: true, resolvedFunding };

@@ -13,6 +13,21 @@ export type DebtInput = {
   notes: string;
 };
 
+export type DebtMessageKey =
+  | "debts.errNameRequired"
+  | "debts.errPrincipalPositive"
+  | "debts.errPrincipalBelowPaid"
+  | "debts.errCategoryLinked"
+  | "debts.errTableMissing"
+  | "debts.errPaymentAmount"
+  | "debts.errPaymentTooLarge"
+  | "debts.errPaymentWallet"
+  | "debts.errPaymentFailed";
+
+export function isDebtMessageKey(message: string): message is DebtMessageKey {
+  return message.startsWith("debts.");
+}
+
 async function paidTotal(supabase: SupabaseClient, debtId: string) {
   const { data, error } = await supabase.from("debt_payments").select("amount").eq("debt_id", debtId);
 
@@ -41,18 +56,18 @@ export async function saveDebt(supabase: SupabaseClient, input: DebtInput, debtI
   const name = input.name.trim();
 
   if (!name) {
-    throw new Error("اكتب اسم الجهة أو الشخص.");
+    throw new Error("debts.errNameRequired");
   }
 
   if (!(input.principal > 0)) {
-    throw new Error("أصل الدين لازم يكون أكبر من صفر.");
+    throw new Error("debts.errPrincipalPositive");
   }
 
   if (debtId) {
     const paid = await paidTotal(supabase, debtId);
 
     if (input.principal < paid) {
-      throw new Error("أصل الدين أقل من المبلغ المدفوع.");
+      throw new Error("debts.errPrincipalBelowPaid");
     }
   }
 
@@ -74,11 +89,11 @@ export async function saveDebt(supabase: SupabaseClient, input: DebtInput, debtI
 
   if (error) {
     if (error.message.includes("debts_user_category_unique")) {
-      throw new Error("الفئة دي مربوطة بدين تاني.");
+      throw new Error("debts.errCategoryLinked");
     }
 
     if (error.code === "42P01" || error.message.includes("public.debts")) {
-      throw new Error("جدول الديون لسه مش موجود. نفّذ ملف 038_debts.sql في محرر SQL.");
+      throw new Error("debts.errTableMissing");
     }
 
     throw new Error(error.message);
@@ -98,27 +113,31 @@ export async function recordDebtPayment(
   supabase: SupabaseClient,
   debt: Pick<Debt, "id" | "name" | "direction" | "principal" | "category_id" | "wallet_id">,
   input: { amount: number; paidOn: string },
+  noteLabels?: { payIOwe: string; payOwed: string },
 ) {
   const user = await requireAuthenticatedUser(supabase);
   const paid = await paidTotal(supabase, debt.id);
   const remaining = debtRemaining(Number(debt.principal), paid);
 
   if (!(input.amount > 0)) {
-    throw new Error("اكتب مبلغ الدفعة.");
+    throw new Error("debts.errPaymentAmount");
   }
 
   if (input.amount > remaining) {
-    throw new Error("الدفعة أكبر من الباقي.");
+    throw new Error("debts.errPaymentTooLarge");
   }
 
   const walletId = debt.wallet_id ?? (await defaultWalletId(supabase));
 
   if (!walletId) {
-    throw new Error("مفيش محفظة نسجل عليها الدفعة.");
+    throw new Error("debts.errPaymentWallet");
   }
 
   const type = debt.direction === "i_owe" ? "expense" : "income";
-  const note = debt.direction === "i_owe" ? `سداد دين: ${debt.name}` : `تحصيل دين: ${debt.name}`;
+  const note =
+    debt.direction === "i_owe"
+      ? (noteLabels?.payIOwe ?? `سداد دين: ${debt.name}`)
+      : (noteLabels?.payOwed ?? `تحصيل دين: ${debt.name}`);
   const { data: transaction, error: transactionError } = await supabase
     .from("transactions")
     .insert({
@@ -134,7 +153,7 @@ export async function recordDebtPayment(
     .single();
 
   if (transactionError || !transaction) {
-    throw new Error(transactionError?.message ?? "تعذر تسجيل الدفعة.");
+    throw new Error(transactionError?.message ?? "debts.errPaymentFailed");
   }
 
   const { error } = await supabase.from("debt_payments").insert({

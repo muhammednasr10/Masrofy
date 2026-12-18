@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { PlanComparisonParentRow } from "@/components/plan/PlanComparisonParentRow";
 import { compareWithTrailingNamesLast } from "@/lib/categories/display-order";
 import { getCategoryBudgetTone } from "@/lib/plan/budget-warning";
@@ -24,6 +25,7 @@ export default function PlanComparisonTable({
   rows?: PlanComparison["expenseRows"];
   earnTone?: boolean;
 }) {
+  const t = useTranslations();
   const [openIds, setOpenIds] = useState<Set<string>>(() =>
     initialOpenCategoryId ? new Set([initialOpenCategoryId]) : new Set(),
   );
@@ -57,11 +59,11 @@ export default function PlanComparisonTable({
       <table className="stack-table min-w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-            <th className="px-4 py-3 text-right font-medium">الفئة</th>
-            <th className="px-4 py-3 text-right font-medium">المخطط</th>
-            <th className="px-4 py-3 text-right font-medium">الواقع</th>
-            <th className="px-4 py-3 text-right font-medium">الفرق</th>
-            <th className="px-4 py-3 text-right font-medium">التقدم</th>
+            <th className="px-4 py-3 text-right font-medium">{t("plan.columnCategory")}</th>
+            <th className="px-4 py-3 text-right font-medium">{t("common.planned")}</th>
+            <th className="px-4 py-3 text-right font-medium">{t("common.actual")}</th>
+            <th className="px-4 py-3 text-right font-medium">{t("common.difference")}</th>
+            <th className="px-4 py-3 text-right font-medium">{t("common.progress")}</th>
           </tr>
         </thead>
         <tbody>
@@ -135,8 +137,9 @@ export default function PlanComparisonTable({
 
       {!earnTone && comparison.uncategorizedExpenses > 0 ? (
         <div className="border-t border-slate-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          مصروفات بدون فئة هذا الشهر:{" "}
-          {formatCurrency(comparison.uncategorizedExpenses, currency)}
+          {t("plan.uncategorizedExpenses", {
+            amount: formatCurrency(comparison.uncategorizedExpenses, currency),
+          })}
         </div>
       ) : null}
     </div>

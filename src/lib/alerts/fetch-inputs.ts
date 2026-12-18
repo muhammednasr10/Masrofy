@@ -13,6 +13,8 @@ import type {
 } from "@/lib/types/database";
 import type { Locale } from "@/i18n/config";
 import { getMonthRange, normalizeMonthStartDay } from "@/lib/calendar";
+import { loadBalanceTransactions } from "@/lib/transactions/wallet-nets";
+import { TRANSACTION_LIST_HARD_LIMIT } from "@/lib/transactions/query-bounds";
 
 export type AlertInputs = {
   profile: { currency?: string | null; locale?: string | null; is_admin?: boolean | null } | null;
@@ -47,7 +49,7 @@ export async function fetchAlertInputs(
 
   const [
     { data: transactions },
-    { data: allBalanceTransactions },
+    allBalanceTransactions,
     { data: wallets },
     { data: investments },
     { data: categoryRows },
@@ -59,10 +61,9 @@ export async function fetchAlertInputs(
       .from("transactions")
       .select("*, categories(name, icon, color), wallets(name, icon, color)")
       .gte("transaction_date", month.start)
-      .lte("transaction_date", month.end),
-    supabase
-      .from("transactions")
-      .select("id, wallet_id, amount, type, transfer_role, transaction_date"),
+      .lte("transaction_date", month.end)
+      .limit(TRANSACTION_LIST_HARD_LIMIT),
+    loadBalanceTransactions(supabase),
     supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
     supabase.from("investments").select("*"),
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
@@ -118,7 +119,7 @@ export async function fetchAlertInputs(
   }));
   const custodyDeficits = listWalletCustodyDeficits({
     wallets: typedWallets,
-    transactions: (allBalanceTransactions ?? []) as Transaction[],
+    transactions: allBalanceTransactions as Transaction[],
     allocations,
   });
 

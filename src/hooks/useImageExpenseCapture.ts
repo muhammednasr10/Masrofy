@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
 import {
   categoriesToImageHints,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/expenses/image-parse";
 import { parseExpenseImage, type ImageParseSource } from "@/lib/expenses/image-parse-client";
 import { IMAGE_PARSE_MAX_BYTES, validateImageUpload } from "@/lib/expenses/image-parse-shared";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import type { Category, Wallet } from "@/lib/types/database";
 
 export type ImageCapturePhase = "idle" | "preview" | "processing" | "done" | "error";
@@ -15,8 +17,15 @@ export type ImageCapturePhase = "idle" | "preview" | "processing" | "done" | "er
 const CLIENT_ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]) {
+  const t = useTranslations();
   const [phase, setPhase] = useState<ImageCapturePhase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateExpenseFeedback(message, t) : null);
+    },
+    [t],
+  );
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<TransactionDraftLine[] | null>(null);
@@ -66,7 +75,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       if (!CLIENT_ALLOWED.has(type)) {
         setFile(null);
         setPhase("error");
-        setError("نوع الصورة غير مدعوم. استخدم JPEG أو PNG أو WebP.");
+        reportError("expenses.errImageType");
         return;
       }
 
@@ -74,7 +83,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       if (validationError) {
         setFile(null);
         setPhase("error");
-        setError(validationError);
+        reportError(validationError);
         return;
       }
 
@@ -82,7 +91,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       setPreviewUrl(URL.createObjectURL(next));
       setPhase("preview");
     },
-    [clearPreview],
+    [clearPreview, reportError],
   );
 
   const analyze = useCallback(async () => {
@@ -108,7 +117,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
 
       if (result.transactions.length === 0) {
         setPhase("error");
-        setError("مفيش معاملات واضحة في الصورة. عدّل يدويًا أو جرّب صورة أوضح.");
+        reportError("expenses.errImageNoTx");
         setWarnings(result.warnings);
         return;
       }
@@ -118,11 +127,13 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       setPhase("done");
     } catch (analyzeError) {
       setPhase("error");
-      setError(analyzeError instanceof Error ? analyzeError.message : "تعذر تحليل الصورة.");
+      reportError(
+        analyzeError instanceof Error ? analyzeError.message : "expenses.errImageParse",
+      );
     } finally {
       setProgressPercent(null);
     }
-  }, [categories, file, wallets]);
+  }, [categories, file, reportError, wallets]);
 
   const updateDraft = useCallback((id: string, patch: Partial<Pick<TransactionDraftLine, "amount" | "note">>) => {
     setDrafts((current) => {

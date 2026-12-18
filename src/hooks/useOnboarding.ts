@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "@/lib/router/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { completeOnboardingSetup } from "@/lib/onboarding/complete";
@@ -10,6 +11,7 @@ import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 
 export function useOnboarding() {
+  const t = useTranslations();
   const router = useRouter();
   const { error, message, setError, setMessage, clearFeedback } = usePageFeedback();
   const [loading, setLoading] = useState(true);
@@ -18,7 +20,7 @@ export function useOnboarding() {
   const [submitting, setSubmitting] = useState(false);
   const [currency, setCurrency] = useState("EGP");
   const [walletStep, setWalletStep] = useState<OnboardingWalletStep>({
-    name: "محفظتي الرئيسية",
+    name: t("onboarding.defaultWalletName"),
     walletType: "bank",
     openingBalance: "0",
     icon: "🏦",
@@ -76,10 +78,10 @@ export function useOnboarding() {
       });
 
       setNeedsOnboarding(false);
-      setMessage("تم إعداد حسابك بنجاح.");
+      setMessage(t("onboarding.msgSetupDone"));
       router.refresh();
     } catch (setupError) {
-      setError(setupError instanceof Error ? setupError.message : "تعذر إكمال الإعداد.");
+      setError(setupError instanceof Error ? setupError.message : t("onboarding.errSetupFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -105,7 +107,7 @@ export function useOnboarding() {
       setNeedsOnboarding(false);
       router.refresh();
     } catch (skipError) {
-      setError(skipError instanceof Error ? skipError.message : "تعذر تخطي الإعداد.");
+      setError(skipError instanceof Error ? skipError.message : t("onboarding.errSkipFailed"));
     } finally {
       setSubmitting(false);
     }

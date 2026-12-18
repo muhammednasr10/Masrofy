@@ -2,6 +2,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FriendActivity, Profile } from "@/lib/types/database";
 import type { FriendWallet } from "@/lib/friends/types";
 
+export type FriendsActionResult = {
+  error?: string;
+  errorKey?: string;
+  message?: string;
+  messageKey?: string;
+  messageParams?: Record<string, string>;
+  wallets?: FriendWallet[];
+  defaultReceiverWalletId?: string;
+  activity?: FriendActivity | null;
+};
+
 export async function inviteFriendByEmail(
   supabase: SupabaseClient,
   params: {
@@ -10,7 +21,7 @@ export async function inviteFriendByEmail(
     relationshipType: string;
     shareMyActivity: boolean;
   },
-) {
+): Promise<FriendsActionResult> {
   const { data: foundUsers, error: lookupError } = await supabase.rpc("find_user_by_email", {
     search_email: params.email.trim(),
   });
@@ -18,16 +29,16 @@ export async function inviteFriendByEmail(
   if (lookupError) {
     const message = lookupError.message ?? "";
     if (message.includes("rate_limited")) {
-      return { error: "تم تجاوز حد محاولات البحث. حاول مرة أخرى بعد ساعة." };
+      return { errorKey: "friends.inviteRateLimited" };
     }
 
-    return { error: "تعذّر البحث عن المستخدم الآن." };
+    return { errorKey: "friends.inviteLookupFailed" };
   }
 
   const foundUser = (foundUsers as Pick<Profile, "id" | "full_name" | "email">[] | null)?.[0];
 
   if (!foundUser) {
-    return { error: "لم يتم العثور على مستخدم بهذا البريد." };
+    return { errorKey: "friends.inviteNotFound" };
   }
 
   const { error: insertError } = await supabase.from("friendships").insert({
@@ -43,7 +54,8 @@ export async function inviteFriendByEmail(
   }
 
   return {
-    message: `تم إرسال طلب اتصال إلى ${foundUser.full_name ?? foundUser.email}.`,
+    messageKey: "friends.inviteSentTo",
+    messageParams: { name: foundUser.full_name ?? foundUser.email ?? "" },
   };
 }
 
@@ -52,7 +64,7 @@ export async function respondToFriendRequest(
   friendshipId: string,
   status: "accepted" | "declined",
   shareBack = false,
-) {
+): Promise<FriendsActionResult> {
   const updates =
     status === "accepted"
       ? {
@@ -72,11 +84,14 @@ export async function respondToFriendRequest(
   }
 
   return {
-    message: status === "accepted" ? "تم قبول طلب الاتصال." : "تم رفض طلب الاتصال.",
+    messageKey: status === "accepted" ? "friends.inviteAccepted" : "friends.inviteDeclined",
   };
 }
 
-export async function loadFriendWallets(supabase: SupabaseClient, friendId: string) {
+export async function loadFriendWallets(
+  supabase: SupabaseClient,
+  friendId: string,
+): Promise<FriendsActionResult> {
   const { data, error: walletsError } = await supabase.rpc("get_friend_wallets", {
     p_friend_id: friendId,
   });
@@ -94,7 +109,10 @@ export async function loadFriendWallets(supabase: SupabaseClient, friendId: stri
   };
 }
 
-export async function loadFriendActivity(supabase: SupabaseClient, friendId: string) {
+export async function loadFriendActivity(
+  supabase: SupabaseClient,
+  friendId: string,
+): Promise<FriendsActionResult> {
   const { data, error: activityError } = await supabase.rpc("get_friend_activity", {
     p_friend_id: friendId,
   });
@@ -116,7 +134,7 @@ export async function sendFriendTransfer(
     amount: number;
     note: string | null;
   },
-) {
+): Promise<FriendsActionResult> {
   const { error: transferError } = await supabase.rpc("send_wallet_transfer", {
     p_sender_wallet_id: params.senderWalletId,
     p_receiver_wallet_id: params.receiverWalletId,
@@ -128,7 +146,7 @@ export async function sendFriendTransfer(
     return { error: transferError.message };
   }
 
-  return { message: "تم إرسال التحويل بنجاح." };
+  return { messageKey: "friends.transferSent" };
 }
 
 export async function updateFriendshipLink(
@@ -141,7 +159,7 @@ export async function updateFriendshipLink(
     requesterId?: string;
     addresseeId?: string;
   },
-) {
+): Promise<FriendsActionResult> {
   const updates: {
     relationship_type?: string;
     requester_shares_activity?: boolean;
@@ -172,5 +190,5 @@ export async function updateFriendshipLink(
     return { error: error.message };
   }
 
-  return { message: "تم تحديث العلاقة." };
+  return { messageKey: "friends.relationshipUpdated" };
 }

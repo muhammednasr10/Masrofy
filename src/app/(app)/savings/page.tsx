@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import SavingsContributionModal from "@/components/savings/SavingsContributionModal";
 import SavingsGoalFormModal from "@/components/savings/SavingsGoalFormModal";
 import SavingsGoalsList from "@/components/savings/SavingsGoalsList";
@@ -8,6 +10,7 @@ import { useSavingsGoalsPage } from "@/hooks/useSavingsGoalsPage";
 import { formatCurrency } from "@/lib/utils/format";
 
 export default function SavingsGoalsPage() {
+  const t = useTranslations();
   const {
     loading,
     currency,
@@ -35,18 +38,22 @@ export default function SavingsGoalsPage() {
   } = useSavingsGoalsPage();
 
   if (loading) {
-    return <p className="text-sm text-slate-500">جاري تحميل أهداف الادّخار...</p>;
+    return <PageLoading label={t("savings.loading")} />;
   }
 
   return (
     <div data-tour="savings-heading" className="space-y-6">
       <section className="rounded-3xl border border-white bg-gradient-to-br from-teal-600 to-emerald-700 p-5 text-white shadow-sm sm:p-6">
-        <p className="text-sm text-emerald-100">أهداف الادّخار</p>
+        <p className="text-sm text-emerald-100">{t("savings.eyebrow")}</p>
         <p className="mt-2 text-3xl font-semibold">
           {formatCurrency(summary.totalSaved, currency)}
         </p>
         <p className="mt-2 text-sm text-emerald-100">
-          {summary.activeCount} هدف نشط • {summary.overallProgress}% من إجمالي {formatCurrency(summary.totalTarget, currency)}
+          {t("savings.summaryLine", {
+            active: summary.activeCount,
+            progress: summary.overallProgress,
+            total: formatCurrency(summary.totalTarget, currency),
+          })}
         </p>
       </section>
 
@@ -58,15 +65,13 @@ export default function SavingsGoalsPage() {
           onClick={openAddModal}
           className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700"
         >
-          + هدف جديد
+          {t("savings.add")}
         </button>
       </div>
 
       <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="text-xl font-semibold text-slate-900">أهدافك</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          حدّد مبلغاً مستهدفاً وتاريخاً وتابع تقدمك خطوة بخطوة.
-        </p>
+        <h2 className="text-xl font-semibold text-slate-900">{t("savings.listTitle")}</h2>
+        <p className="mt-1 text-sm text-slate-500">{t("savings.listSubtitle")}</p>
         <SavingsGoalsList
           goals={goals}
           currency={currency}
@@ -78,7 +83,7 @@ export default function SavingsGoalsPage() {
 
       {showAddModal ? (
         <SavingsGoalFormModal
-          title="هدف ادّخار جديد"
+          title={t("savings.newTitle")}
           form={addForm}
           submitting={submitting}
           onChange={setAddForm}
@@ -89,7 +94,7 @@ export default function SavingsGoalsPage() {
 
       {editingGoalId && editForm ? (
         <SavingsGoalFormModal
-          title="تعديل الهدف"
+          title={t("savings.editTitle")}
           form={editForm}
           submitting={submitting}
           onChange={setEditForm}

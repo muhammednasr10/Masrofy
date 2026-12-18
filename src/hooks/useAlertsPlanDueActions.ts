@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { DuePlanLine } from "@/lib/plan/expected-day";
 import { writePlanDueAnswer } from "@/lib/plan/expected-day";
 import { recordPlanDueTransaction } from "@/lib/plan/record-plan-due";
@@ -18,6 +19,7 @@ export function useAlertsPlanDueActions({
   setActingId,
   setActionError,
 }: PlanDueActionsInput) {
+  const t = useTranslations();
   const router = useRouter();
 
   const confirmPlanDue = useCallback(
@@ -31,12 +33,12 @@ export function useAlertsPlanDueActions({
         setDuePlanLines((current) => current.filter((item) => item.answerId !== line.answerId));
         router.refresh();
       } catch (caught) {
-        setActionError(caught instanceof Error ? caught.message : "تعذر تسجيل المبلغ.");
+        setActionError(caught instanceof Error ? caught.message : t("alerts.errRecordAmount"));
       } finally {
         setActingId(null);
       }
     },
-    [router, setActingId, setActionError, setDuePlanLines],
+    [router, setActingId, setActionError, setDuePlanLines, t],
   );
 
   const dismissPlanDue = useCallback(

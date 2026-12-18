@@ -74,6 +74,7 @@ function WalletBalanceCellComponent({
   custodyAllocations = [],
   compact = false,
 }: WalletBalanceCellProps) {
+  const t = useTranslations();
   const amountClass = compact ? listAmountClass : detailAmountClass;
 
   if (aggregatedSummary) {
@@ -90,8 +91,9 @@ function WalletBalanceCellComponent({
         />
         {!compact && aggregatedSummary.parentOwnBalance < 0 ? (
           <p className="wrap-text text-sm leading-6 text-amber-700">
-            حركة سالبة على الحساب مباشرة{" "}
-            {formatCurrency(aggregatedSummary.parentOwnBalance, currency)} — مش داخلة في المجموع
+            {t("wallets.parentOwnNegative", {
+              amount: formatCurrency(aggregatedSummary.parentOwnBalance, currency),
+            })}
           </p>
         ) : null}
       </div>
@@ -109,16 +111,18 @@ function WalletBalanceCellComponent({
             compact ? "amount-inline text-red-600" : "font-semibold text-red-600"
           }`}
         >
-          مستحق: {formatCurrency(owed, currency)}
+          {t("wallets.owedLabel", { amount: formatCurrency(owed, currency) })}
         </p>
         {available != null ? (
           <p className={`wrap-text ${compact ? "text-xs text-emerald-700" : "text-sm text-emerald-700"}`}>
-            متاح: {formatCurrency(available, currency)}
+            {t("wallets.availableLabel", { amount: formatCurrency(available, currency) })}
           </p>
         ) : null}
         {!compact && wallet.credit_limit != null ? (
           <p className="wrap-text text-sm text-slate-500">
-            الحد: {formatCurrency(Number(wallet.credit_limit), currency)}
+            {t("wallets.limitLabel", {
+              amount: formatCurrency(Number(wallet.credit_limit), currency),
+            })}
           </p>
         ) : null}
       </div>
@@ -131,7 +135,9 @@ function WalletBalanceCellComponent({
         <p className={amountClass}>
           {formatCurrency(calculateWalletBalance(wallet, transactions, investments), currency)}
         </p>
-        {!compact ? <p className="text-sm text-slate-500">يُحدَّث من صفحة الاستثمار</p> : null}
+        {!compact ? (
+          <p className="text-sm text-slate-500">{t("wallets.updatedFromInvestments")}</p>
+        ) : null}
       </div>
     );
   }

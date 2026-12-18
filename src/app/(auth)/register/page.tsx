@@ -3,6 +3,7 @@
 import Link from "@/components/router/Link";
 import { useRouter } from "@/lib/router/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import SiteFooter from "@/components/layout/SiteFooter";
 import RegisterAddonPacksPreview from "@/components/subscriptions/RegisterAddonPacksPreview";
 import SubscriptionPricingCards from "@/components/subscriptions/SubscriptionPricingCards";
@@ -14,6 +15,7 @@ import { loadSubscriptionPricing } from "@/lib/subscriptions/pricing-api";
 import { DEFAULT_SUBSCRIPTION_PRICING } from "@/lib/subscriptions/pricing";
 
 export default function RegisterPage() {
+  const t = useTranslations();
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -72,7 +74,7 @@ export default function RegisterPage() {
       return;
     }
 
-    setMessage("تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيد الحساب.");
+    setMessage(t("auth.registerSuccessConfirm"));
     setLoading(false);
   }
 
@@ -80,11 +82,9 @@ export default function RegisterPage() {
     <div className="flex min-h-full flex-col bg-gradient-to-b from-emerald-50 to-slate-50">
       <div className="flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-8 shadow-sm">
-          <p className="text-sm text-emerald-700">Masrofy</p>
-          <h1 className="mt-2 text-2xl font-semibold text-slate-900">إنشاء حساب</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            ابدأ بـ 14 يوم تجريبي، وبعدها تقدر تكمّل بالاشتراك الشهري أو السنوي.
-          </p>
+          <p className="text-sm text-emerald-700">{t("common.appShortName")}</p>
+          <h1 className="mt-2 text-2xl font-semibold text-slate-900">{t("auth.registerTitle")}</h1>
+          <p className="mt-2 text-sm text-slate-500">{t("auth.registerSubtitle")}</p>
 
           <div className="mt-5">
             <SubscriptionPricingCards pricing={pricing} />
@@ -93,7 +93,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-4">
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">الاسم</span>
+              <span className="text-sm font-medium text-slate-700">{t("auth.name")}</span>
               <input
                 type="text"
                 required
@@ -104,7 +104,7 @@ export default function RegisterPage() {
             </label>
 
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">رقم التليفون</span>
+              <span className="text-sm font-medium text-slate-700">{t("common.phone")}</span>
               <input
                 type="tel"
                 required
@@ -115,7 +115,7 @@ export default function RegisterPage() {
             </label>
 
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">البريد الإلكتروني</span>
+              <span className="text-sm font-medium text-slate-700">{t("auth.email")}</span>
               <input
                 type="email"
                 required
@@ -126,7 +126,7 @@ export default function RegisterPage() {
             </label>
 
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">كلمة المرور</span>
+              <span className="text-sm font-medium text-slate-700">{t("auth.password")}</span>
               <PasswordInput
                 required
                 minLength={6}
@@ -147,13 +147,13 @@ export default function RegisterPage() {
             ) : null}
 
             <p className="text-xs leading-6 text-slate-500">
-              بإنشاء حساب، فإنك توافق على{" "}
+              {t("auth.registerAgreePrefix")}{" "}
               <Link href="/terms" className="font-medium text-emerald-700">
-                شروط الاستخدام
+                {t("auth.terms")}
               </Link>{" "}
-              و{" "}
+              {t("auth.registerAgreeAnd")}{" "}
               <Link href="/privacy" className="font-medium text-emerald-700">
-                سياسة الخصوصية
+                {t("auth.privacy")}
               </Link>
               .
             </p>
@@ -163,14 +163,14 @@ export default function RegisterPage() {
               disabled={loading}
               className="w-full rounded-2xl bg-emerald-600 px-4 py-3 font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
-              {loading ? "جاري الإنشاء..." : "إنشاء حساب"}
+              {loading ? t("auth.registerCreating") : t("auth.registerSubmit")}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            عندك حساب؟{" "}
+            {t("auth.hasAccount")}{" "}
             <Link href="/login" className="font-medium text-emerald-700">
-              سجل دخول
+              {t("auth.loginLinkAlt")}
             </Link>
           </p>
         </div>

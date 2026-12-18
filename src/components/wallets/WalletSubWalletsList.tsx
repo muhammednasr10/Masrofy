@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import WalletBalanceCell from "@/components/wallets/WalletBalanceCell";
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
 import { resolveWalletDisplayLabel } from "@/lib/wallets";
@@ -17,6 +18,8 @@ export default function WalletSubWalletsList({
   investments,
   currency,
 }: WalletSubWalletsListProps) {
+  const t = useTranslations();
+
   return (
     <ul className="space-y-2">
       {childWallets.map((child) => (
@@ -33,7 +36,7 @@ export default function WalletSubWalletsList({
             </span>
             <div className="min-w-0">
               <p className="wrap-text text-sm font-medium text-slate-900">{child.name}</p>
-              <p className="text-xs text-slate-500">{resolveWalletDisplayLabel(child)}</p>
+              <p className="text-xs text-slate-500">{resolveWalletDisplayLabel(child, t)}</p>
             </div>
           </div>
           <WalletBalanceCell

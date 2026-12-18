@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, Transaction, Wallet } from "@/lib/types/database";
 import { formatMoneyInput } from "@/lib/utils/money";
@@ -10,6 +11,7 @@ import {
   calculateWalletBalance,
   getInventoryNetAdjustment,
 } from "@/lib/wallets";
+import { translateMaybeWalletMessage } from "@/lib/wallets/message-keys";
 import {
   applyWalletInventoryBalance,
   type InventoryDifferenceClassification,
@@ -51,6 +53,13 @@ export function useWalletInventory(
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useTranslations();
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateMaybeWalletMessage(message, t) : null);
+    },
+    [t],
+  );
 
   useEffect(() => {
     const supabase = createClient();
@@ -134,7 +143,7 @@ export function useWalletInventory(
       const classification = classifications[preview.wallet.id] ?? "unknown";
 
       if (classification === "known" && !categoryIds[preview.wallet.id]) {
-        setError(`اختَر فئة للفرق في «${preview.wallet.name}».`);
+        reportError(`wallets.errInventoryCategory|${preview.wallet.name}`);
         setSaving(false);
         return;
       }
@@ -148,7 +157,7 @@ export function useWalletInventory(
       } = await supabase.auth.getUser();
 
       if (!user) {
-        throw new Error("يجب تسجيل الدخول أولاً.");
+        throw new Error("wallets.errLoginRequired");
       }
 
       for (const preview of mismatched) {
@@ -165,7 +174,9 @@ export function useWalletInventory(
       await onComplete();
       onClose();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "تعذر تحديث الأرصدة.");
+      reportError(
+        caught instanceof Error ? caught.message : "wallets.errInventoryUpdateFailed",
+      );
       setSaving(false);
       return;
     }

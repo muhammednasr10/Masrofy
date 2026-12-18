@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import PageLoading from "@/components/ui/PageLoading";
 import { createClient } from "@/lib/supabase/client";
 import { getSafeNextPath } from "@/lib/supabase/site-url";
 
 export default function AuthCallbackPage() {
+  const t = useTranslations();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -23,5 +25,5 @@ export default function AuthCallbackPage() {
     });
   }, [navigate]);
 
-  return <PageLoading label="جاري إكمال تسجيل الدخول..." />;
+  return <PageLoading label={t("auth.completingLogin")} />;
 }

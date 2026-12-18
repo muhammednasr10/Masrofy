@@ -1,4 +1,5 @@
 import { PlanComparisonChildRow } from "@/components/plan/PlanComparisonChildRow";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { formatCurrency } from "@/lib/utils/format";
 import type { PlanComparisonChildRow as PlanComparisonChild } from "@/lib/types/database";
 
@@ -43,6 +44,7 @@ export function PlanComparisonParentRow({
   childPlannedDrafts?: Record<string, string>;
   onChildPlannedChange?: (categoryId: string, value: string) => void;
 }) {
+  const t = useTranslations();
   const differenceClass =
     difference === 0
       ? "text-slate-500"
@@ -75,7 +77,11 @@ export function PlanComparisonParentRow({
                 type="button"
                 onClick={onToggle}
                 aria-expanded={open}
-                aria-label={open ? `إخفاء فئات ${name}` : `عرض فئات ${name}`}
+                aria-label={
+                  open
+                    ? t("plan.hideChildren", { name })
+                    : t("plan.showChildren", { name })
+                }
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100"
               >
                 <span className={`inline-block transition ${open ? "rotate-180" : ""}`}>▾</span>
@@ -87,7 +93,7 @@ export function PlanComparisonParentRow({
             {name}
           </span>
         </td>
-        <td data-label="المخطط" className="px-4 py-4 text-slate-700">
+        <td data-label={t("common.planned")} className="px-4 py-4 text-slate-700">
           {onPlannedChange ? (
             <input
               type="number"
@@ -96,7 +102,7 @@ export function PlanComparisonParentRow({
               inputMode="decimal"
               value={plannedDraft ?? ""}
               onChange={(event) => onPlannedChange(event.target.value)}
-              aria-label={`المخطط لفئة ${name}`}
+              aria-label={t("plan.plannedForCategoryAria", { name })}
               placeholder="0"
               className="w-full min-w-0 max-w-40 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500 md:w-28"
             />
@@ -104,13 +110,13 @@ export function PlanComparisonParentRow({
             formatCurrency(planned, currency)
           )}
         </td>
-        <td data-label="الواقع" className="px-4 py-4 font-medium text-slate-900">{formatCurrency(actual, currency)}</td>
-        <td data-label="الفرق" className={`px-4 py-4 font-medium ${differenceClass}`}>
+        <td data-label={t("common.actual")} className="px-4 py-4 font-medium text-slate-900">{formatCurrency(actual, currency)}</td>
+        <td data-label={t("common.difference")} className={`px-4 py-4 font-medium ${differenceClass}`}>
           {difference === 0
             ? formatCurrency(0, currency)
             : `${difference > 0 ? "+" : ""}${formatCurrency(difference, currency)}`}
         </td>
-        <td data-label="التقدم" className="px-4 py-4">
+        <td data-label={t("common.progress")} className="px-4 py-4">
           {planned > 0 ? (
             <div className="space-y-1">
               <div className="h-2 rounded-full bg-slate-100">

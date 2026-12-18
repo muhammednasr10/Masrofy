@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
   buildRecurringPayload,
@@ -12,6 +13,7 @@ import {
   skipRecurringDueTransaction,
   type RecurringFormState,
 } from "@/lib/recurring";
+import { translateMaybeRecurringMessage } from "@/lib/recurring/message-keys";
 import type { Category, RecurringTransaction, Transaction, Wallet } from "@/lib/types/database";
 
 export function useRecurringTransactions({
@@ -35,6 +37,19 @@ export function useRecurringTransactions({
   );
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const t = useTranslations();
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateMaybeRecurringMessage(message, t) : null);
+    },
+    [t],
+  );
+  const reportMessage = useCallback(
+    (message: string | null) => {
+      setMessage(message ? translateMaybeRecurringMessage(message, t) : null);
+    },
+    [t],
+  );
 
   const loadRecurrings = useCallback(async () => {
     const supabase = createClient();
@@ -44,14 +59,14 @@ export function useRecurringTransactions({
       .order("next_due_date", { ascending: true });
 
     if (loadError) {
-      setError(loadError.message);
+      reportError(loadError.message);
       setRecurrings([]);
     } else {
       setRecurrings((data ?? []) as RecurringTransaction[]);
     }
 
     setLoading(false);
-  }, []);
+  }, [reportError]);
 
   useEffect(() => {
     loadRecurrings();
@@ -98,13 +113,13 @@ export function useRecurringTransactions({
       setMessage(null);
 
       if (!form.walletId) {
-        setError("يجب اختيار محفظة.");
+        reportError("recurring.errWalletRequired");
         setSubmitting(false);
         return;
       }
 
       if (form.type === "expense" && !form.categoryId) {
-        setError("يجب اختيار فئة للمصروف المتكرر.");
+        reportError("recurring.errCategoryRequired");
         setSubmitting(false);
         return;
       }
@@ -115,7 +130,7 @@ export function useRecurringTransactions({
       } = await supabase.auth.getUser();
 
       if (!user) {
-        setError("يجب تسجيل الدخول أولاً.");
+        reportError("recurring.errLoginRequired");
         setSubmitting(false);
         return;
       }
@@ -135,7 +150,7 @@ export function useRecurringTransactions({
         .single();
 
       if (saveError) {
-        setError(saveError.message);
+        reportError(saveError.message);
         setSubmitting(false);
         return;
       }
@@ -148,11 +163,11 @@ export function useRecurringTransactions({
           : [...current, saved]
         ).sort((a, b) => a.next_due_date.localeCompare(b.next_due_date)),
       );
-      setMessage(editingId ? "تم حفظ تعديلات العملية المتكررة." : "تمت إضافة العملية المتكررة.");
+      reportMessage(editingId ? "recurring.msgUpdated" : "recurring.msgAdded");
       closeFormModal();
       setSubmitting(false);
     },
-    [form, editingId, closeFormModal],
+    [form, editingId, closeFormModal, reportError, reportMessage],
   );
 
   const registerDue = useCallback(
@@ -167,7 +182,7 @@ export function useRecurringTransactions({
       } = await supabase.auth.getUser();
 
       if (!user) {
-        setError("يجب تسجيل الدخول أولاً.");
+        reportError("recurring.errLoginRequired");
         setActingId(null);
         return;
       }
@@ -175,7 +190,7 @@ export function useRecurringTransactions({
       const result = await registerRecurringDueTransaction(supabase, user.id, recurring);
 
       if (!result.ok) {
-        setError(result.error === "already_registered" ? "تم تسجيل هذه الدفعة مسبقًا." : result.error);
+        reportError(result.error === "already_registered" ? "recurring.errAlreadyRegistered" : result.error);
         setActingId(null);
         return;
       }
@@ -192,10 +207,10 @@ export function useRecurringTransactions({
         onTransactionCreated?.(result.transaction);
       }
 
-      setMessage(`تم تسجيل «${recurring.title}» بنجاح.`);
+      reportMessage(`recurring.msgRegistered|${recurring.title}`);
       setActingId(null);
     },
-    [onTransactionCreated],
+    [onTransactionCreated, reportError, reportMessage],
   );
 
   const skipDue = useCallback(async (recurring: RecurringTransaction) => {
@@ -207,7 +222,7 @@ export function useRecurringTransactions({
     const result = await skipRecurringDueTransaction(supabase, recurring);
 
     if (!result.ok) {
-      setError(result.error);
+      reportError(result.error);
       setActingId(null);
       return;
     }
@@ -217,9 +232,9 @@ export function useRecurringTransactions({
         .map((item) => (item.id === recurring.id ? result.updatedRecurring : item))
         .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date)),
     );
-    setMessage(`تم تأجيل «${recurring.title}» للموعد التالي.`);
+    reportMessage(`recurring.msgSkipped|${recurring.title}`);
     setActingId(null);
-  }, []);
+  }, [reportError, reportMessage]);
 
   const toggleActive = useCallback(async (recurring: RecurringTransaction) => {
     setError(null);
@@ -234,14 +249,14 @@ export function useRecurringTransactions({
       .single();
 
     if (updateError) {
-      setError(updateError.message);
+      reportError(updateError.message);
       return;
     }
 
     setRecurrings((current) =>
       current.map((item) => (item.id === recurring.id ? (data as RecurringTransaction) : item)),
     );
-  }, []);
+  }, [reportError]);
 
   const deleteRecurring = useCallback(async (id: string) => {
     setError(null);
@@ -254,13 +269,13 @@ export function useRecurringTransactions({
       .eq("id", id);
 
     if (deleteError) {
-      setError(deleteError.message);
+      reportError(deleteError.message);
       return;
     }
 
     setRecurrings((current) => current.filter((item) => item.id !== id));
-    setMessage("تم حذف العملية المتكررة.");
-  }, []);
+    reportMessage("recurring.msgDeleted");
+  }, [reportError, reportMessage]);
 
   return {
     recurrings,

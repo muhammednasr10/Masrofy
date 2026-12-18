@@ -1,4 +1,7 @@
-import { formatCurrency } from "@/lib/utils/format";
+"use client";
+
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { useFormat } from "@/hooks/useFormat";
 
 type YearlyOverview = {
   rows: Array<{
@@ -23,23 +26,27 @@ export default function YearlyOverviewReport({
   overview: YearlyOverview;
   currency: string;
 }) {
+  const t = useTranslations();
+  const { formatCurrency } = useFormat();
+  const year = String(overview.year);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <article className="rounded-2xl bg-red-50 p-4">
-          <p className="text-xs text-red-700">مصروفات {overview.year}</p>
+          <p className="text-xs text-red-700">{t("reports.yearExpenses", { year })}</p>
           <p className="mt-1 text-xl font-semibold text-slate-900">
             {formatCurrency(overview.totals.expenses, currency)}
           </p>
         </article>
         <article className="rounded-2xl bg-emerald-50 p-4">
-          <p className="text-xs text-emerald-700">دخل {overview.year}</p>
+          <p className="text-xs text-emerald-700">{t("reports.yearIncome", { year })}</p>
           <p className="mt-1 text-xl font-semibold text-slate-900">
             {formatCurrency(overview.totals.income, currency)}
           </p>
         </article>
         <article className="rounded-2xl bg-slate-100 p-4">
-          <p className="text-xs text-slate-600">صافي {overview.year}</p>
+          <p className="text-xs text-slate-600">{t("reports.yearNet", { year })}</p>
           <p className="mt-1 text-xl font-semibold text-slate-900">
             {formatCurrency(overview.totals.balance, currency)}
           </p>
@@ -50,10 +57,10 @@ export default function YearlyOverviewReport({
         <table className="min-w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-              <th className="px-3 py-3 text-right font-medium">الشهر</th>
-              <th className="px-3 py-3 text-right font-medium">مصروفات</th>
-              <th className="px-3 py-3 text-right font-medium">دخل</th>
-              <th className="px-3 py-3 text-right font-medium">الصافي</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.monthColumn")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.expensesLabel")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.incomeLabel")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.netLabel")}</th>
             </tr>
           </thead>
           <tbody>

@@ -3,14 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTourTarget } from "@/components/guide/useTourTarget";
 import { useAddonAccess } from "@/hooks/useAddonAccess";
+import {
+  getGuideGoalTourSteps,
+  type GuideGoalTourId,
+} from "@/lib/guide/goal-tour-steps";
 import { markGuideTourCompleted } from "@/lib/guide/profile";
 import { GUIDE_QUICK_TOUR_STEPS, GUIDE_SETUP_HIGHLIGHTS, GUIDE_TOUR_STEPS } from "@/lib/guide/steps";
 import type { GuideSetupStepId, GuideTourStepDefinition } from "@/lib/guide/types";
+import { writePlanShowAdvanced } from "@/lib/plan/progressive-disclosure";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
 import { usePathname, useRouter } from "@/lib/router/navigation";
+import { writeWalletsShowAdvanced } from "@/lib/wallets/advanced-disclosure";
 
-type TourMode = "full" | "setup" | "quick";
+type TourMode = "full" | "setup" | "quick" | "goal";
 
 function accessibleTourSteps(tourSteps: GuideTourStepDefinition[]) {
   return tourSteps.length > 0 ? tourSteps : GUIDE_TOUR_STEPS;
@@ -37,10 +43,8 @@ export function useTourController() {
       }
 
       endingRef.current = true;
-      const shouldMark =
-        options?.markCompleted !== undefined
-          ? options.markCompleted
-          : modeRef.current === "full"; // quick/setup do not re-mark completion
+      // Only an explicit finish of the full tour marks completion — Esc / later do not.
+      const shouldMark = options?.markCompleted === true;
 
       setActive(false);
       setStepIndex(0);
@@ -100,6 +104,19 @@ export function useTourController() {
     beginTour(GUIDE_QUICK_TOUR_STEPS, "quick");
   }, [beginTour]);
 
+  const startGoalTour = useCallback(
+    (goalId: GuideGoalTourId) => {
+      if (goalId === "custody") {
+        writeWalletsShowAdvanced(true);
+      }
+      if (goalId === "plan") {
+        writePlanShowAdvanced(true);
+      }
+      beginTour(getGuideGoalTourSteps(goalId), "goal");
+    },
+    [beginTour],
+  );
+
   const startSetupHighlight = useCallback(
     (stepId: GuideSetupStepId) => {
       beginTour(GUIDE_SETUP_HIGHLIGHTS[stepId] ?? [], "setup");
@@ -153,7 +170,7 @@ export function useTourController() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        void endTour({ markCompleted: modeRef.current === "full" });
+        void endTour({ markCompleted: false });
       }
     }
 
@@ -162,7 +179,7 @@ export function useTourController() {
   }, [active, endTour]);
 
   const closeTour = useCallback(() => {
-    void endTour({ markCompleted: modeRef.current === "full" });
+    void endTour({ markCompleted: false });
   }, [endTour]);
 
   return useMemo(
@@ -175,6 +192,7 @@ export function useTourController() {
       waitingForTarget,
       startTour,
       startQuickTour,
+      startGoalTour,
       startSetupHighlight,
       endTour: (options?: { markCompleted?: boolean }) => {
         void endTour(options);
@@ -191,6 +209,7 @@ export function useTourController() {
       nextStep,
       prevStep,
       skipMissingTarget,
+      startGoalTour,
       startQuickTour,
       startSetupHighlight,
       startTour,

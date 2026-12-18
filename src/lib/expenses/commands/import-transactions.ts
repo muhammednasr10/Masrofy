@@ -18,17 +18,17 @@ export async function importExpenseTransactions(
   context.clearFeedback();
 
   if (!importWalletId) {
-    context.setError("يجب اختيار محفظة للاستيراد.");
+    context.setError("expenses.errImportWallet");
     return;
   }
 
   if (!isBrowserOnline()) {
-    context.setError("استيراد العمليات يحتاج اتصالاً بالإنترنت.");
+    context.setError("expenses.errImportNeedsOnline");
     return;
   }
 
   if (rows.length === 0) {
-    context.setError("لا توجد عمليات صالحة للاستيراد.");
+    context.setError("expenses.errImportEmpty");
     return;
   }
 
@@ -78,10 +78,10 @@ export async function importExpenseTransactions(
     }
 
     applyExpenseSnapshot(context, nextSnapshot);
-    context.setMessage(`تم استيراد ${(insertedRows ?? []).length} عملية بنجاح.`);
+    context.setMessage(`expenses.msgImportSuccess|${(insertedRows ?? []).length}`);
     context.router.refresh();
   } catch (importError) {
-    context.setError(importError instanceof Error ? importError.message : "تعذر استيراد العمليات.");
+    context.setError(importError instanceof Error ? importError.message : "expenses.errImportFailed");
   } finally {
     context.setSubmitting(false);
   }

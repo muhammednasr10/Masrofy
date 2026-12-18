@@ -37,6 +37,8 @@ export type Profile = {
   subscription_note: string | null;
   last_sign_in_at?: string | null;
   last_seen_at?: string | null;
+  cash_hard_block?: boolean;
+  custody_hard_block?: boolean;
   created_at: string;
 };
 

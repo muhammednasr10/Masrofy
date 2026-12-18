@@ -2,6 +2,7 @@
 
 import ExpensesToolbar from "@/components/expenses/ExpensesToolbar";
 import TransactionsTable from "@/components/expenses/TransactionsTable";
+import ContextualTip from "@/components/ui/ContextualTip";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { TransactionFilters } from "@/lib/expenses/filters";
 import type { OfflineTransaction } from "@/lib/offline/types";
@@ -40,6 +41,11 @@ export default function ExpensesTransactionLog({
 
   return (
     <div className="space-y-4">
+      <ContextualTip
+        tipId="expenses-add"
+        title={t("tips.expenses.title")}
+        body={t("tips.expenses.body")}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 data-tour="expenses-heading" className="text-base font-semibold text-slate-900">
           {t("expenses.transactionLog")}

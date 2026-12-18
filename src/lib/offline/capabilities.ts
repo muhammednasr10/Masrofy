@@ -1,16 +1,11 @@
-/** What the offline queue currently supports — keep the banner honest. */
-export const OFFLINE_CAPABILITIES = {
-  ar: [
-    "إضافة وتعديل وحذف المصروفات/الدخل",
-    "تحويل بين المحافظ (هيترفع عند عودة النت)",
-  ],
-  en: [
-    "Add, edit, and delete expenses/income",
-    "Wallet transfers (sync when back online)",
-  ],
-} as const;
+/** Offline banner capability lines — translate with t(key). */
+export const OFFLINE_CAPABILITY_KEYS = [
+  "offline.canExpenses",
+  "offline.canTransfers",
+] as const;
 
-export const OFFLINE_NOT_YET = {
-  ar: ["الأمانات والديون", "الاستيراد والتقارير", "طلبات الاشتراك والإضافات"],
-  en: ["Custody and debts", "Import and reports", "Subscription and addon requests"],
-} as const;
+export const OFFLINE_NOT_YET_KEYS = [
+  "offline.notCustodyDebts",
+  "offline.notImportReports",
+  "offline.notSubscriptions",
+] as const;

@@ -60,32 +60,32 @@ export function validateCreditRepayForm(
   wallets: Wallet[],
 ) {
   if (!form.fromWalletId || !form.toWalletId) {
-    return "اختَر محفظة الدفع ومحفظة الكريديت.";
+    return "wallets.errCreditRepayPickWallets";
   }
 
   if (form.fromWalletId === form.toWalletId) {
-    return "اختَر محفظتين مختلفتين.";
+    return "wallets.errCreditRepayDistinct";
   }
 
   const fromWallet = wallets.find((wallet) => wallet.id === form.fromWalletId);
   const toWallet = wallets.find((wallet) => wallet.id === form.toWalletId);
 
   if (!fromWallet || isCreditWallet(fromWallet)) {
-    return "محفظة الدفع لازم تكون كاش أو ديبت (مش كريديت).";
+    return "wallets.errCreditRepayFromCash";
   }
 
   if (!toWallet || !isCreditWallet(toWallet)) {
-    return "اختَر محفظة كريديت للسداد.";
+    return "wallets.errCreditRepayToCredit";
   }
 
   const amount = Number(form.amount);
 
   if (Number.isNaN(amount) || amount <= 0) {
-    return "أدخل مبلغ سداد صحيح.";
+    return "wallets.errCreditRepayAmount";
   }
 
   if (!form.transactionDate) {
-    return "اختَر تاريخ السداد.";
+    return "wallets.errCreditRepayDate";
   }
 
   return null;

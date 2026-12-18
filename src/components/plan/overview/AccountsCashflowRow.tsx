@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { AccountsCashflowComparisonRow } from "@/lib/plan/accounts-cashflow";
 import { formatCurrency } from "@/lib/utils/format";
 
@@ -64,6 +65,7 @@ export default function AccountsCashflowRow({
   onIncomeChange?: (value: string) => void;
   onExpenseChange?: (value: string) => void;
 }) {
+  const t = useTranslations();
   const actual = row.actual;
 
   return (
@@ -75,21 +77,21 @@ export default function AccountsCashflowRow({
         {row.label}
       </td>
       <td
-        data-label="النوع"
+        data-label={t("plan.colType")}
         className="w-14 whitespace-nowrap px-2 py-3 text-center text-[11px] text-slate-500"
       >
         <DualStack
-          planNode={<span>خطة</span>}
-          actualNode={<span>واقع</span>}
+          planNode={<span>{t("plan.planShort")}</span>}
+          actualNode={<span>{t("plan.actualShort")}</span>}
         />
       </td>
-      <td data-label="أول الشهر" className="px-4 py-3 text-center">
+      <td data-label={t("plan.colMonthStart")} className="px-4 py-3 text-center">
         <DualStack
           planNode={<MoneyText value={row.plan.opening} currency={currency} />}
           actualNode={<MoneyText value={actual?.opening ?? null} currency={currency} />}
         />
       </td>
-      <td data-label="الدخل" className="px-4 py-3 text-center">
+      <td data-label={t("common.income")} className="px-4 py-3 text-center">
         <DualStack
           planNode={
             editable && onIncomeChange ? (
@@ -109,7 +111,7 @@ export default function AccountsCashflowRow({
           actualNode={<MoneyText value={actual?.income ?? null} currency={currency} />}
         />
       </td>
-      <td data-label="المصروف" className="px-4 py-3 text-center">
+      <td data-label={t("plan.colExpense")} className="px-4 py-3 text-center">
         <DualStack
           planNode={
             editable && onExpenseChange ? (
@@ -129,13 +131,13 @@ export default function AccountsCashflowRow({
           actualNode={<MoneyText value={actual?.expense ?? null} currency={currency} />}
         />
       </td>
-      <td data-label="صافي الشهر" className="px-4 py-3 text-center">
+      <td data-label={t("plan.colMonthNet")} className="px-4 py-3 text-center">
         <DualStack
           planNode={<MoneyText value={row.plan.net} currency={currency} />}
           actualNode={<MoneyText value={actual?.net ?? null} currency={currency} />}
         />
       </td>
-      <td data-label="المبلغ المتوقع نهاية الشهر" className="px-4 py-3 text-center">
+      <td data-label={t("plan.colExpectedMonthEnd")} className="px-4 py-3 text-center">
         <DualStack
           planNode={
             <MoneyText value={row.plan.closing} currency={currency} emphasize />

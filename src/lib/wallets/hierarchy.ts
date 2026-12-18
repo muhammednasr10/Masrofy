@@ -136,11 +136,11 @@ export function walletHasChildren(walletId: string, wallets: Wallet[]) {
 
 export function getWalletTypeLabel(wallet: Wallet) {
   if (wallet.card_kind === "debit") {
-    return "بطاقة خصم";
+    return "wallets.cardDebitShort";
   }
 
   if (wallet.card_kind === "credit") {
-    return "بطاقة ائتمان";
+    return "wallets.cardCreditShort";
   }
 
   return null;
@@ -329,15 +329,20 @@ export function getWalletSelectGroupLabel(wallet: Wallet) {
   return `${wallet.icon} ${wallet.name}`;
 }
 
+type Translate = (key: string, params?: Record<string, string>) => string;
+
 export function getWalletSelectOptionLabel(
   wallet: Wallet,
   role: "standalone" | "parent" | "child" = "standalone",
+  t?: Translate,
 ) {
-  const typeLabel = getWalletTypeLabel(wallet);
+  const typeKey = getWalletTypeLabel(wallet);
+  const typeLabel = typeKey ? (t ? t(typeKey) : typeKey) : null;
   const base = `${wallet.icon} ${wallet.name}`;
 
   if (role === "parent") {
-    return `${base} — رئيسية`;
+    const parentRole = t ? t("wallets.selectParentRole") : "wallets.selectParentRole";
+    return `${base} — ${parentRole}`;
   }
 
   if (role === "child") {

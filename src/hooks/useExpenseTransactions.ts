@@ -16,10 +16,13 @@ import {
   submitExpenseTransaction,
   type ExpenseTransactionCommandContext,
 } from "@/hooks/expense-transaction-commands";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "@/lib/router/navigation";
 import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/expenses";
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
+import { getExpenseEditBlockReason } from "@/lib/expenses/edit-guards";
 import type { ParsedImportRow } from "@/lib/expenses/import-csv";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import { listCustodyPartyNames } from "@/lib/custody/custody-from-transaction";
 import {
   parseCustodyFundingDraft,
@@ -83,7 +86,20 @@ export function useExpenseTransactions({
   ingestCategory,
   categories,
 }: UseExpenseTransactionsOptions) {
+  const t = useTranslations();
   const router = useRouter();
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateExpenseFeedback(message, t) : null);
+    },
+    [setError, t],
+  );
+  const reportMessage = useCallback(
+    (message: string | null) => {
+      setMessage(message ? translateExpenseFeedback(message, t) : null);
+    },
+    [setMessage, t],
+  );
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [walletId, setWalletId] = useState("");
@@ -182,17 +198,9 @@ export function useExpenseTransactions({
   }
 
   function openEditTransaction(transaction: OfflineTransaction) {
-    if (transaction.type === "transfer" || transaction.type === "custody") {
-      setError(
-        transaction.type === "custody"
-          ? "لا يمكن تعديل حركات الأمانة من هنا."
-          : "لا يمكن تعديل عمليات التحويل من هنا.",
-      );
-      return;
-    }
-
-    if (transaction.offlinePending) {
-      setError("لا يمكن تعديل عملية محفوظة محلياً قبل مزامنتها.");
+    const blockReason = getExpenseEditBlockReason(transaction);
+    if (blockReason) {
+      reportError(blockReason);
       return;
     }
 
@@ -227,8 +235,8 @@ export function useExpenseTransactions({
       categories,
       setSubmitting,
       clearFeedback,
-      setError,
-      setMessage,
+      setError: reportError,
+      setMessage: reportMessage,
       setTransactions,
       setMonthTransactions,
       setBalanceTransactions,
@@ -243,7 +251,7 @@ export function useExpenseTransactions({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const parsedFunding = parseCustodyFundingDraft(custodyFunding);
     if (parsedFunding.error) {
-      setError(parsedFunding.error);
+      reportError(parsedFunding.error);
       return;
     }
     await submitExpenseTransaction(event, commandContext());

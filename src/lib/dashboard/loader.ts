@@ -23,6 +23,8 @@ import { countMissingDefaultCategories } from "@/lib/categories/import-defaults"
 import { getOperationalWallets, summarizePortfolioWealth } from "@/lib/wallets";
 import { countWalletKinds, type WalletKindCounts } from "@/lib/wallets/kind-counts";
 import { deleteBalanceAdjustmentTransactions } from "@/lib/wallets/set-current-balance";
+import { loadBalanceTransactions } from "@/lib/transactions/wallet-nets";
+import { TRANSACTION_LIST_HARD_LIMIT } from "@/lib/transactions/query-bounds";
 
 export type DashboardData = {
   profile: Pick<Profile, "full_name" | "currency"> | null;
@@ -77,7 +79,7 @@ export async function loadDashboardData(
   const [
     { data: transactions },
     { data: wallets },
-    { data: allTransactions },
+    allTransactions,
     { data: investments },
     { data: categoryRows },
     { data: friendships },
@@ -92,9 +94,10 @@ export async function loadDashboardData(
       .from("transactions")
       .select("*, categories(name, icon, color), wallets(name, icon, color)")
       .gte("transaction_date", month.start)
-      .lte("transaction_date", month.end),
+      .lte("transaction_date", month.end)
+      .limit(TRANSACTION_LIST_HARD_LIMIT),
     supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
-    supabase.from("transactions").select("id, wallet_id, amount, type, transfer_role, transaction_date"),
+    loadBalanceTransactions(supabase),
     supabase.from("investments").select("*"),
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
     userId
@@ -139,7 +142,7 @@ export async function loadDashboardData(
   }));
   const portfolio = summarizePortfolioWealth(
     typedWallets,
-    (allTransactions ?? []) as Transaction[],
+    allTransactions as Transaction[],
     (investments ?? []) as Investment[],
     custodyAllocations,
   );

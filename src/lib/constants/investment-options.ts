@@ -1,12 +1,12 @@
 import type { CollectionPeriod, InvestmentType } from "@/lib/types/database";
 
-export const investmentTypeOptions: Array<{ value: InvestmentType; label: string }> = [
-  { value: "stock", label: "أسهم" },
-  { value: "gold", label: "ذهب" },
-  { value: "crypto", label: "عملات رقمية" },
-  { value: "fund", label: "صناديق استثمار" },
-  { value: "real_estate", label: "عقار" },
-  { value: "other", label: "أخرى" },
+export const investmentTypeOptions: Array<{ value: InvestmentType; labelKey: string }> = [
+  { value: "stock", labelKey: "investments.typeStock" },
+  { value: "gold", labelKey: "investments.typeGold" },
+  { value: "crypto", labelKey: "investments.typeCrypto" },
+  { value: "fund", labelKey: "investments.typeFund" },
+  { value: "real_estate", labelKey: "investments.typeRealEstate" },
+  { value: "other", labelKey: "investments.typeOther" },
 ];
 
 export const investmentIconOptions = [
@@ -42,12 +42,18 @@ export const investmentColorOptions = [
 export const defaultInvestmentIcon = investmentIconOptions[0];
 export const defaultInvestmentColor = investmentColorOptions[0];
 
-export const investmentUnitOptions = ["سهم", "جرام", "وحدة", "عملة", "متر"];
+export const investmentUnitOptions: Array<{ value: string; labelKey: string }> = [
+  { value: "سهم", labelKey: "investments.unitShare" },
+  { value: "جرام", labelKey: "investments.unitGram" },
+  { value: "وحدة", labelKey: "investments.unitUnit" },
+  { value: "عملة", labelKey: "investments.unitCurrency" },
+  { value: "متر", labelKey: "investments.unitMeter" },
+];
 
 export const collectionPeriodOptions: Array<{
   value: CollectionPeriod;
-  label: string;
+  labelKey: string;
 }> = [
-  { value: "monthly", label: "شهري" },
-  { value: "annual", label: "سنوي" },
+  { value: "monthly", labelKey: "investments.periodMonthly" },
+  { value: "annual", labelKey: "investments.periodAnnual" },
 ];

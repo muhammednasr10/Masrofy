@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { OverviewPeriodRow } from "@/lib/plan/overview-rates";
 import { formatCurrency } from "@/lib/utils/format";
 
@@ -10,6 +11,7 @@ export default function OverviewPeriodReadRow({
   row: OverviewPeriodRow;
   currency: string;
 }) {
+  const t = useTranslations();
   const current = Boolean(row.isCurrentPeriod);
   const plannedIncome = row.plannedIncome ?? row.income;
   const plannedExpense = row.plannedExpense ?? row.expense;
@@ -39,37 +41,57 @@ export default function OverviewPeriodReadRow({
         {row.label}
         {current ? (
           <span className="ms-2 rounded-md bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-800">
-            الشهر المفتوح
+            {t("plan.openMonthBadge")}
           </span>
         ) : null}
       </td>
       <td
-        data-label="الدخل"
+        data-label={t("common.income")}
         className={`px-4 py-3 ${incomeClass}`}
-        title={current ? `المخطط: ${formatCurrency(plannedIncome, currency)}` : undefined}
+        title={
+          current
+            ? t("plan.plannedAmountTitle", {
+                amount: formatCurrency(plannedIncome, currency),
+              })
+            : undefined
+        }
       >
         {formatCurrency(row.income, currency)}
-        {current ? <span className="block text-xs font-normal text-slate-400">واقع</span> : null}
+        {current ? (
+          <span className="block text-xs font-normal text-slate-400">{t("plan.actualShort")}</span>
+        ) : null}
       </td>
       <td
-        data-label="المصروف"
+        data-label={t("plan.colExpense")}
         className={`px-4 py-3 ${expenseClass}`}
-        title={current ? `المخطط: ${formatCurrency(plannedExpense, currency)}` : undefined}
+        title={
+          current
+            ? t("plan.plannedAmountTitle", {
+                amount: formatCurrency(plannedExpense, currency),
+              })
+            : undefined
+        }
       >
         {formatCurrency(row.expense, currency)}
-        {current ? <span className="block text-xs font-normal text-slate-400">واقع</span> : null}
+        {current ? (
+          <span className="block text-xs font-normal text-slate-400">{t("plan.actualShort")}</span>
+        ) : null}
       </td>
       <td
-        data-label="الفرق"
+        data-label={t("common.difference")}
         className={`px-4 py-3 font-medium ${differenceClass}`}
         title={
-          current ? `فرق المخطط: ${formatCurrency(plannedDifference, currency)}` : undefined
+          current
+            ? t("plan.plannedDiffTitle", {
+                amount: formatCurrency(plannedDifference, currency),
+              })
+            : undefined
         }
       >
         {formatCurrency(row.difference, currency)}
       </td>
       <td
-        data-label="الفرق التراكمي"
+        data-label={t("plan.cumulativeDifference")}
         className={`px-4 py-3 font-semibold ${
           row.cumulativeDifference >= 0 ? "text-emerald-800" : "text-red-700"
         }`}

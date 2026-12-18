@@ -12,7 +12,7 @@ describe("validateWalletTransferForm", () => {
         ...emptyWalletTransferForm("anoda"),
         amount: "800",
       }),
-    ).toBe("اختر المحفظة المصدر والوجهة.");
+    ).toBe("wallets.errTransferPickWallets");
   });
 });
 
@@ -23,7 +23,7 @@ describe("getWalletTransferErrorMessage", () => {
         code: "22P02",
         message: 'invalid input syntax for type uuid: ""',
       }),
-    ).toBe("بيانات التحويل غير مكتملة. تأكد من اختيار المحفظتين والتاريخ.");
+    ).toBe("wallets.errTransferIncomplete");
   });
 
   it("explains a missing transfer RPC", () => {
@@ -33,8 +33,6 @@ describe("getWalletTransferErrorMessage", () => {
         message:
           "Could not find the function public.transfer_between_own_wallets in the schema cache",
       }),
-    ).toBe(
-      "دالة التحويل غير موجودة على قاعدة البيانات. طبّق ملف الهجرة 034_ensure_wallet_transfers.sql.",
-    );
+    ).toBe("wallets.errTransferRpcMissing");
   });
 });

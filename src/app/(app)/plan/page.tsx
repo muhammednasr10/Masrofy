@@ -9,6 +9,7 @@ import PlanWealthForecast from "@/components/plan/PlanWealthForecast";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import PageLoading from "@/components/ui/PageLoading";
 import { getParentCategories } from "@/lib/categories/hierarchy";
 import { isExpenseCategory } from "@/lib/categories/flow";
 import { filterMonthComparisonExpenseRows } from "@/lib/plan/horizon-visibility";
@@ -23,10 +24,10 @@ import {
 import { useSearchParams } from "@/lib/router/navigation";
 import { usePlanPage } from "@/hooks/usePlanPage";
 
-const PLAN_TAB_LABELS: Record<PlanTab, string> = {
-  month: "الشهر",
-  horizon: "وضع الخطة",
-  accounts: "حسابات",
+const PLAN_TAB_LABEL_KEYS: Record<PlanTab, string> = {
+  month: "plan.tabs.month",
+  horizon: "plan.tabs.horizon",
+  accounts: "plan.tabs.accounts",
 };
 
 export default function PlanPage() {
@@ -62,7 +63,7 @@ export default function PlanPage() {
   const [showAdvanced, setShowAdvanced] = useState(() => readPlanShowAdvanced());
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{t("plan.loading")}</p>;
+    return <PageLoading label={t("plan.loading")} />;
   }
 
   const advancedVisible = shouldShowAdvancedPlanTabs(comparison.hasPlan, showAdvanced);
@@ -115,18 +116,19 @@ export default function PlanPage() {
 
       <FeedbackBanner error={error} message={message} />
 
-      <PlanOverviewCards comparison={comparison} currency={currency} />
-
       {advancedVisible ? (
-        <PlanWealthForecast
-          monthStart={wealthForecast.monthStart}
-          expectedMonthEnd={wealthForecast.expectedMonthEnd}
-          expectedYearEnd={wealthForecast.expectedYearEnd}
-          monthsLeftInYear={wealthForecast.monthsLeftInYear}
-          planYear={planYear}
-          yearForecastSource={wealthForecast.yearForecastSource}
-          currency={currency}
-        />
+        <>
+          <PlanOverviewCards comparison={comparison} currency={currency} />
+          <PlanWealthForecast
+            monthStart={wealthForecast.monthStart}
+            expectedMonthEnd={wealthForecast.expectedMonthEnd}
+            expectedYearEnd={wealthForecast.expectedYearEnd}
+            monthsLeftInYear={wealthForecast.monthsLeftInYear}
+            planYear={planYear}
+            yearForecastSource={wealthForecast.yearForecastSource}
+            currency={currency}
+          />
+        </>
       ) : null}
 
       <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
@@ -142,12 +144,13 @@ export default function PlanPage() {
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              {PLAN_TAB_LABELS[tabId]}
+              {t(PLAN_TAB_LABEL_KEYS[tabId])}
             </button>
           ))}
           {!advancedVisible ? (
             <button
               type="button"
+              data-tour="plan-advanced"
               onClick={() => {
                 setShowAdvanced(true);
                 writePlanShowAdvanced(true);
@@ -156,7 +159,11 @@ export default function PlanPage() {
             >
               {t("plan.showAdvanced")}
             </button>
-          ) : null}
+          ) : (
+            <span data-tour="plan-advanced" className="sr-only">
+              {t("plan.showAdvanced")}
+            </span>
+          )}
         </div>
 
         {planTab === "accounts" && advancedVisible ? (

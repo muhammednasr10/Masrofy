@@ -22,6 +22,7 @@ import {
   parseVoiceExpenseAudio,
   type VoiceCategoryHint,
 } from "@/lib/expenses/voice-parse-server";
+import { consumeAiParseQuota } from "./ai-parse-rate-limit";
 
 let goldPriceCache: { quote: GoldPriceQuote; expiresAt: number } | null = null;
 const GOLD_PRICE_CACHE_MS = 5 * 60 * 1000;
@@ -341,6 +342,17 @@ async function handleParseVoiceExpense(request: Request) {
       );
     }
 
+    const quota = await consumeAiParseQuota(auth.user.id, "voice");
+    if (!quota.allowed) {
+      return Response.json(
+        { error: quota.message },
+        {
+          status: 429,
+          headers: { "Retry-After": String(quota.retryAfterSec) },
+        },
+      );
+    }
+
     const form = await request.formData();
     const transcriptEntry = form.get("transcript");
     const audioEntry = form.get("audio");
@@ -413,6 +425,17 @@ async function handleParseImageExpense(request: Request) {
       return Response.json(
         { error: "تحليل الصور غير مفعّل: ضيف OPENAI_API_KEY على السيرفر." },
         { status: 503 },
+      );
+    }
+
+    const quota = await consumeAiParseQuota(auth.user.id, "image");
+    if (!quota.allowed) {
+      return Response.json(
+        { error: quota.message },
+        {
+          status: 429,
+          headers: { "Retry-After": String(quota.retryAfterSec) },
+        },
       );
     }
 

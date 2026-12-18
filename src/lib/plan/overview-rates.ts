@@ -1,6 +1,7 @@
 export {
   OVERVIEW_VIEWS,
   OVERVIEW_VIEW_LABELS,
+  OVERVIEW_VIEW_LABEL_KEYS,
   convertCadenceAmount,
   defaultOverviewRangeEnd,
   isOverviewRangeReady,

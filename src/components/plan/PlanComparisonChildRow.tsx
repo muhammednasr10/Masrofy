@@ -1,3 +1,4 @@
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { formatCurrency } from "@/lib/utils/format";
 import type { PlanComparisonChildRow as PlanComparisonChild } from "@/lib/types/database";
 
@@ -14,6 +15,7 @@ export function PlanComparisonChildRow({
   plannedDraft?: string;
   onPlannedChange?: (value: string) => void;
 }) {
+  const t = useTranslations();
   const planned = onPlannedChange
     ? Number(plannedDraft || 0)
     : child.planned;
@@ -30,7 +32,7 @@ export function PlanComparisonChildRow({
           {child.name}
         </span>
       </td>
-      <td data-label="المخطط" className="px-4 py-3 text-slate-500">
+      <td data-label={t("common.planned")} className="px-4 py-3 text-slate-500">
         {onPlannedChange ? (
           <input
             type="number"
@@ -39,7 +41,7 @@ export function PlanComparisonChildRow({
             inputMode="decimal"
             value={plannedDraft ?? ""}
             onChange={(event) => onPlannedChange(event.target.value)}
-            aria-label={`المخطط لفئة ${child.name}`}
+            aria-label={t("plan.plannedForCategoryAria", { name: child.name })}
             placeholder="0"
             className="w-full min-w-0 max-w-40 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 md:w-28"
           />
@@ -49,15 +51,15 @@ export function PlanComparisonChildRow({
           "—"
         )}
       </td>
-      <td data-label="الواقع" className="px-4 py-3 font-medium text-slate-800">
+      <td data-label={t("common.actual")} className="px-4 py-3 font-medium text-slate-800">
         {formatCurrency(child.actual, currency)}
       </td>
-      <td data-label="الفرق" className="px-4 py-3 text-slate-500">
+      <td data-label={t("common.difference")} className="px-4 py-3 text-slate-500">
         {onPlannedChange
           ? formatCurrency(child.actual - planned, currency)
           : "—"}
       </td>
-      <td data-label="التقدم" className="px-4 py-3 text-slate-500">{share}</td>
+      <td data-label={t("common.progress")} className="px-4 py-3 text-slate-500">{share}</td>
     </tr>
   );
 }

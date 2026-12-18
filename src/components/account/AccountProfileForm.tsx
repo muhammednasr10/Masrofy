@@ -101,7 +101,7 @@ export default function AccountProfileForm({
           >
             {currencyOptions.map((option) => (
               <option key={option.code} value={option.code}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>

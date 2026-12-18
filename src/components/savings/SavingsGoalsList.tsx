@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import EmptyState from "@/components/ui/EmptyState";
 import type { SavingsGoal } from "@/lib/types/database";
 import {
   getSavingsGoalProgress,
@@ -23,8 +25,10 @@ export default function SavingsGoalsList({
   onAddContribution,
   onDelete,
 }: SavingsGoalsListProps) {
+  const t = useTranslations();
+
   if (goals.length === 0) {
-    return <p className="mt-4 text-sm text-slate-500">ابدأ بإضافة أول هدف ادّخار.</p>;
+    return <EmptyState message={t("savings.empty")} />;
   }
 
   return (
@@ -46,19 +50,23 @@ export default function SavingsGoalsList({
                   {goal.icon} {goal.name}
                   {goal.is_completed ? (
                     <span className="mr-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
-                      مكتمل
+                      {t("savings.completed")}
                     </span>
                   ) : null}
                   {overdue ? (
                     <span className="mr-2 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700">
-                      متأخر
+                      {t("savings.overdue")}
                     </span>
                   ) : null}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  {formatCurrency(Number(goal.current_amount), currency)} من{" "}
-                  {formatCurrency(Number(goal.target_amount), currency)}
-                  {goal.target_date ? ` • حتى ${formatDate(goal.target_date)}` : ""}
+                  {t("savings.ofAmount", {
+                    current: formatCurrency(Number(goal.current_amount), currency),
+                    target: formatCurrency(Number(goal.target_amount), currency),
+                  })}
+                  {goal.target_date
+                    ? t("savings.until", { date: formatDate(goal.target_date) })
+                    : ""}
                 </p>
               </div>
               <p className="shrink-0 text-sm font-semibold" style={{ color: goal.color }}>
@@ -75,7 +83,7 @@ export default function SavingsGoalsList({
 
             {!goal.is_completed ? (
               <p className="mt-2 text-xs text-slate-500">
-                متبقي {formatCurrency(remaining, currency)}
+                {t("savings.remaining", { amount: formatCurrency(remaining, currency) })}
               </p>
             ) : null}
 
@@ -86,7 +94,7 @@ export default function SavingsGoalsList({
                   onClick={() => onAddContribution(goal)}
                   className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700"
                 >
-                  + إيداع
+                  {t("savings.deposit")}
                 </button>
               ) : null}
               <button
@@ -94,14 +102,14 @@ export default function SavingsGoalsList({
                 onClick={() => onEdit(goal)}
                 className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
               >
-                تعديل
+                {t("savings.edit")}
               </button>
               <button
                 type="button"
                 onClick={() => onDelete(goal.id)}
                 className="rounded-full px-3 py-1.5 text-xs text-slate-500 transition hover:bg-white hover:text-red-600"
               >
-                حذف
+                {t("common.delete")}
               </button>
             </div>
           </li>

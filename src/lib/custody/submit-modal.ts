@@ -40,7 +40,7 @@ export async function submitCustodyModal(
       movementDate: form.movementDate,
       note: form.note,
     });
-    return "تم استلام الأمانة وزيادة رصيد المحفظة.";
+    return "custody.msgReceived";
   }
 
   if (kind === "allocate") {
@@ -56,7 +56,7 @@ export async function submitCustodyModal(
       note: form.note,
       personalAvailable: actual - custodyOnWallet,
     });
-    return "تم حجز الأمانة من الرصيد الحالي بدون زيادة الرصيد.";
+    return "custody.msgAllocated";
   }
 
   if (kind === "return") {
@@ -70,7 +70,7 @@ export async function submitCustodyModal(
       note: form.note,
       walletActualBalance: actual,
     });
-    return "تم رد الأمانة وإنقاص الرصيد والمتبقي.";
+    return "custody.msgReturned";
   }
 
   if (kind === "transfer") {
@@ -82,12 +82,12 @@ export async function submitCustodyModal(
       movementDate: form.movementDate,
       note: form.note,
     });
-    return "تم نقل الأمانة بين المحافظ.";
+    return "custody.msgTransferred";
   }
 
   if (kind === "attach") {
     if (!form.expenseTransactionId || !form.custodyId) {
-      throw new Error("اختَر المصروف والأمانة.");
+      throw new Error("custody.errPickExpenseAndCustody");
     }
     const expense = input.recentExpenses.find((row) => row.id === form.expenseTransactionId);
     await spendCustodyTowardExpense(supabase, {
@@ -97,7 +97,7 @@ export async function submitCustodyModal(
       note: form.note || "ربط مصروف سابق بأمانة",
       lines: [{ custodyId: form.custodyId, amount }],
     });
-    return "تم ربط المصروف بالأمانة وتخفيض المطالبة.";
+    return "custody.msgAttached";
   }
 
   await adjustCustodyClaim(supabase, {
@@ -108,5 +108,5 @@ export async function submitCustodyModal(
     note: form.note || "تخفيض مطالبة بسبب عجز أمانة",
     reduce: true,
   });
-  return "تم تخفيض مطالبة الأمانة.";
+  return "custody.msgAdjusted";
 }

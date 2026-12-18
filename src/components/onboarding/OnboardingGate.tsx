@@ -6,9 +6,8 @@ import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { AddonAccessProvider } from "@/components/subscriptions/AddonAccessProvider";
 
 /**
- * Soft onboarding: the blocking wizard is no longer forced.
- * First-run UX lives in the User Guide (welcome + checklist + tour).
- * OnboardingProvider remains available for any legacy helpers.
+ * Soft onboarding only: the blocking wizard is not mounted.
+ * First-run UX lives in the User Guide (checklist + goal tours + optional full tour).
  */
 export default function OnboardingGate({ children }: { children: React.ReactNode }) {
   return (

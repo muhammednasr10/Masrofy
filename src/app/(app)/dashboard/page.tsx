@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import DashboardView from "@/components/dashboard/DashboardView";
-import { useLocale } from "@/components/i18n/LocaleProvider";
+import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
 import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
 import PageLoading from "@/components/ui/PageLoading";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
@@ -8,6 +8,7 @@ import { loadDashboardData, type DashboardData } from "@/lib/dashboard";
 import { createClient } from "@/lib/supabase/client";
 
 export default function DashboardPage() {
+  const t = useTranslations();
   const { locale } = useLocale();
   const { referenceDate } = useSelectedMonth();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -40,7 +41,7 @@ export default function DashboardPage() {
   }, [locale, referenceDate, refreshToken]);
 
   if (!data) {
-    return <PageLoading label="جاري تحميل الملخص..." />;
+    return <PageLoading label={t("dashboard.loading")} />;
   }
 
   return <DashboardView data={data} />;

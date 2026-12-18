@@ -1,6 +1,7 @@
 import { memo } from "react";
 import InvestmentRowActions from "@/components/investments/InvestmentRowActions";
 import type { InvestmentRow, InvestmentRowHandlers } from "@/components/investments/investment-row";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { investmentTypeOptions } from "@/lib/constants/investment-options";
 import { formatProfitPeriod, getLatestProfitEntry } from "@/lib/investments/profit-entries";
 import {
@@ -33,12 +34,14 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
   reorderingId: string | null;
   onMoveInvestment: (investmentId: string, direction: "up" | "down") => void;
 } & InvestmentRowHandlers) {
+  const t = useTranslations();
   const { investment, profit, returnPercent, collectionStatus, daysUntilCollection, displayValue } =
     row;
   const latestProfitEntry = getLatestProfitEntry(profitEntries);
-  const typeLabel =
-    investmentTypeOptions.find((item) => item.value === investment.investment_type)?.label ??
-    investment.investment_type;
+  const typeKey = investmentTypeOptions.find(
+    (item) => item.value === investment.investment_type,
+  )?.labelKey;
+  const typeLabel = typeKey ? t(typeKey) : investment.investment_type;
   const profitTone = profit >= 0 ? "text-emerald-700" : "text-red-600";
   const statusTone =
     collectionStatus === "overdue"
@@ -58,7 +61,7 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
             disabled={index === 0 || reorderingId === investment.id}
             onClick={() => onMoveInvestment(investment.id, "up")}
             className="rounded-lg px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-30"
-            aria-label="تحريك لأعلى"
+            aria-label={t("investments.moveUp")}
           >
             ↑
           </button>
@@ -67,7 +70,7 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
             disabled={index === totalRows - 1 || reorderingId === investment.id}
             onClick={() => onMoveInvestment(investment.id, "down")}
             className="rounded-lg px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-30"
-            aria-label="تحريك لأسفل"
+            aria-label={t("investments.moveDown")}
           >
             ↓
           </button>
@@ -90,12 +93,17 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
             ) : null}
             {investment.is_fixed_return && investment.fixed_return_percent != null ? (
               <p className="text-xs text-amber-700">
-                {getCollectionPeriodLabel(investment.collection_period)} •{" "}
-                {Number(investment.fixed_return_percent).toFixed(2)}% • ربح متوقع{" "}
+                {t(getCollectionPeriodLabel(investment.collection_period))} •{" "}
+                {Number(investment.fixed_return_percent).toFixed(2)}% •{" "}
+                {t("investments.expectedProfitInline")}{" "}
                 {formatCurrency(getFixedProfitAmount(investment), currency)}
               </p>
             ) : latestProfitEntry ? (
-              <p className="text-xs text-slate-500">آخر قيد: {formatProfitPeriod(latestProfitEntry)}</p>
+              <p className="text-xs text-slate-500">
+                {t("investments.latestEntry", {
+                  period: formatProfitPeriod(latestProfitEntry),
+                })}
+              </p>
             ) : null}
             {investment.notes ? <p className="text-xs text-slate-500">{investment.notes}</p> : null}
           </div>
@@ -108,28 +116,28 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
       <td className="px-3 py-4 font-medium text-slate-900">
         {formatCurrency(displayValue, currency)}
         {investment.is_fixed_return && collectionStatus !== "collected" ? (
-          <p className="text-xs font-normal text-slate-500">قيمة متوقعة</p>
+          <p className="text-xs font-normal text-slate-500">{t("investments.expectedValue")}</p>
         ) : null}
       </td>
       <td className="px-3 py-4">
         {investment.is_fixed_return && investment.collection_date ? (
           <div>
             <p className="text-xs text-slate-500">
-              {getCollectionPeriodLabel(investment.collection_period)}
+              {t(getCollectionPeriodLabel(investment.collection_period))}
             </p>
             <p className="font-medium text-slate-900">{formatDate(investment.collection_date)}</p>
             {collectionStatus ? (
               <p className={`text-xs ${statusTone}`}>
-                {getCollectionStatusLabel(collectionStatus)}
+                {t(getCollectionStatusLabel(collectionStatus))}
                 {collectionStatus === "pending" && daysUntilCollection != null
-                  ? ` • بعد ${daysUntilCollection} يوم`
+                  ? ` • ${t("investments.afterDays", { days: String(daysUntilCollection) })}`
                   : ""}
               </p>
             ) : null}
           </div>
         ) : latestProfitEntry ? (
           <div>
-            <p className="text-xs text-slate-500">آخر فترة</p>
+            <p className="text-xs text-slate-500">{t("investments.latestPeriod")}</p>
             <p className="font-medium text-slate-900">{formatProfitPeriod(latestProfitEntry)}</p>
           </div>
         ) : (
@@ -149,7 +157,7 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
         ) : null}
         {investment.is_fixed_return && investment.fixed_return_percent != null ? (
           <p className="text-xs text-amber-700">
-            {getCollectionPeriodLabel(investment.collection_period)} •{" "}
+            {t(getCollectionPeriodLabel(investment.collection_period))} •{" "}
             {Number(investment.fixed_return_percent).toFixed(2)}%
           </p>
         ) : null}

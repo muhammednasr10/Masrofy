@@ -1,7 +1,7 @@
 import { relationshipOptions } from "@/lib/constants/friendship-options";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import ModalShell from "@/components/ui/ModalShell";
-
-type RelationshipType = (typeof relationshipOptions)[number]["value"];
+import type { RelationshipType } from "@/lib/types/database";
 
 type FriendInviteFormProps = {
   open: boolean;
@@ -28,6 +28,8 @@ export default function FriendInviteForm({
   onSubmit,
   onClose,
 }: FriendInviteFormProps) {
+  const t = useTranslations();
+
   if (!open) {
     return null;
   }
@@ -36,23 +38,21 @@ export default function FriendInviteForm({
     <ModalShell onClose={onClose} dialog maxWidthClassName="sm:max-w-lg">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">إضافة علاقة جديدة</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            ابعت طلب اتصال بالبريد. التشيك بوكس بس اللي بيسمح بمتابعة الملخص والمصروفات والمعاملات.
-          </p>
+          <h2 className="text-xl font-semibold text-slate-900">{t("friends.inviteTitle")}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t("friends.inviteDesc")}</p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="rounded-full px-3 py-1 text-sm text-slate-500 hover:bg-slate-100"
         >
-          إغلاق
+          {t("friends.close")}
         </button>
       </div>
 
       <form onSubmit={onSubmit} className="mt-6 grid gap-4">
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">البريد الإلكتروني</span>
+          <span className="text-sm font-medium text-slate-700">{t("friends.email")}</span>
           <input
             type="email"
             required
@@ -64,7 +64,7 @@ export default function FriendInviteForm({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">نوع العلاقة</span>
+          <span className="text-sm font-medium text-slate-700">{t("friends.relationshipType")}</span>
           <select
             value={relationshipType}
             onChange={(event) =>
@@ -74,7 +74,7 @@ export default function FriendInviteForm({
           >
             {relationshipOptions.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -86,9 +86,7 @@ export default function FriendInviteForm({
             checked={shareMyActivity}
             onChange={(event) => onShareMyActivityChange(event.target.checked)}
           />
-          <span className="text-sm text-slate-700">
-            اسمح له يشوف ملخص حسابي ومصروفاتي ومعاملاتي
-          </span>
+          <span className="text-sm text-slate-700">{t("friends.shareCheckbox")}</span>
         </label>
 
         <button
@@ -96,7 +94,7 @@ export default function FriendInviteForm({
           disabled={submitting}
           className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
         >
-          {submitting ? "جاري الإرسال..." : "إرسال طلب اتصال"}
+          {submitting ? t("friends.sending") : t("friends.sendInvite")}
         </button>
       </form>
     </ModalShell>

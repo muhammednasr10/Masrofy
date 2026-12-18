@@ -1,3 +1,4 @@
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { formatCurrency } from "@/lib/utils/format";
 
 export default function PlanWealthForecast({
@@ -17,17 +18,23 @@ export default function PlanWealthForecast({
   yearForecastSource: "horizon" | "annual" | null;
   currency: string;
 }) {
+  const t = useTranslations();
+
   return (
     <section className="grid gap-4 rounded-3xl border border-white bg-white p-6 shadow-sm lg:grid-cols-3">
-      <ForecastLine label="بداية الشهر" amount={monthStart} currency={currency} />
-      <ForecastLine label="المتوقع نهاية الشهر" amount={expectedMonthEnd} currency={currency} />
+      <ForecastLine label={t("plan.wealthMonthStart")} amount={monthStart} currency={currency} />
+      <ForecastLine
+        label={t("plan.wealthExpectedMonthEnd")}
+        amount={expectedMonthEnd}
+        currency={currency}
+      />
       <div>
-        <p className="text-sm text-slate-500">المتوقع نهاية السنة</p>
+        <p className="text-sm text-slate-500">{t("plan.wealthExpectedYearEnd")}</p>
         {expectedYearEnd == null ? (
           <p className="mt-1 text-sm font-medium text-slate-700">
             {yearForecastSource === "annual"
-              ? `لسه مفيش خطة افتراضية لسنة ${planYear}`
-              : "لسه مفيش خطة كاملة تغطي الشهر ده"}
+              ? t("plan.wealthNoAnnualTemplate", { year: String(planYear) })
+              : t("plan.wealthNoHorizonCover")}
           </p>
         ) : (
           <>
@@ -36,8 +43,11 @@ export default function PlanWealthForecast({
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {yearForecastSource === "horizon"
-                ? "مصروف الخطة الكاملة محسوب لحد آخر السنة"
-                : `من الخطة الافتراضية على ${monthsLeftInYear} شهور لحد آخر ${planYear}`}
+                ? t("plan.wealthHorizonToYearEnd")
+                : t("plan.wealthFromAnnualMonths", {
+                    count: String(monthsLeftInYear),
+                    year: String(planYear),
+                  })}
             </p>
           </>
         )}

@@ -25,6 +25,8 @@ import type {
   WalletReconciliation,
 } from "@/lib/types/database";
 import { summarizeTransactions } from "@/lib/utils/summary";
+import { loadBalanceTransactions } from "@/lib/transactions/wallet-nets";
+import { TRANSACTION_LIST_HARD_LIMIT } from "@/lib/transactions/query-bounds";
 import {
   summarizePortfolioWealth,
   summarizeWalletBalances,
@@ -69,7 +71,7 @@ export function useReportsPage() {
       { data: investmentRows },
       { data: profitEntryRows },
       { data: yearTransactionRows },
-      { data: balanceTransactionRows },
+      balanceTransactionRows,
       { data: reconciliationRows },
       { data: planRow, error: planError },
     ] = await Promise.all([
@@ -83,8 +85,9 @@ export function useReportsPage() {
         .select("*, categories(name, icon, color), wallets(name, icon, color)")
         .gte("transaction_date", yearStart)
         .lte("transaction_date", yearEnd)
-        .order("transaction_date", { ascending: false }),
-      supabase.from("transactions").select("id, wallet_id, amount, type, transaction_date"),
+        .order("transaction_date", { ascending: false })
+        .limit(TRANSACTION_LIST_HARD_LIMIT),
+      loadBalanceTransactions(supabase),
       supabase
         .from("wallet_reconciliations")
         .select("*, wallets(name, icon, color)")
@@ -108,7 +111,7 @@ export function useReportsPage() {
     setInvestments((investmentRows ?? []) as Investment[]);
     setProfitEntries((profitEntryRows ?? []) as InvestmentProfitEntry[]);
     setYearTransactions((yearTransactionRows ?? []) as Transaction[]);
-    setAllTransactions((balanceTransactionRows ?? []) as Transaction[]);
+    setAllTransactions(balanceTransactionRows as Transaction[]);
     setReconciliations((reconciliationRows ?? []) as WalletReconciliation[]);
 
     const typedPlan = (planRow as MonthlyPlan | null) ?? null;

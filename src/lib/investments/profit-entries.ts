@@ -33,11 +33,11 @@ export function getLatestProfitEntry(entries: InvestmentProfitEntry[]) {
 
 export function validateInvestmentProfitForm(form: InvestmentProfitFormState) {
   if (!form.profitAmount.trim() || Number.isNaN(Number(form.profitAmount))) {
-    return "أدخل مبلغ الربح أو الخسارة.";
+    return "investments.errProfitAmount";
   }
 
   if (!form.periodEnd.trim()) {
-    return "اختر نهاية الفترة.";
+    return "investments.errProfitPeriodEnd";
   }
 
   if (
@@ -45,7 +45,7 @@ export function validateInvestmentProfitForm(form: InvestmentProfitFormState) {
     form.periodEnd.trim() &&
     form.periodStart > form.periodEnd
   ) {
-    return "بداية الفترة يجب أن تكون قبل نهايتها.";
+    return "investments.errProfitPeriodOrder";
   }
 
   return null;

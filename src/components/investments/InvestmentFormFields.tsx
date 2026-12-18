@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   investmentColorOptions,
   investmentIconOptions,
@@ -38,6 +39,7 @@ export default function InvestmentFormFields({
   onChange: (next: InvestmentFormState) => void;
   idPrefix: string;
 }) {
+  const t = useTranslations();
   const isGold = form.investmentType === "gold";
   const [goldQuote, setGoldQuote] = useState<GoldPriceQuote | null>(null);
   const [goldPriceLoading, setGoldPriceLoading] = useState(false);
@@ -58,7 +60,7 @@ export default function InvestmentFormFields({
         const payload = (await response.json()) as { quote?: GoldPriceQuote; error?: string };
 
         if (!response.ok || !payload.quote) {
-          throw new Error(payload.error ?? "تعذر جلب سعر الذهب الآن.");
+          throw new Error(payload.error ?? "investments.errGoldPrice");
         }
 
         if (!controller.signal.aborted) {
@@ -70,7 +72,7 @@ export default function InvestmentFormFields({
         }
 
         setGoldQuote(null);
-        setGoldPriceError(error instanceof Error ? error.message : "تعذر جلب سعر الذهب الآن.");
+        setGoldPriceError(error instanceof Error ? error.message : "investments.errGoldPrice");
       } finally {
         if (!controller.signal.aborted) {
           setGoldPriceLoading(false);
@@ -133,20 +135,20 @@ export default function InvestmentFormFields({
   return (
     <>
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">اسم الاستثمار</span>
+        <span className="text-sm font-medium text-slate-700">{t("investments.nameLabel")}</span>
         <input
           id={`${idPrefix}-name`}
           type="text"
           required
           value={form.name}
           onChange={(event) => onChange(patchForm(form, { name: event.target.value }))}
-          placeholder={isGold ? "مثال: سلسلة ذهب أو سبيكة" : "مثال: شهادة 18% أو وديعة بنكية"}
+          placeholder={isGold ? t("investments.namePlaceholderGold") : t("investments.namePlaceholderOther")}
           className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
         />
       </label>
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">نوع الاستثمار</span>
+        <span className="text-sm font-medium text-slate-700">{t("investments.typeLabel")}</span>
         <select
           id={`${idPrefix}-type`}
           value={form.investmentType}
@@ -174,7 +176,7 @@ export default function InvestmentFormFields({
         >
           {investmentTypeOptions.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.labelKey)}
             </option>
           ))}
         </select>
@@ -184,7 +186,7 @@ export default function InvestmentFormFields({
         <div className="space-y-4 rounded-2xl border border-amber-100 bg-amber-50/70 p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">العيار</span>
+              <span className="text-sm font-medium text-slate-700">{t("investments.karatLabel")}</span>
               <select
                 id={`${idPrefix}-gold-karat`}
                 value={form.goldKarat}
@@ -195,14 +197,14 @@ export default function InvestmentFormFields({
               >
                 {GOLD_KARATS.map((karat) => (
                   <option key={karat} value={karat}>
-                    عيار {karat}
+                    {t("investments.karatOption", { karat: String(karat) })}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">الكمية بالجرام</span>
+              <span className="text-sm font-medium text-slate-700">{t("investments.gramsLabel")}</span>
               <input
                 id={`${idPrefix}-gold-grams`}
                 type="number"
@@ -211,24 +213,28 @@ export default function InvestmentFormFields({
                 required
                 value={form.quantity}
                 onChange={(event) => applyGoldFields({ quantity: event.target.value })}
-                placeholder="مثال: 10"
+                placeholder={t("investments.gramsPlaceholder")}
                 className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-emerald-500"
               />
             </label>
           </div>
 
           {goldPriceLoading ? (
-            <p className="text-sm text-slate-600">جاري جلب سعر الجرام من النت...</p>
+            <p className="text-sm text-slate-600">{t("investments.fetchingGoldPrice")}</p>
           ) : goldPriceError ? (
-            <p className="text-sm text-red-600">{goldPriceError}</p>
+            <p className="text-sm text-red-600">
+              {goldPriceError.startsWith("investments.")
+                ? t(goldPriceError)
+                : goldPriceError}
+            </p>
           ) : goldQuote ? (
             <p className="text-sm text-amber-900">
-              سعر جرام عيار {form.goldKarat}:{" "}
+              {t("investments.goldGramPrice", { karat: String(form.goldKarat) })}{" "}
               <span className="font-semibold">
                 {formatCurrency(goldQuote.prices[form.goldKarat])}
               </span>
               <span className="mt-1 block text-xs text-amber-800/80">
-                السعر بيتحدث أوتوماتيك، والمبلغ المستثمر بيتحسب من العيار والجرام.
+                {t("investments.goldPriceAutoHint")}
               </span>
             </p>
           ) : null}
@@ -253,17 +259,17 @@ export default function InvestmentFormFields({
           />
           <span>
             <span className="block text-sm font-medium text-slate-800">
-              استثمار بربح ثابت وميعاد قبض
+              {t("investments.fixedReturnToggle")}
             </span>
             <span className="mt-1 block text-xs text-slate-600">
-              مناسب للودائع والشهادات والاستثمارات اللي ليها ربح محدد وتاريخ استحقاق.
+              {t("investments.fixedReturnHint")}
             </span>
           </span>
         </label>
       )}
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">المبلغ المستثمر</span>
+        <span className="text-sm font-medium text-slate-700">{t("investments.costBasisLabel")}</span>
         <input
           id={`${idPrefix}-cost`}
           type="number"
@@ -274,14 +280,14 @@ export default function InvestmentFormFields({
           className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
         />
         {isGold ? (
-          <p className="text-xs text-slate-500">تقدر تعدّل المبلغ لو اشتريت بسعر مختلف عن السوق.</p>
+          <p className="text-xs text-slate-500">{t("investments.costBasisGoldHint")}</p>
         ) : null}
       </label>
 
       {form.isFixedReturn ? (
         <>
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">دورية القبض</span>
+            <span className="text-sm font-medium text-slate-700">{t("investments.collectionPeriodLabel")}</span>
             <select
               id={`${idPrefix}-collection-period`}
               value={form.collectionPeriod}
@@ -296,7 +302,7 @@ export default function InvestmentFormFields({
             >
               {collectionPeriodOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.labelKey)}
                 </option>
               ))}
             </select>
@@ -305,7 +311,7 @@ export default function InvestmentFormFields({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-2">
               <span className="text-sm font-medium text-slate-700">
-                {getFixedReturnPercentLabel(form.collectionPeriod)}
+                {t(getFixedReturnPercentLabel(form.collectionPeriod))}
               </span>
               <input
                 id={`${idPrefix}-fixed-return-percent`}
@@ -317,12 +323,12 @@ export default function InvestmentFormFields({
                 onChange={(event) =>
                   onChange(patchForm(form, { fixedReturnPercent: event.target.value }))
                 }
-                placeholder={form.collectionPeriod === "monthly" ? "مثال: 1.5" : "مثال: 18"}
+                placeholder={form.collectionPeriod === "monthly" ? t("investments.percentPlaceholderMonthly") : t("investments.percentPlaceholderAnnual")}
                 className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
               />
               {form.fixedReturnPercent.trim() && form.costBasis.trim() ? (
                 <p className="text-xs text-amber-700">
-                  {getExpectedProfitLabel(form.collectionPeriod)}:{" "}
+                  {t(getExpectedProfitLabel(form.collectionPeriod))}:{" "}
                   {formatCurrency(
                     getFixedProfitAmountFromForm(form.costBasis, form.fixedReturnPercent),
                   )}
@@ -332,7 +338,7 @@ export default function InvestmentFormFields({
 
             <label className="block space-y-2">
               <span className="text-sm font-medium text-slate-700">
-                {getCollectionDateLabel(form.collectionPeriod)}
+                {t(getCollectionDateLabel(form.collectionPeriod))}
               </span>
               <input
                 id={`${idPrefix}-collection-date`}
@@ -348,7 +354,7 @@ export default function InvestmentFormFields({
           </div>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">القيمة عند القبض</span>
+            <span className="text-sm font-medium text-slate-700">{t("investments.maturityValueLabel")}</span>
             <input
               id={`${idPrefix}-value`}
               type="number"
@@ -359,21 +365,22 @@ export default function InvestmentFormFields({
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-700 outline-none"
             />
             <p className="text-xs text-slate-500">
-              تُحسب تلقائيًا = أصل المبلغ + ربح{" "}
-              {form.collectionPeriod === "monthly" ? "الشهر" : "السنة"}
+              {form.collectionPeriod === "monthly"
+                ? t("investments.maturityValueHintMonth")
+                : t("investments.maturityValueHintYear")}
             </p>
           </label>
         </>
       ) : (
         <div className="rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          حدّث القيمة من 📈 «المبلغ بقى كام دلوقتي»، أو سجّل أرباح فترة محددة من 💰.
+          {t("investments.variableValueHint")}
         </div>
       )}
 
       {!form.isFixedReturn && !isGold ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">الكمية (اختياري)</span>
+            <span className="text-sm font-medium text-slate-700">{t("investments.quantityOptional")}</span>
             <input
               id={`${idPrefix}-quantity`}
               type="number"
@@ -386,17 +393,17 @@ export default function InvestmentFormFields({
           </label>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">الوحدة (اختياري)</span>
+            <span className="text-sm font-medium text-slate-700">{t("investments.unitOptional")}</span>
             <select
               id={`${idPrefix}-unit`}
               value={form.unitLabel}
               onChange={(event) => onChange(patchForm(form, { unitLabel: event.target.value }))}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
             >
-              <option value="">بدون</option>
+              <option value="">{t("investments.unitNone")}</option>
               {investmentUnitOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
+                <option key={option.value} value={option.value}>
+                  {t(option.labelKey)}
                 </option>
               ))}
             </select>
@@ -405,7 +412,7 @@ export default function InvestmentFormFields({
       ) : null}
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">ملاحظات (اختياري)</span>
+        <span className="text-sm font-medium text-slate-700">{t("investments.notesOptional")}</span>
         <input
           id={`${idPrefix}-notes`}
           type="text"
@@ -416,7 +423,7 @@ export default function InvestmentFormFields({
       </label>
 
       <div className="space-y-2">
-        <span className="text-sm font-medium text-slate-700">الأيقونة</span>
+        <span className="text-sm font-medium text-slate-700">{t("investments.iconLabel")}</span>
         <div className="grid grid-cols-8 gap-2 sm:grid-cols-12">
           {investmentIconOptions.map((option) => (
             <button
@@ -434,7 +441,7 @@ export default function InvestmentFormFields({
       </div>
 
       <div className="space-y-2">
-        <span className="text-sm font-medium text-slate-700">اللون</span>
+        <span className="text-sm font-medium text-slate-700">{t("investments.colorLabel")}</span>
         <div className="flex flex-wrap gap-2">
           {investmentColorOptions.map((option) => (
             <button

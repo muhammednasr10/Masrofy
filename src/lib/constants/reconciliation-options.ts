@@ -2,33 +2,36 @@ import type { ReconciliationResolution } from "@/lib/types/database";
 
 export const reconciliationResolutionOptions: Array<{
   value: ReconciliationResolution;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
 }> = [
   {
     value: "adjust_opening",
-    label: "تعديل الرصيد الافتتاحي",
-    description: "يعدّل الرصيد الافتتاحي بصمت ليطابق الواقع بدون معاملة ظاهرة.",
+    labelKey: "wallets.reconAdjustOpening",
+    descriptionKey: "wallets.reconAdjustOpeningDesc",
   },
   {
     value: "adjustment_tx",
-    label: "إيراد/مصروف غير معروف",
-    description: "يسجّل الفرق تلقائياً كإيراد غير معروف أو مصروف غير معروف.",
+    labelKey: "wallets.reconUnknownTx",
+    descriptionKey: "wallets.reconUnknownTxDesc",
   },
   {
     value: "log_only",
-    label: "تسجيل فقط",
-    description: "يسجّل الفرق في سجل الجرد بدون تعديل الأرصدة.",
+    labelKey: "wallets.reconLogOnly",
+    descriptionKey: "wallets.reconLogOnlyDesc",
   },
 ];
 
-export function getReconciliationResolutionLabel(resolution: ReconciliationResolution) {
+type Translate = (key: string, params?: Record<string, string>) => string;
+
+export function getReconciliationResolutionLabel(
+  resolution: ReconciliationResolution,
+  t: Translate,
+) {
   if (resolution === "matched") {
-    return "متطابق";
+    return t("wallets.reconMatchedShort");
   }
 
-  return (
-    reconciliationResolutionOptions.find((option) => option.value === resolution)?.label ??
-    resolution
-  );
+  const option = reconciliationResolutionOptions.find((item) => item.value === resolution);
+  return option ? t(option.labelKey) : resolution;
 }

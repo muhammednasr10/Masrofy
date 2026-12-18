@@ -67,7 +67,7 @@ async function parseExpenseImageViaApi(input: {
   if (!response.ok) {
     // Hard validation errors should surface; model/server failures fall back.
     if (response.status === 400 || response.status === 413) {
-      throw new Error(payload?.error || "ملف الصورة غير صالح.");
+      throw new Error(payload?.error || "expenses.errImageInvalid");
     }
     return null;
   }

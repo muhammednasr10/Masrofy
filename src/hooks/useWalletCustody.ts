@@ -1,27 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   buildCustodyRows,
   emptyCustodyForm,
   filterOpenCustodyRows,
   groupMovementsByCustody,
+  isCustodyMessageKey,
   listWalletCustodyDeficits,
   loadCustodyPageData,
   readCustodyHardBlock,
   seedDeficitRepairForm,
   submitCustodyModal,
   toAllocationSummaries,
-  writeCustodyHardBlock,
   type CustodyFormState,
   type CustodyModalKind,
   type CustodyRow,
   type WalletCustodyDeficit,
 } from "@/lib/custody";
+import { readCashBalanceHardBlock } from "@/lib/wallets/cash-hard-block-prefs";
 import {
-  readCashBalanceHardBlock,
-  writeCashBalanceHardBlock,
-} from "@/lib/wallets/cash-hard-block-prefs";
+  hydrateSpendHardBlockPrefs,
+  persistSpendHardBlockPrefs,
+} from "@/lib/wallets/hard-block-sync";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Custody,
@@ -54,6 +56,7 @@ export function useWalletCustody({
   setMessage,
   clearFeedback,
 }: UseWalletCustodyOptions) {
+  const t = useTranslations();
   const [custodies, setCustodies] = useState<Custody[]>([]);
   const [allocations, setAllocations] = useState<CustodyWalletBalance[]>([]);
   const [movements, setMovements] = useState<CustodyMovement[]>([]);
@@ -83,6 +86,17 @@ export function useWalletCustody({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    void (async () => {
+      const prefs = await hydrateSpendHardBlockPrefs(createClient());
+      if (!prefs) {
+        return;
+      }
+      setHardBlockState(prefs.custodyHardBlock);
+      setCashHardBlockState(prefs.cashHardBlock);
+    })();
+  }, []);
+
   const allocationSummaries = useMemo(() => toAllocationSummaries(allocations), [allocations]);
   const rows = useMemo(
     () => buildCustodyRows(custodies, allocations, allocationSummaries),
@@ -111,13 +125,23 @@ export function useWalletCustody({
   }
 
   function setHardBlock(enabled: boolean) {
-    writeCustodyHardBlock(enabled);
     setHardBlockState(enabled);
+    void persistSpendHardBlockPrefs(createClient(), {
+      cashHardBlock: cashHardBlock,
+      custodyHardBlock: enabled,
+    }).catch(() => {
+      // Local mirror already written inside persist; ignore offline/schema lag.
+    });
   }
 
   function setCashHardBlock(enabled: boolean) {
-    writeCashBalanceHardBlock(enabled);
     setCashHardBlockState(enabled);
+    void persistSpendHardBlockPrefs(createClient(), {
+      cashHardBlock: enabled,
+      custodyHardBlock: hardBlock,
+    }).catch(() => {
+      // Local mirror already written inside persist; ignore offline/schema lag.
+    });
   }
 
   async function handleSubmit() {
@@ -137,12 +161,16 @@ export function useWalletCustody({
         allocations: allocationSummaries,
         recentExpenses,
       });
-      setMessage(message);
+      setMessage(isCustodyMessageKey(message) ? t(message) : message);
       closeModal();
       await load();
       await onChanged();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "تعذر تنفيذ عملية الأمانة.");
+      if (error instanceof Error && isCustodyMessageKey(error.message)) {
+        setError(t(error.message));
+      } else {
+        setError(error instanceof Error ? error.message : t("custody.errActionFailed"));
+      }
     } finally {
       setSubmitting(false);
     }

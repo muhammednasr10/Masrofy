@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "@/lib/router/navigation";
-import { useLocale } from "@/components/i18n/LocaleProvider";
+import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
 import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
 import { isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,7 @@ import type { Wallet } from "@/lib/types/database";
 import type { AccountStats } from "@/lib/account/load-data";
 
 export function useAccountPage() {
+  const t = useTranslations();
   const router = useRouter();
   const { locale, setLocale } = useLocale();
   const { setMonthStartDay: setSharedMonthStartDay } = useSelectedMonth();
@@ -79,7 +80,7 @@ export function useAccountPage() {
         }
       } catch (caught) {
         if (!cancelled) {
-          setError(caught instanceof Error ? caught.message : "تعذر تحميل بيانات الحساب.");
+          setError(caught instanceof Error ? caught.message : t("account.errLoadFailed"));
         }
       } finally {
         if (!cancelled) {
@@ -149,7 +150,7 @@ export function useAccountPage() {
     }
 
     formDirtyRef.current = false;
-    setMessage(result.message ?? "تم حفظ بيانات الحساب.");
+    setMessage(result.message ?? t("account.msgSaved"));
     setSharedMonthStartDay(monthStartDay);
     setSaving(false);
     router.refresh();

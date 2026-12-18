@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import TourOverlay from "@/components/guide/TourOverlay";
 import { useTourController } from "@/components/guide/useTourController";
+import type { GuideGoalTourId } from "@/lib/guide/goal-tour-steps";
 import type { GuideSetupStepId } from "@/lib/guide/types";
 
 type TourContextValue = {
@@ -11,6 +12,7 @@ type TourContextValue = {
   stepCount: number;
   startTour: () => void;
   startQuickTour: () => void;
+  startGoalTour: (goalId: GuideGoalTourId) => void;
   startSetupHighlight: (stepId: GuideSetupStepId) => void;
   endTour: (options?: { markCompleted?: boolean }) => void;
   nextStep: () => void;
@@ -30,6 +32,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       stepCount: tour.stepCount,
       startTour: tour.startTour,
       startQuickTour: tour.startQuickTour,
+      startGoalTour: tour.startGoalTour,
       startSetupHighlight: tour.startSetupHighlight,
       endTour: tour.endTour,
       nextStep: tour.nextStep,
@@ -42,6 +45,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       tour.nextStep,
       tour.prevStep,
       tour.skipMissingTarget,
+      tour.startGoalTour,
       tour.startQuickTour,
       tour.startSetupHighlight,
       tour.startTour,

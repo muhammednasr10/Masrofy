@@ -2,14 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import CategoryDetailModal from "@/components/categories/CategoryDetailModal";
-import IconActionButton from "@/components/ui/IconActionButton";
+import CategoryTableRow from "@/components/categories/CategoryTableRow";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { getCategoryFlow } from "@/lib/categories/flow";
-import {
-  buildCategoryDisplayRows,
-  getCategoryDescendantIds,
-  getDirectChildCategories,
-} from "@/lib/categories/hierarchy";
+import { buildCategoryDisplayRows } from "@/lib/categories/hierarchy";
+import { categoryMatchesTableFilters } from "@/lib/categories/table-filters";
 import type { Category } from "@/lib/types/database";
 import { getVirtualWindow } from "@/lib/ui/virtual-window";
 
@@ -45,43 +41,13 @@ export default function CategoriesTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const rootCount = rows.filter(({ category }) => !category.parent_category_id).length;
   const subCount = rows.length - rootCount;
-  const filteredRows = rows.filter(({ category }) => {
-    const isIncome = getCategoryFlow(category) === "income";
-    const isRoot = !category.parent_category_id;
-    const directCount = getDirectChildCategories(category.id, categories).length;
-    const name = category.name.trim().toLowerCase();
-    const query = nameQuery.trim().toLowerCase();
-
-    if (query && !name.includes(query)) {
-      return false;
-    }
-
-    if (flowFilter === "income" && !isIncome) {
-      return false;
-    }
-
-    if (flowFilter === "expense" && isIncome) {
-      return false;
-    }
-
-    if (kindFilter === "root" && !isRoot) {
-      return false;
-    }
-
-    if (kindFilter === "sub" && isRoot) {
-      return false;
-    }
-
-    if (subsFilter === "with" && directCount === 0) {
-      return false;
-    }
-
-    if (subsFilter === "without" && directCount > 0) {
-      return false;
-    }
-
-    return true;
-  });
+  const tableFilters = useMemo(
+    () => ({ nameQuery, flowFilter, kindFilter, subsFilter }),
+    [nameQuery, flowFilter, kindFilter, subsFilter],
+  );
+  const filteredRows = rows.filter(({ category }) =>
+    categoryMatchesTableFilters(category, categories, tableFilters),
+  );
   const shouldVirtualize = filteredRows.length > VIRTUALIZE_AFTER;
   const virtualWindow = useMemo(
     () =>
@@ -237,67 +203,18 @@ export default function CategoriesTable({
                 />
               </tr>
             ) : null}
-            {visibleRows.map(({ category, depth }) => {
-              const isIncome = getCategoryFlow(category) === "income";
-              const isRoot = !category.parent_category_id;
-              const directCount = getDirectChildCategories(category.id, categories).length;
-              const totalCount = getCategoryDescendantIds(category.id, categories).size;
-
-              return (
-                <tr
-                  key={category.id}
-                  className={`border-b border-slate-100 last:border-0 ${
-                    isRoot ? "bg-emerald-50/80" : "bg-amber-50/70"
-                  }`}
-                >
-                  <td data-span className="px-3 py-3">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCategoryId(category.id)}
-                      className="flex min-w-0 items-center gap-3 text-start"
-                      style={{ paddingInlineStart: `${depth * 1.25}rem` }}
-                    >
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl ${
-                          isRoot ? "bg-emerald-200" : "bg-amber-200"
-                        }`}
-                      >
-                        {category.icon}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block wrap-text font-semibold text-slate-900">
-                          {category.name}
-                        </span>
-                        <span className="mt-0.5 block text-xs font-normal text-slate-400">
-                          {t("categories.openDetails")}
-                        </span>
-                      </span>
-                    </button>
-                  </td>
-                  <td data-label={t("categories.columnType")} className="px-3 py-3">
-                    <TypeBadge
-                      label={isIncome ? t("categories.flowIncome") : t("categories.flowExpense")}
-                      tone={isIncome ? "income" : "expense"}
-                    />
-                  </td>
-                  <td data-label={t("categories.columnKind")} className="px-3 py-3">
-                    <TypeBadge
-                      label={isRoot ? t("categories.typeRootShort") : t("categories.typeSubShort")}
-                    />
-                  </td>
-                  <td data-label={t("categories.columnSubs")} className="px-3 py-3">
-                    <SubCountBadges directCount={directCount} totalCount={totalCount} />
-                  </td>
-                  <td data-label={t("categories.columnActions")} className="px-3 py-3">
-                    <CategoryRowActions
-                      onAddSub={() => onAddSubCategory(category.id)}
-                      onEdit={() => onEdit(category)}
-                      onDelete={() => onDelete(category)}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
+            {visibleRows.map(({ category, depth }) => (
+              <CategoryTableRow
+                key={category.id}
+                category={category}
+                depth={depth}
+                categories={categories}
+                onSelect={setSelectedCategoryId}
+                onAddSubCategory={onAddSubCategory}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
             {shouldVirtualize ? (
               <tr aria-hidden className="pointer-events-none">
                 <td
@@ -336,85 +253,5 @@ export default function CategoriesTable({
         />
       ) : null}
     </>
-  );
-}
-
-function TypeBadge({
-  label,
-  tone = "neutral",
-}: {
-  label: string;
-  tone?: "neutral" | "income" | "expense";
-}) {
-  const toneClass =
-    tone === "income"
-      ? "bg-emerald-50 text-emerald-700"
-      : tone === "expense"
-        ? "bg-red-50 text-red-700"
-        : "bg-slate-100/80 text-slate-500";
-
-  return (
-    <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${toneClass}`}>{label}</span>
-  );
-}
-
-function SubCountBadges({
-  directCount,
-  totalCount,
-}: {
-  directCount: number;
-  totalCount: number;
-}) {
-  const t = useTranslations();
-  const hasDirect = directCount > 0;
-  const hasTotal = totalCount > 0;
-  const showTotal = totalCount !== directCount;
-
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span
-        className={`min-w-[1.5rem] rounded-lg px-2.5 py-1 text-center text-sm font-semibold tabular-nums ${
-          hasDirect ? "bg-emerald-50 text-emerald-700" : "bg-slate-50 text-slate-400"
-        }`}
-        title={t("categories.directChildCount", { count: String(directCount) })}
-      >
-        {directCount}
-      </span>
-      {showTotal ? (
-        <span
-          className={`min-w-[1.15rem] rounded-md px-1.5 py-0.5 text-center text-[10px] font-medium tabular-nums ${
-            hasTotal ? "bg-slate-100 text-slate-600" : "bg-slate-50 text-slate-400"
-          }`}
-          title={t("categories.totalChildCount", { count: String(totalCount) })}
-        >
-          {totalCount}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function CategoryRowActions({
-  onAddSub,
-  onEdit,
-  onDelete,
-}: {
-  onAddSub: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const t = useTranslations();
-
-  return (
-    <div className="flex items-center gap-1">
-      <IconActionButton
-        icon="➕"
-        label={t("categories.addSub")}
-        onClick={onAddSub}
-        tone="emerald"
-      />
-      <IconActionButton icon="✏️" label={t("common.edit")} onClick={onEdit} tone="slate" />
-      <IconActionButton icon="🗑️" label={t("common.delete")} onClick={onDelete} tone="red" />
-    </div>
   );
 }

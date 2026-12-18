@@ -13,7 +13,9 @@ import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import type { Category, Transaction, TransactionType, Wallet } from "@/lib/types/database";
 import {
   buildLocalTransaction,
+  enqueueTransactionDelete,
   enqueueTransactionInsert,
+  enqueueTransactionUpdate,
   isBrowserOnline,
   type OfflineTransaction,
 } from "@/lib/offline";
@@ -178,11 +180,6 @@ export async function submitExpenseTransaction(
     };
 
     if (isEditing) {
-      if (!isBrowserOnline()) {
-        context.setError("تعديل العمليات يحتاج اتصالاً بالإنترنت.");
-        return;
-      }
-
       if (loanKind) {
         context.setError("تعديل عمليات السلفة من هنا مش مدعوم حالياً — عدّل من صفحة الديون.");
         return;
@@ -190,6 +187,38 @@ export async function submitExpenseTransaction(
 
       if (custodyKind) {
         context.setError("تعديل عمليات الأمانة من هنا مش مدعوم — عدّل من صفحة المحافظ.");
+        return;
+      }
+
+      if (!isBrowserOnline()) {
+        if (context.receiptFile) {
+          context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
+          return;
+        }
+
+        const editingId = context.editingTransactionId!;
+        await enqueueTransactionUpdate(user.id, {
+          transactionId: editingId,
+          ...payload,
+        });
+        const localUpdated = buildLocalTransaction(
+          user.id,
+          editingId,
+          payload,
+          context.categories,
+          context.data.wallets,
+        );
+        applySnapshot(
+          context,
+          updateTransactionInSnapshot(
+            context.data,
+            localUpdated,
+            context.data.monthStart,
+            context.data.monthEnd,
+          ),
+        );
+        context.resetTransactionForm();
+        context.setMessage("تم التعديل محلياً — هيترفع عند عودة الإنترنت.");
         return;
       }
 
@@ -788,15 +817,6 @@ export async function deleteExpenseTransactions(
     return;
   }
 
-  const pending = uniqueIds.some((id) =>
-    context.data.transactions.find((transaction) => transaction.id === id)?.offlinePending,
-  );
-
-  if (pending) {
-    context.setError("لا يمكن حذف عملية محفوظة محلياً قبل مزامنتها.");
-    return;
-  }
-
   const locked = uniqueIds.some((id) => {
     const transaction = context.data.transactions.find((row) => row.id === id);
     return transaction?.type === "transfer" || transaction?.type === "custody";
@@ -807,14 +827,37 @@ export async function deleteExpenseTransactions(
     return;
   }
 
-  if (!isBrowserOnline()) {
-    context.setError("حذف العمليات يحتاج اتصالاً بالإنترنت.");
-    return;
-  }
-
   const supabase = createClient();
 
   try {
+    const user = await requireAuthenticatedUser(supabase);
+
+    if (!isBrowserOnline()) {
+      for (const id of uniqueIds) {
+        await enqueueTransactionDelete(user.id, { transactionId: id });
+      }
+
+      let offlineSnapshot = context.data;
+      for (const id of uniqueIds) {
+        offlineSnapshot = removeTransactionFromSnapshot(offlineSnapshot, id);
+      }
+
+      applySnapshot(context, offlineSnapshot);
+      context.setAttachmentUrls((current) => {
+        const next = { ...current };
+        for (const id of uniqueIds) {
+          delete next[id];
+        }
+        return next;
+      });
+      context.setMessage(
+        uniqueIds.length === 1
+          ? "اتحذف محلياً — هيتزامن عند عودة الإنترنت."
+          : `اتحذف ${uniqueIds.length} عمليات محلياً — هيتزامنوا عند عودة الإنترنت.`,
+      );
+      return;
+    }
+
     for (const id of uniqueIds) {
       await deleteTransactionAttachments(supabase, id);
     }

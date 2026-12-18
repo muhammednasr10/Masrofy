@@ -29,13 +29,42 @@ export type InsertTransactionPayload = {
   transaction_date: string;
 };
 
-export type SyncQueueItem = {
-  id: string;
-  userId: string;
-  type: "insert_transaction";
-  clientTransactionId: string;
-  payload: InsertTransactionPayload;
-  status: "pending" | "failed";
-  errorMessage: string | null;
-  createdAt: string;
+export type UpdateTransactionPayload = InsertTransactionPayload & {
+  transactionId: string;
 };
+
+export type DeleteTransactionPayload = {
+  transactionId: string;
+};
+
+export type SyncQueueItem =
+  | {
+      id: string;
+      userId: string;
+      type: "insert_transaction";
+      clientTransactionId: string;
+      payload: InsertTransactionPayload;
+      status: "pending" | "failed";
+      errorMessage: string | null;
+      createdAt: string;
+    }
+  | {
+      id: string;
+      userId: string;
+      type: "update_transaction";
+      clientTransactionId: string;
+      payload: UpdateTransactionPayload;
+      status: "pending" | "failed";
+      errorMessage: string | null;
+      createdAt: string;
+    }
+  | {
+      id: string;
+      userId: string;
+      type: "delete_transaction";
+      clientTransactionId: string;
+      payload: DeleteTransactionPayload;
+      status: "pending" | "failed";
+      errorMessage: string | null;
+      createdAt: string;
+    };

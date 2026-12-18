@@ -91,4 +91,20 @@ describe("resolveDraftCategoryIds + consent", () => {
     expect(excluded[1].excluded).toBe(true);
     expect(excluded[2].excluded).toBeFalsy();
   });
+
+  it("uses remembered corrections when resolving later drafts", async () => {
+    const { rememberCategoryMapping, clearCategoryMemory } = await import(
+      "@/lib/expenses/category-memory"
+    );
+    clearCategoryMemory();
+    rememberCategoryMapping("كافيه جديد", "food");
+
+    const resolved = resolveDraftCategoryIds(
+      [{ id: "1", categoryId: "", categoryName: "كافيه جديد", amount: "20" }],
+      categories,
+    );
+
+    expect(resolved[0].categoryId).toBe("food");
+    clearCategoryMemory();
+  });
 });

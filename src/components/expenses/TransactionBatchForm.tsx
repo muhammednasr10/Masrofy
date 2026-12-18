@@ -14,6 +14,7 @@ import { useExpenseCreditRepay } from "@/hooks/useExpenseCreditRepay";
 import { useExpenseCustodyOptions } from "@/hooks/useExpenseCustodyOptions";
 import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
 import { validateCustodyFunding } from "@/lib/custody/funding";
+import { translateMaybeCustodyMessage } from "@/lib/custody/message-keys";
 import { withCustodyWalletSnapshot } from "@/lib/custody/wallet-snapshot";
 import {
   createTransactionDraftLine,
@@ -263,7 +264,7 @@ export default function TransactionBatchForm({
 
       if (fundingError) {
         endSave(saveGuardRef.current);
-        setFormError(fundingError);
+        setFormError(translateMaybeCustodyMessage(fundingError, t));
         const sourceLine = lines.find(
           (row) =>
             (row.walletId || walletId) === lineWalletId &&

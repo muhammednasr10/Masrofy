@@ -1,5 +1,7 @@
 import type { PersonalAvailableCheck } from "@/lib/custody/personal-available-warning";
 import type { CustodyFundingOption, CustodyFundingReadyLine } from "@/lib/custody/funding";
+import { translateMaybeCustodyMessage } from "@/lib/custody/message-keys";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { roundMoney } from "@/lib/utils/money";
 
 export {
@@ -57,17 +59,18 @@ export function decidePersonalAvailableSpend(input: {
     return { action: "allow" };
   }
 
-  const isArabic = input.locale !== "en";
+  const t = translatorForLocale(input.locale);
   const available = input.formatAmount(input.check.personalAvailable);
   const deficit = input.formatAmount(input.check.deficit);
   const suggestedFunding = suggestCustodyFundingForDeficit(input.check.deficit, input.options);
   const covered = suggestedFunding.reduce((sum, line) => sum + line.amount, 0);
+  const defaultLabel = t("custody.defaultLabel");
   const suggestedLabel =
     suggestedFunding.length > 0 && covered + 0.001 >= input.check.deficit
       ? suggestedFunding
           .map((line) => {
             const option = input.options.find((row) => row.custodyId === line.custodyId);
-            return `${option?.personName ?? "أمانة"} ${input.formatAmount(line.amount)}`;
+            return `${option?.personName ?? defaultLabel} ${input.formatAmount(line.amount)}`;
           })
           .join(" + ")
       : null;
@@ -75,21 +78,21 @@ export function decidePersonalAvailableSpend(input: {
   if (input.hardBlock) {
     return {
       action: "block",
-      message: isArabic
-        ? `المبلغ أكبر من المتاح الشخصي (${available}). المنع الصارم للأمانات مفعّل — موّل من أمانة أو قلّل المبلغ.`
-        : `Amount exceeds personal available (${available}). Hard custody block is on — fund from custody or lower the amount.`,
+      message: translateMaybeCustodyMessage(`custody.guardHardBlock|${available}`, t),
     };
   }
 
   if (suggestedLabel) {
     return {
       action: "confirm",
-      warning: isArabic
-        ? `المبلغ أكبر من المتاح الشخصي (${available}) بعجز ${deficit}.`
-        : `Amount exceeds personal available (${available}) by ${deficit}.`,
-      confirm: isArabic
-        ? `تمويل من الأمانة تلقائيًا؟ (${suggestedLabel})\nإلغاء = متعدّلش. موافق = اربط التمويل. «إلغاء» ثم الحفظ من غير تمويل يسيّب عجز.`
-        : `Auto-fund from custody? (${suggestedLabel})\nCancel = abort. OK = attach funding.`,
+      warning: translateMaybeCustodyMessage(
+        `custody.guardDeficitWarning|${available}|${deficit}`,
+        t,
+      ),
+      confirm: translateMaybeCustodyMessage(
+        `custody.guardAutoFundConfirm|${suggestedLabel}`,
+        t,
+      ),
       suggestedFunding,
       suggestedLabel,
     };
@@ -97,17 +100,18 @@ export function decidePersonalAvailableSpend(input: {
 
   return {
     action: "confirm",
-    warning: isArabic
-      ? `المبلغ أكبر من المتاح الشخصي (${available}). حقوق الأمانة مش هتتخصم تلقائي — المتابعة تعني عجز شخصي.`
-      : `Amount exceeds personal available (${available}). Custody claims won't drop automatically — continuing creates a personal deficit.`,
-    confirm: isArabic ? "متابعة على أي حال؟" : "Continue anyway?",
+    warning: translateMaybeCustodyMessage(`custody.guardSoftWarning|${available}`, t),
+    confirm: t("custody.personalAvailableConfirm"),
     suggestedFunding: [],
     suggestedLabel: null,
   };
 }
 
 /** Browser prompt for spend guard. Returns whether to proceed and optional auto-funding. */
-export function promptPersonalAvailableSpend(decision: SpendGuardDecision): {
+export function promptPersonalAvailableSpend(
+  decision: SpendGuardDecision,
+  locale: "ar" | "en" = "ar",
+): {
   proceed: boolean;
   funding: CustodyFundingReadyLine[];
 } {
@@ -126,14 +130,9 @@ export function promptPersonalAvailableSpend(decision: SpendGuardDecision): {
       return { proceed: true, funding: decision.suggestedFunding };
     }
 
+    const t = translatorForLocale(locale);
     const force = window.confirm(
-      decision.warning.includes("عجز") || decision.warning.includes("deficit")
-        ? `${decision.warning}\n\n${
-            decision.warning.includes("عجز")
-              ? "متابعة من غير تمويل أمانة؟ (هيتسجل عجز شخصي)"
-              : "Continue without custody funding? (creates a personal deficit)"
-          }`
-        : `${decision.warning}\n\nContinue without custody funding? (creates a personal deficit)`,
+      `${decision.warning}\n\n${t("custody.guardContinueWithoutFunding")}`,
     );
     return { proceed: force, funding: [] };
   }

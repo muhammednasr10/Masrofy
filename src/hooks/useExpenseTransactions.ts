@@ -22,6 +22,7 @@ import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/ex
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
 import { getExpenseEditBlockReason } from "@/lib/expenses/edit-guards";
 import type { ParsedImportRow } from "@/lib/expenses/import-csv";
+import { translateMaybeCustodyMessage } from "@/lib/custody/message-keys";
 import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import { listCustodyPartyNames } from "@/lib/custody/custody-from-transaction";
 import {
@@ -90,7 +91,15 @@ export function useExpenseTransactions({
   const router = useRouter();
   const reportError = useCallback(
     (message: string | null) => {
-      setError(message ? translateExpenseFeedback(message, t) : null);
+      if (!message) {
+        setError(null);
+        return;
+      }
+      setError(
+        message.startsWith("custody.")
+          ? translateMaybeCustodyMessage(message, t)
+          : translateExpenseFeedback(message, t),
+      );
     },
     [setError, t],
   );

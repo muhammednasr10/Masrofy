@@ -7,8 +7,11 @@ import {
   syncCustodyStatus,
   upsertCustodyAllocation,
 } from "@/lib/custody/commands-shared";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { roundMoney } from "@/lib/utils/money";
+
+const noteT = translatorForLocale("ar");
 
 export type AdjustCustodyClaimInput = {
   custodyId: string;
@@ -62,7 +65,9 @@ export async function adjustCustodyClaim(
     movementDate: input.movementDate || custodyCommandTodayKey(),
     note:
       input.note?.trim() ||
-      (input.reduce === false ? "تعديل زيادة مطالبة أمانة" : "تعديل تخفيض مطالبة أمانة (عجز)"),
+      (input.reduce === false
+        ? noteT("custody.noteAdjustIncrease")
+        : noteT("custody.noteAdjustDecrease")),
   });
 
   await syncCustodyStatus(supabase, input.custodyId);
@@ -165,7 +170,7 @@ export async function spendCustodyTowardExpense(
       kind: "spend",
       transactionId: input.expenseTransactionId,
       movementDate: date,
-      note: input.note?.trim() || "تمويل مصروف من أمانة",
+      note: input.note?.trim() || noteT("custody.noteFundExpense"),
     });
 
     await syncCustodyStatus(supabase, line.custodyId);

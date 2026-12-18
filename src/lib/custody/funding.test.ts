@@ -40,21 +40,21 @@ describe("custody funding", () => {
         allocations,
         options,
       }),
-    ).toMatch(/أكبر من المتبقي/);
+    ).toMatch(/^custody\.errFundingExceedsPersonRemaining\|/);
   });
 
   it("rejects custody total above expense", () => {
     expect(
       validateCustodyFunding({
-        expenseAmount: 1000,
+        expenseAmount: 500,
         funding: [
-          { custodyId: "c1", amount: 900 },
+          { custodyId: "c1", amount: 400 },
           { custodyId: "c2", amount: 200 },
         ],
         walletId: "w1",
         allocations,
         options,
       }),
-    ).toMatch(/أكبر من/);
+    ).toBe("custody.errFundingExceedsExpense");
   });
 });

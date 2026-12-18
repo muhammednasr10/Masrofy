@@ -9,8 +9,11 @@ import {
 } from "@/lib/custody/commands";
 import { getWalletCustodyTotal, type CustodyAllocation } from "@/lib/custody/balance";
 import type { CustodyFormState, CustodyModalKind } from "@/lib/custody/form-state";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import type { Transaction, Wallet } from "@/lib/types/database";
 import { calculateWalletBalance } from "@/lib/wallets/balance";
+
+const noteT = translatorForLocale("ar");
 
 export type SubmitCustodyModalInput = {
   kind: Exclude<CustodyModalKind, null>;
@@ -94,7 +97,7 @@ export async function submitCustodyModal(
       expenseTransactionId: form.expenseTransactionId,
       walletId: form.walletId,
       movementDate: expense?.transaction_date || form.movementDate,
-      note: form.note || "ربط مصروف سابق بأمانة",
+      note: form.note || noteT("custody.noteAttachExpense"),
       lines: [{ custodyId: form.custodyId, amount }],
     });
     return "custody.msgAttached";
@@ -105,7 +108,7 @@ export async function submitCustodyModal(
     walletId: form.walletId,
     amount,
     movementDate: form.movementDate,
-    note: form.note || "تخفيض مطالبة بسبب عجز أمانة",
+    note: form.note || noteT("custody.noteReduceClaimDeficit"),
     reduce: true,
   });
   return "custody.msgAdjusted";

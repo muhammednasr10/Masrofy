@@ -12,10 +12,12 @@ import {
   syncCustodyStatus,
   upsertCustodyAllocation,
 } from "@/lib/custody/commands-shared";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import type { Custody } from "@/lib/types/database";
 import { roundMoney } from "@/lib/utils/money";
 
+const noteT = translatorForLocale("ar");
 const todayKey = custodyCommandTodayKey;
 const migrationHint = custodyMigrationHint;
 const loadAllocations = loadCustodyAllocations;
@@ -66,7 +68,9 @@ export async function receiveCustody(supabase: SupabaseClient, input: ReceiveCus
 
   const note =
     input.note?.trim() ||
-    `أمانة واردة: ${personName}${input.purpose.trim() ? ` — ${input.purpose.trim()}` : ""}`;
+    `${noteT("custody.noteIncoming", { name: personName })}${
+      input.purpose.trim() ? ` — ${input.purpose.trim()}` : ""
+    }`;
   const transactionId = await insertCustodyTransaction(supabase, {
     userId: user.id,
     walletId: input.walletId,
@@ -201,7 +205,8 @@ export async function returnCustody(supabase: SupabaseClient, input: ReturnCusto
   }
 
   const note =
-    input.note?.trim() || `رد أمانة: ${custody.person_name as string}`;
+    input.note?.trim() ||
+    noteT("custody.noteReturn", { name: custody.person_name as string });
   const transactionId = await insertCustodyTransaction(supabase, {
     userId: user.id,
     walletId: input.walletId,
@@ -288,7 +293,7 @@ export async function transferCustody(supabase: SupabaseClient, input: TransferC
     allocations,
   );
   const personName = custody.person_name as string;
-  const note = input.note?.trim() || `نقل أمانة: ${personName}`;
+  const note = input.note?.trim() || noteT("custody.noteTransfer", { name: personName });
   const date = input.movementDate || todayKey();
 
   const outTxId = await insertCustodyTransaction(supabase, {

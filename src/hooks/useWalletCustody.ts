@@ -8,6 +8,7 @@ import {
   filterOpenCustodyRows,
   groupMovementsByCustody,
   isCustodyMessageKey,
+  translateMaybeCustodyMessage,
   listWalletCustodyDeficits,
   loadCustodyPageData,
   readCustodyHardBlock,
@@ -73,14 +74,14 @@ export function useWalletCustody({
   const load = useCallback(async () => {
     const data = await loadCustodyPageData(createClient());
     if (data.error) {
-      setError(data.error);
+      setError(data.error ? translateMaybeCustodyMessage(data.error, t) : null);
     }
     setCustodies(data.custodies);
     setAllocations(data.allocations);
     setMovements(data.movements);
     setRecentExpenses(data.recentExpenses);
     setLoading(false);
-  }, [setError]);
+  }, [setError, t]);
 
   useEffect(() => {
     void load();
@@ -161,13 +162,13 @@ export function useWalletCustody({
         allocations: allocationSummaries,
         recentExpenses,
       });
-      setMessage(isCustodyMessageKey(message) ? t(message) : message);
+      setMessage(translateMaybeCustodyMessage(message, t));
       closeModal();
       await load();
       await onChanged();
     } catch (error) {
       if (error instanceof Error && isCustodyMessageKey(error.message)) {
-        setError(t(error.message));
+        setError(translateMaybeCustodyMessage(error.message, t));
       } else {
         setError(error instanceof Error ? error.message : t("custody.errActionFailed"));
       }

@@ -70,7 +70,27 @@ describe("cash balance spend guard", () => {
     expect(decision.action).toBe("confirm");
     if (decision.action === "confirm") {
       expect(decision.confirm).toContain("موافق");
-      expect(decision.confirm).toContain("إلغاء");
+      expect(decision.warning).toContain("100");
+    }
+  });
+
+  it("localizes cash guard copy in English", () => {
+    const decision = decideCashBalanceSpend({
+      check: {
+        applies: true,
+        exceeds: true,
+        balance: 100,
+        amount: 150,
+        projected: -50,
+        deficit: 50,
+      },
+      hardBlock: true,
+      formatAmount: (value) => String(value),
+      locale: "en",
+    });
+    expect(decision.action).toBe("block");
+    if (decision.action === "block") {
+      expect(decision.message).toMatch(/hard-block/i);
     }
   });
 });

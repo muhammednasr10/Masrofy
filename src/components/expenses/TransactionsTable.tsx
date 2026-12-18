@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import IconActionButton from "@/components/ui/IconActionButton";
@@ -9,6 +9,10 @@ import { useFormat } from "@/hooks/useFormat";
 import { getTransactionWalletDisplay } from "@/lib/expenses/display";
 import type { TransactionFilters } from "@/lib/expenses/filters";
 import { groupIdenticalTransactions } from "@/lib/expenses/group-transactions";
+import {
+  readExpensesShowFilters,
+  writeExpensesShowFilters,
+} from "@/lib/expenses/log-disclosure";
 import { getTransactionCategoryColumns } from "@/lib/expenses/transaction-display";
 import { resolveCustodyLabelForGroup } from "@/lib/custody/transaction-labels";
 import type { OfflineTransaction } from "@/lib/offline/types";
@@ -173,6 +177,7 @@ export default function TransactionsTable({
 }) {
   const t = useTranslations();
   const { formatCurrency, formatDate } = useFormat();
+  const [showFilters, setShowFilters] = useState(() => readExpensesShowFilters());
   const categoryMessages = {
     typeIncome: t("expenses.typeIncome"),
     typeTransfer: t("wallets.transferTransaction"),
@@ -208,13 +213,27 @@ export default function TransactionsTable({
         />
         <button
           type="button"
-          onClick={resetFilters}
-          className="shrink-0 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 sm:text-sm"
+          onClick={() => {
+            const next = !showFilters;
+            setShowFilters(next);
+            writeExpensesShowFilters(next);
+          }}
+          className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:text-sm"
         >
-          {t("expenses.filtersReset")}
+          {showFilters ? t("expenses.hideFilters") : t("expenses.showFilters")}
         </button>
+        {showFilters ? (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="shrink-0 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 sm:text-sm"
+          >
+            {t("expenses.filtersReset")}
+          </button>
+        ) : null}
       </div>
 
+      {showFilters ? (
       <div className="grid gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 md:hidden">
         <div className="grid grid-cols-2 gap-2">
           <label className="block space-y-1">
@@ -282,6 +301,7 @@ export default function TransactionsTable({
           </label>
         </div>
       </div>
+      ) : null}
 
       <div className="rounded-2xl border border-slate-100 md:overflow-x-auto">
         <table className="stack-table w-full border-collapse text-sm md:table-fixed">
@@ -297,6 +317,7 @@ export default function TransactionsTable({
             <tr>
               <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableDate")}
+                {showFilters ? (
                 <div className="mt-1 hidden space-y-1 md:block">
                   <input
                     type="date"
@@ -317,9 +338,11 @@ export default function TransactionsTable({
                     className={`${desktopFilterClass} mt-0`}
                   />
                 </div>
+                ) : null}
               </th>
               <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableCategory")}
+                {showFilters ? (
                 <div className="mt-1 hidden md:block">
                   <CategorySearchSelect
                     categories={categories}
@@ -330,9 +353,11 @@ export default function TransactionsTable({
                     className={desktopFilterClass}
                   />
                 </div>
+                ) : null}
               </th>
               <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableType")}
+                {showFilters ? (
                 <select
                   value={filters.type}
                   onChange={(event) =>
@@ -350,9 +375,11 @@ export default function TransactionsTable({
                   <option value="transfer">{t("expenses.typeTransfer")}</option>
                   <option value="custody">{t("custody.typeBadge")}</option>
                 </select>
+                ) : null}
               </th>
               <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableWallet")}
+                {showFilters ? (
                 <div className="mt-1 hidden md:block">
                   <WalletSelect
                     wallets={wallets}
@@ -363,6 +390,7 @@ export default function TransactionsTable({
                     className={desktopFilterClass}
                   />
                 </div>
+                ) : null}
               </th>
               <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableAmount")}

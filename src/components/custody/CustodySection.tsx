@@ -77,7 +77,10 @@ export default function CustodySection({
       {onCashHardBlockChange || onHardBlockChange ? (
         <div className="mt-3 space-y-2">
           {onCashHardBlockChange ? (
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm">
+            <label
+              data-tour="wallets-cash-hard-block"
+              className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm"
+            >
               <input
                 type="checkbox"
                 checked={cashHardBlock}

@@ -17,7 +17,8 @@
     "language": "Language",
     "arabic": "Arabic",
     "english": "English",
-    "optional": "Optional"
+    "optional": "Optional",
+    "utilities": "More tools"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -410,7 +411,6 @@
     "householdSubtitle": "Pick a partner in Relationships to see a shared summary.",
     "householdSelected": "Household partner is set — open Relationships for the combined totals.",
     "householdAction": "Manage household partner",
-
     "debtsDesc": "Total, scheduled, and unscheduled",
     "debtsEmpty": "No debts recorded",
     "debtsSummaryLine": "You owe {owe} • Owed to you {owed}",
@@ -425,7 +425,9 @@
     "categoryExpensesCount": "{count} transactions",
     "categoryExpensesEmpty": "No expenses in this category this month.",
     "categoryExpensesViewAll": "View all expenses",
-    "categoryExpenseNoNote": "No note"
+    "categoryExpenseNoNote": "No note",
+    "showInsights": "Show extra insights",
+    "hideInsights": "Hide insights"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -689,7 +691,6 @@
     "imageRowNote": "Note",
     "imageRowRemove": "Remove",
     "imageReview": "Continue with {count}",
-
     "categoryMissingTitle": "Category not found",
     "categoryMissingPrompt": "Category [{name}] does not exist. Do you want to add it?",
     "categoryMissingCreate": "Create category",
@@ -736,7 +737,13 @@
     "recurringStartDate": "Start date",
     "recurringPanelTitle": "Recurring transactions",
     "recurringPanelDesc": "Rent, subscriptions, salary — get reminded when they are due.",
-    "recurringAddInside": "Add recurring"
+    "recurringAddInside": "Add recurring",
+    "showDetails": "More details",
+    "hideDetails": "Hide details",
+    "showTools": "Tools",
+    "hideTools": "Hide tools",
+    "showFilters": "Filters",
+    "hideFilters": "Hide filters"
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -837,7 +844,11 @@
     "personalAvailable": "Personal available",
     "actualBalance": "Actual",
     "custodyOnWallet": "Custody {amount}",
-    "personalOnWallet": "Personal {amount}"
+    "personalOnWallet": "Personal {amount}",
+    "showAdvanced": "Show advanced (custody / transfers / reconcile)",
+    "hideAdvanced": "Hide advanced",
+    "dependentTitle": "Dependent wallets",
+    "dependentDesc": "Wallets from accounts you marked as dependents."
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",
@@ -929,7 +940,12 @@
   },
   "plan": {
     "loading": "Loading plan...",
-    "showAdvanced": "Show plan mode and accounts"
+    "showAdvanced": "Show plan mode and accounts",
+    "tabs": {
+      "month": "Month",
+      "horizon": "Plan mode",
+      "accounts": "Accounts"
+    }
   },
   "reports": {
     "loading": "Loading reports...",
@@ -1040,16 +1056,19 @@
       "body": "The tour is short and focuses on the main controls. Start now, or postpone and come back from the guide anytime.",
       "startTour": "Start the tour",
       "later": "Later",
-      "goHome": "Go to home"
+      "goHome": "Go to home",
+      "startChecklist": "Start with setup steps"
     },
     "tourSection": {
       "title": "Interactive tour",
-      "subtitle": "Starts on Home, then walks every major page with multiple highlights and short tips per element.",
+      "subtitle": "Prefer the setup checklist or a short goal tour. The full tour is optional and longer.",
       "vsSetup": "Ending the educational tour ≠ completing account setup.",
       "start": "Start the tour",
       "restart": "Restart full tour",
       "quick": "Quick tour",
-      "quickHint": "Already finished the tour? The quick tour covers the essentials in a few minutes."
+      "quickHint": "Already finished the tour? The quick tour covers the essentials in a few minutes.",
+      "startFull": "Full tour (optional)",
+      "escHint": "Esc or “Later” closes the tour without marking it complete."
     },
     "quickTourBannerHint": "It's been a week since you joined — want a one-minute quick tour of the essentials?",
     "tourMap": {
@@ -1076,7 +1095,6 @@
       "learnBadge": "Learning step",
       "gotIt": "Got it",
       "openAgain": "Open with tips",
-
       "noBlock": "Incomplete setup does not block using the app.",
       "steps": {
         "wallet": {
@@ -1273,6 +1291,47 @@
       "guide-restart": {
         "title": "Restart anytime",
         "body": "From the guide, tap restart. Ending the tour does not mean setup is complete."
+      },
+      "later": "Later",
+      "wallets-advanced": {
+        "title": "Wallets advanced",
+        "body": "Reveal custody, transfers, and reconciliation when you need them."
+      },
+      "wallets-custody": {
+        "title": "Custody",
+        "body": "Track money held for others, fund expenses from it, or adjust claims after a deficit."
+      },
+      "wallets-transfer": {
+        "title": "Internal transfers",
+        "body": "Move money between wallets from the toolbar or the transfer history here."
+      },
+      "wallets-cash-hard-block": {
+        "title": "Block negative cash",
+        "body": "By default you’re asked before cash goes negative. Turn on hard-block to forbid it entirely."
+      },
+      "plan-advanced": {
+        "title": "Advanced plan options",
+        "body": "After your month plan is set, open advanced for forecast, horizon mode, and accounts."
+      },
+      "expenses-capture": {
+        "title": "Voice & image",
+        "body": "From Add you can capture by voice or receipt photo instead of typing everything."
+      }
+    },
+    "goals": {
+      "title": "Goal tours",
+      "subtitle": "Short paths for what you need now — instead of one long walkthrough.",
+      "firstWeek": {
+        "title": "First week",
+        "body": "Home, add expense, wallet, plan, then back to the guide."
+      },
+      "custody": {
+        "title": "Custody & cash",
+        "body": "Open wallets advanced, custody, transfers, and negative-cash protection."
+      },
+      "plan": {
+        "title": "Plan",
+        "body": "Month editor first, then advanced forecast and accounts options."
       }
     }
   },
@@ -1297,5 +1356,15 @@
     "installing": "Installing...",
     "notNow": "Not now",
     "gotIt": "Got it"
+  },
+  "tips": {
+    "wallets": {
+      "title": "Start with simple wallets",
+      "body": "Add a wallet and adjust balances from the toolbar. Custody, transfers, and reconciliation live under “Show advanced”."
+    },
+    "expenses": {
+      "title": "Log quickly",
+      "body": "Tap + to add manually, by voice, or from a photo. Export and advanced filters sit behind Tools / Filters."
+    }
   }
 }

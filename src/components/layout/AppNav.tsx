@@ -11,6 +11,7 @@ import HeaderAlertsBell from "@/components/layout/HeaderAlertsBell";
 import HeaderMonthSwitcher from "@/components/layout/HeaderMonthSwitcher";
 import HeaderNotificationsToggle from "@/components/layout/HeaderNotificationsToggle";
 import HeaderPwaInstallButton from "@/components/layout/HeaderPwaInstallButton";
+import HeaderUtilitiesMenu from "@/components/layout/HeaderUtilitiesMenu";
 import { MasrofyLogo } from "@/components/layout/MasrofyLogo";
 import { useAddonAccess } from "@/hooks/useAddonAccess";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -179,10 +180,12 @@ export function AppNav() {
             <div className="hidden md:block">
               <HeaderMonthSwitcher />
             </div>
-            <LanguageSwitcher iconOnly persistProfile />
-            <HeaderNotificationsToggle />
-            <HeaderPwaInstallButton />
-            <HeaderAlertsBell />
+            <HeaderUtilitiesMenu>
+              <LanguageSwitcher iconOnly persistProfile />
+              <HeaderNotificationsToggle />
+              <HeaderPwaInstallButton />
+              <HeaderAlertsBell />
+            </HeaderUtilitiesMenu>
 
             <button
               type="button"

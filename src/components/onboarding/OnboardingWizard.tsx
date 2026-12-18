@@ -38,7 +38,10 @@ export default function OnboardingWizard() {
               لاحقاً
             </button>
           </div>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">إعداد حسابك في 3 خطوات</h1>
+          <h1 className="mt-1 text-2xl font-semibold text-slate-900">إعداد سريع (اختياري)</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            المسار الأساسي دلوقتي من تبويب دليل المستخدم: خطوات البداية + جولات قصيرة حسب الهدف.
+          </p>
           <div className="mt-4 flex gap-2">
             {[1, 2, 3].map((item) => (
               <div

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import DashboardHabitSuggestions from "@/components/dashboard/DashboardHabitSuggestions";
 import DashboardHouseholdPlan from "@/components/dashboard/DashboardHouseholdPlan";
 import DashboardHubCard from "@/components/dashboard/DashboardHubCard";
@@ -10,6 +11,11 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useDashboardHubCards } from "@/hooks/useDashboardHubCards";
 import { useDashboardHubVisibility } from "@/hooks/useDashboardHubVisibility";
 import type { DashboardData } from "@/lib/dashboard";
+import {
+  readDashboardShowInsights,
+  shouldShowDashboardInsights,
+  writeDashboardShowInsights,
+} from "@/lib/dashboard/insights-disclosure";
 
 export default function DashboardView({ data }: { data: DashboardData }) {
   const t = useTranslations();
@@ -19,6 +25,8 @@ export default function DashboardView({ data }: { data: DashboardData }) {
     cards,
     data.transactionCount ?? data.monthTransactions?.length ?? 0,
   );
+  const [showInsights, setShowInsights] = useState(() => readDashboardShowInsights());
+  const insightsVisible = shouldShowDashboardInsights(showInsights);
 
   return (
     <div className="space-y-5">
@@ -34,10 +42,40 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       </div>
 
       <DashboardSpendLeft data={data} />
-      <DashboardSurplusSavings data={data} />
-      <DashboardWeeklyDigest data={data} />
-      <DashboardHouseholdPlan />
-      <DashboardHabitSuggestions data={data} />
+
+      {insightsVisible ? (
+        <div className="space-y-5">
+          <DashboardSurplusSavings data={data} />
+          <DashboardWeeklyDigest data={data} />
+          <DashboardHouseholdPlan />
+          <DashboardHabitSuggestions data={data} />
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                setShowInsights(false);
+                writeDashboardShowInsights(false);
+              }}
+              className="rounded-full px-4 py-2 text-sm text-slate-500 transition hover:bg-slate-100"
+            >
+              {t("dashboard.hideInsights")}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              setShowInsights(true);
+              writeDashboardShowInsights(true);
+            }}
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            {t("dashboard.showInsights")}
+          </button>
+        </div>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {hub.visibleCards.map((card) => (

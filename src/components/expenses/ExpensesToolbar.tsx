@@ -1,11 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import PlanDueReminderButton from "@/components/expenses/PlanDueReminderButton";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useFormat } from "@/hooks/useFormat";
 import { getTransactionCategoryColumns } from "@/lib/expenses/transaction-display";
 import { getTransactionWalletDisplay } from "@/lib/expenses/display";
 import { downloadTransactionsExcel, downloadTransactionsPdf } from "@/lib/expenses/export-sheet";
+import {
+  readExpensesShowTools,
+  writeExpensesShowTools,
+} from "@/lib/expenses/log-disclosure";
 import type { OfflineTransaction } from "@/lib/offline/types";
 import type { Category, Wallet } from "@/lib/types/database";
 
@@ -27,6 +32,7 @@ export default function ExpensesToolbar({
   const t = useTranslations();
   const { formatCurrency, formatDate } = useFormat();
   const canExport = transactions.length > 0;
+  const [showTools, setShowTools] = useState(() => readExpensesShowTools());
 
   function buildSheet() {
     const headers = [
@@ -95,7 +101,6 @@ export default function ExpensesToolbar({
 
   return (
     <div className="flex items-center gap-1.5">
-      <PlanDueReminderButton />
       <button
         type="button"
         data-tour="expenses-add"
@@ -108,24 +113,43 @@ export default function ExpensesToolbar({
       </button>
       <button
         type="button"
-        onClick={handleExcel}
-        disabled={!canExport}
-        aria-label={t("expenses.exportExcel")}
-        title={t("expenses.exportExcel")}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-[10px] font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-40"
+        onClick={() => {
+          const next = !showTools;
+          setShowTools(next);
+          writeExpensesShowTools(next);
+        }}
+        aria-expanded={showTools}
+        aria-label={t("expenses.showTools")}
+        title={t("expenses.showTools")}
+        className="inline-flex h-9 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
       >
-        XLS
+        {showTools ? t("expenses.hideTools") : t("expenses.showTools")}
       </button>
-      <button
-        type="button"
-        onClick={handlePdf}
-        disabled={!canExport}
-        aria-label={t("expenses.exportPdf")}
-        title={t("expenses.exportPdf")}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-[10px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-40"
-      >
-        PDF
-      </button>
+      {showTools ? (
+        <>
+          <PlanDueReminderButton />
+          <button
+            type="button"
+            onClick={handleExcel}
+            disabled={!canExport}
+            aria-label={t("expenses.exportExcel")}
+            title={t("expenses.exportExcel")}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-[10px] font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-40"
+          >
+            XLS
+          </button>
+          <button
+            type="button"
+            onClick={handlePdf}
+            disabled={!canExport}
+            aria-label={t("expenses.exportPdf")}
+            title={t("expenses.exportPdf")}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-[10px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-40"
+          >
+            PDF
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }

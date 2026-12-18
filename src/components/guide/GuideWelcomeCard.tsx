@@ -27,18 +27,18 @@ export default function GuideWelcomeCard({
         <button
           type="button"
           disabled={busy}
-          onClick={onStartTour}
+          onClick={onLater}
           className="min-h-12 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
         >
-          {t("guide.welcome.startTour")}
+          {t("guide.welcome.startChecklist")}
         </button>
         <button
           type="button"
           disabled={busy}
-          onClick={onLater}
+          onClick={onStartTour}
           className="min-h-12 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
         >
-          {t("guide.welcome.later")}
+          {t("guide.welcome.startTour")}
         </button>
         <button
           type="button"

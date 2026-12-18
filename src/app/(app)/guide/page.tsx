@@ -1,6 +1,7 @@
 "use client";
 
 import GuideFeatureHints from "@/components/guide/GuideFeatureHints";
+import GuideGoalTours from "@/components/guide/GuideGoalTours";
 import GuideSetupSteps from "@/components/guide/GuideSetupSteps";
 import GuideTourMap from "@/components/guide/GuideTourMap";
 import GuideWelcomeCard from "@/components/guide/GuideWelcomeCard";
@@ -38,12 +39,22 @@ export default function GuidePage() {
         />
       ) : null}
 
+      <GuideSetupSteps
+        progress={page.data.progress}
+        busy={page.busy}
+        onAcknowledgeReports={() => void page.acknowledgeReports()}
+        onOpenStep={startSetupHighlight}
+      />
+
+      <GuideGoalTours />
+
       <section className="rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">{t("guide.tourSection.title")}</h2>
             <p className="mt-1 text-sm text-slate-500">{t("guide.tourSection.subtitle")}</p>
             <p className="mt-2 text-xs text-slate-400">{t("guide.tourSection.vsSetup")}</p>
+            <p className="mt-2 text-xs text-slate-400">{t("guide.tourSection.escHint")}</p>
             {tourCompleted ? (
               <p className="mt-2 text-xs text-emerald-700">{t("guide.tourSection.quickHint")}</p>
             ) : null}
@@ -51,35 +62,26 @@ export default function GuidePage() {
           <div className="flex shrink-0 flex-col gap-2 sm:items-stretch">
             <button
               type="button"
+              onClick={startQuickTour}
+              className="min-h-12 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700"
+            >
+              {t("guide.tourSection.quick")}
+            </button>
+            <button
+              type="button"
               data-tour="guide-restart-tour"
               onClick={page.restartTour}
-              className="min-h-12 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700"
+              className="min-h-11 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100"
             >
               {tourCompleted
                 ? t("guide.tourSection.restart")
-                : t("guide.tourSection.start")}
+                : t("guide.tourSection.startFull")}
             </button>
-            {tourCompleted ? (
-              <button
-                type="button"
-                onClick={startQuickTour}
-                className="min-h-11 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100"
-              >
-                {t("guide.tourSection.quick")}
-              </button>
-            ) : null}
           </div>
         </div>
       </section>
 
       <GuideTourMap />
-
-      <GuideSetupSteps
-        progress={page.data.progress}
-        busy={page.busy}
-        onAcknowledgeReports={() => void page.acknowledgeReports()}
-        onOpenStep={startSetupHighlight}
-      />
 
       <GuideFeatureHints />
     </div>

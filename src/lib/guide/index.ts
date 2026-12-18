@@ -1,5 +1,6 @@
 export * from "@/lib/guide/feature-hints";
 export * from "@/lib/guide/filter-by-addons";
+export * from "@/lib/guide/goal-tour-steps";
 export * from "@/lib/guide/load-progress";
 export * from "@/lib/guide/profile";
 export * from "@/lib/guide/progress";

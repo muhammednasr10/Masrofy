@@ -1,10 +1,11 @@
+import { GUIDE_EXTRA_TOUR_STEPS } from "@/lib/guide/extra-tour-steps";
 import type { GuideTourPageGroup, GuideTourStepDefinition } from "@/lib/guide/types";
 
 /**
  * Full product tour — starts at home, then walks each major page with
- * multiple element-level highlights.
+ * multiple element-level highlights. Prefer checklist + goal tours for new users.
  */
-export const GUIDE_TOUR_STEPS: GuideTourStepDefinition[] = [
+const GUIDE_TOUR_CORE_STEPS: GuideTourStepDefinition[] = [
   // 1) Home
   { id: "dashboard-hub", route: "/dashboard", target: "dashboard-hub" },
   {
@@ -215,6 +216,13 @@ export const GUIDE_TOUR_STEPS: GuideTourStepDefinition[] = [
   },
 ];
 
+export const GUIDE_TOUR_STEPS: GuideTourStepDefinition[] = [
+  ...GUIDE_TOUR_CORE_STEPS,
+  ...GUIDE_EXTRA_TOUR_STEPS.filter(
+    (extra) => !GUIDE_TOUR_CORE_STEPS.some((step) => step.id === extra.id),
+  ),
+];
+
 export const GUIDE_TOUR_PAGE_GROUPS: GuideTourPageGroup[] = [
   {
     id: "dashboard",
@@ -235,7 +243,17 @@ export const GUIDE_TOUR_PAGE_GROUPS: GuideTourPageGroup[] = [
   {
     id: "wallets",
     route: "/wallets",
-    stepIds: ["nav-wallets", "wallets-summary", "wallets-toolbar", "wallets-add", "wallets-list"],
+    stepIds: [
+      "nav-wallets",
+      "wallets-summary",
+      "wallets-toolbar",
+      "wallets-add",
+      "wallets-list",
+      "wallets-advanced",
+      "wallets-custody",
+      "wallets-transfer",
+      "wallets-cash-hard-block",
+    ],
   },
   {
     id: "categories",
@@ -245,12 +263,12 @@ export const GUIDE_TOUR_PAGE_GROUPS: GuideTourPageGroup[] = [
   {
     id: "expenses",
     route: "/expenses",
-    stepIds: ["nav-expenses", "expenses-tabs", "expenses-add"],
+    stepIds: ["nav-expenses", "expenses-tabs", "expenses-add", "expenses-capture"],
   },
   {
     id: "plan",
     route: "/plan",
-    stepIds: ["nav-plan", "plan-income", "plan-expenses"],
+    stepIds: ["nav-plan", "plan-income", "plan-expenses", "plan-advanced"],
   },
   {
     id: "reports",

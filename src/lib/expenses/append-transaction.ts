@@ -12,7 +12,7 @@ export type ExpensesPageSnapshot = {
   monthTransactions: OfflineTransaction[];
   balanceTransactions: Pick<
     Transaction,
-    "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
   >[];
 };
 
@@ -33,6 +33,7 @@ export function appendTransactionToSnapshot<T extends ExpensesPageSnapshot>(
       amount: savedTransaction.amount,
       type: savedTransaction.type,
       transfer_role: savedTransaction.transfer_role,
+      transaction_date: savedTransaction.transaction_date,
     },
     ...snapshot.balanceTransactions,
   ];
@@ -84,6 +85,7 @@ export function updateTransactionInSnapshot<T extends ExpensesPageSnapshot>(
           amount: updatedTransaction.amount,
           type: updatedTransaction.type,
           transfer_role: updatedTransaction.transfer_role,
+          transaction_date: updatedTransaction.transaction_date,
         }
       : item,
   );

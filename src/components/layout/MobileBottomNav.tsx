@@ -11,6 +11,7 @@ export default function MobileBottomNav() {
 
   return (
     <nav
+      data-tour="nav-primary"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 md:hidden"
       aria-label={t("common.mainNav")}
     >

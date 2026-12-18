@@ -41,7 +41,7 @@ export default function TourTooltipPanel({
     <div
       ref={panelRef}
       tabIndex={-1}
-      className="absolute z-[71] rounded-3xl border border-emerald-100 bg-white p-4 shadow-xl outline-none sm:p-5"
+      className="absolute z-[111] rounded-3xl border border-emerald-100 bg-white p-4 shadow-xl outline-none sm:p-5"
       style={{
         top,
         left,

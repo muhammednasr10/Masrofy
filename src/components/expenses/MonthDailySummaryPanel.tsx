@@ -23,7 +23,7 @@ export default function MonthDailySummaryPanel({
   wallets?: Wallet[];
   balanceTransactions?: Pick<
     Transaction,
-    "id" | "wallet_id" | "amount" | "type" | "transfer_role"
+    "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date"
   >[];
   monthStart: string;
   monthEnd: string;
@@ -42,7 +42,8 @@ export default function MonthDailySummaryPanel({
       (wallet) => !isCreditWallet(wallet),
     );
     const total = liquidWallets.reduce(
-      (sum, wallet) => sum + calculateWalletBalance(wallet, balanceTransactions),
+      (sum, wallet) =>
+        sum + calculateWalletBalance(wallet, balanceTransactions as Transaction[]),
       0,
     );
     return roundMoney(total);

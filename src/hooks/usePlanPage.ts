@@ -21,6 +21,10 @@ import { useMonthPeriod } from "@/hooks/useMonthPeriod";
 import { getCategoryDescendantIds, getParentCategories } from "@/lib/categories/hierarchy";
 import { isExpenseCategory } from "@/lib/categories/flow";
 import { normalizeMonthStartDay } from "@/lib/calendar";
+import {
+  BALANCE_TRANSACTION_COLUMNS,
+  TRANSACTION_LIST_HARD_LIMIT,
+} from "@/lib/transactions/query-bounds";
 import { emptyHorizonLine, type HorizonLineDraft } from "@/lib/plan/horizon";
 import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
 import { buildHorizonMonthPlan } from "@/lib/plan/month-from-horizon";
@@ -105,8 +109,12 @@ export function usePlanPage() {
           .select("*, categories(name, icon, color)")
           .gte("transaction_date", month.start)
           .lte("transaction_date", month.end)
-          .order("transaction_date", { ascending: false }),
-        supabase.from("transactions").select("*").lt("transaction_date", month.start),
+          .order("transaction_date", { ascending: false })
+          .limit(TRANSACTION_LIST_HARD_LIMIT),
+        supabase
+          .from("transactions")
+          .select(BALANCE_TRANSACTION_COLUMNS)
+          .lt("transaction_date", month.start),
         supabase.from("wallets").select("*"),
         supabase.from("investments").select("*"),
         supabase

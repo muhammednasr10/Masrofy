@@ -10,6 +10,8 @@ import type {
 } from "@/lib/types/database";
 import { normalizeWallets, sortWallets } from "@/lib/wallets/normalize";
 import { deleteBalanceAdjustmentTransactions } from "@/lib/wallets/set-current-balance";
+import { loadBalanceTransactions } from "@/lib/transactions/wallet-nets";
+import { TRANSACTION_LIST_HARD_LIMIT } from "@/lib/transactions/query-bounds";
 
 export type WalletsPageData = {
   currency: string;
@@ -44,20 +46,21 @@ export async function loadWalletsPageData(
 
   const [
     walletResult,
-    { data: transactionRows },
+    transactionRows,
     { data: monthTransactionRows },
     { data: investmentRows },
     reconciliationResult,
     internalTransferResult,
   ] = await Promise.all([
     supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
-    supabase.from("transactions").select("id, wallet_id, amount, type, transfer_role, transaction_date"),
+    loadBalanceTransactions(supabase),
     supabase
       .from("transactions")
       .select("*, categories(name, icon, color), wallets(name, icon, color)")
       .gte("transaction_date", month.start)
       .lte("transaction_date", month.end)
-      .order("transaction_date", { ascending: false }),
+      .order("transaction_date", { ascending: false })
+      .limit(TRANSACTION_LIST_HARD_LIMIT),
     supabase.from("investments").select("*").order("sort_order", { ascending: true }),
     supabase
       .from("wallet_reconciliations")
@@ -76,7 +79,7 @@ export async function loadWalletsPageData(
     monthStartDay: resolvedMonthStartDay,
     wallets: sortWallets(normalizeWallets((walletResult.data ?? []) as Wallet[])),
     investments: (investmentRows ?? []) as Investment[],
-    transactions: (transactionRows ?? []) as Transaction[],
+    transactions: transactionRows as Transaction[],
     monthTransactions: (monthTransactionRows ?? []) as Transaction[],
     reconciliations: reconciliationResult.error
       ? []

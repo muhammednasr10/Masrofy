@@ -284,7 +284,18 @@
     "suggestionPreviewTitle": "تفاصيل الاقتراح",
     "suggestionEditDesc": "عدّل البيانات واحفظها، أو أضفها للافتراضي مباشرة.",
     "suggestionsBulkHint": "حدّد فئة أو أكثر بالمربع ثم اضغط إضافة المحدد للافتراضي أو رفض المحدد.",
-    "suggestionsNoneSelected": "لم يُحدَّد شيء بعد"
+    "suggestionsNoneSelected": "لم يُحدَّد شيء بعد",
+    "errForbidden": "غير مصرح.",
+    "errUserIdRequired": "معرّف المستخدم مطلوب.",
+    "errCannotDeleteSelf": "لا يمكن حذف حساب المدير الحالي.",
+    "errDeleteUserFailed": "تعذر حذف المستخدم.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "categorySuggestionTitle": "اقتراح فئة جديدة",
+    "categorySuggestionSubject": "اقتراح فئة جديدة: {icon} {name}",
+    "categorySuggestionBody": "مستخدم أضاف فئة جديدة في مصروفي.",
+    "categorySuggestionParent": "تحت {parent}",
+    "categorySuggestionRoot": "فئة رئيسية",
+    "categorySuggestionReview": "راجعها من صفحة الإدارة: إعدادات البرنامج"
   },
   "subscription": {
     "blockedEyebrow": "الاشتراك",
@@ -917,7 +928,26 @@
     "warnImageNoAmounts": "قرأنا نص من الصورة لكن مقدرناش نحدد مبالغ بوضوح.",
     "warnImageNeedsReview": "عدّل المبلغ أو الفئة تحت لو محتاج قبل ما تكمل.",
     "imageTotalNote": "إجمالي الفاتورة",
-    "imageWalletNote": "محفظة: {name}"
+    "imageWalletNote": "محفظة: {name}",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "errAiRateLimit": "تم تجاوز حد تحليل الصوت/الصورة. حاول مرة أخرى لاحقاً.",
+    "errVoiceDisabled": "تسجيل الصوت غير مفعّل: ضيف OPENAI_API_KEY على السيرفر.",
+    "errImageDisabled": "تحليل الصور غير مفعّل: ضيف OPENAI_API_KEY على السيرفر.",
+    "errCategoriesInvalid": "قائمة الفئات غير صالحة.",
+    "errAudioRequired": "ملف الصوت أو النص المفرَّغ مطلوب.",
+    "errAudioEmpty": "التسجيل فاضي.",
+    "errAudioTooLarge": "التسجيل كبير أوي (الحد 4 ميجا).",
+    "errImageRequired": "ملف الصورة مطلوب.",
+    "errOpenAiKeyMissing": "OPENAI_API_KEY غير مضبوط على السيرفر.",
+    "errVoiceTranscribeFailed": "تفريغ الصوت فشل (رمز {status}). تأكد من OPENAI_API_KEY والرصيد.",
+    "errVoiceTranscribeFailedDetail": "تفريغ الصوت فشل: {detail}",
+    "errVoiceAnalyzeFailed": "تحليل النص فشل (رمز {status}). تأكد من OPENAI_API_KEY والرصيد.",
+    "errVoiceAnalyzeFailedDetail": "تحليل النص فشل: {detail}",
+    "errVoiceInvalidJson": "رد التحليل مش JSON صالح.",
+    "errImageAnalyzeFailed": "تحليل الصورة فشل (رمز {status}). تأكد من OPENAI_API_KEY والرصيد.",
+    "errImageAnalyzeFailedDetail": "تحليل الصورة فشل: {detail}",
+    "errImageInvalidJson": "رد التحليل مش JSON صالح.",
+    "errTranscriptInvalid": "النص غير صالح للتحليل."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -1507,7 +1537,16 @@
     "openMonthBadge": "الشهر المفتوح",
     "plannedAmountTitle": "المخطط: {amount}",
     "plannedDiffTitle": "فرق المخطط: {amount}",
-    "plannedForCategoryAria": "المخطط لفئة {name}"
+    "plannedForCategoryAria": "المخطط لفئة {name}",
+    "errInvalidIncome": "أدخل دخلًا مخططًا صحيحًا.",
+    "errInvalidAnnualIncome": "أدخل دخلًا افتراضيًا صحيحًا.",
+    "errSaveTemplate": "تعذر حفظ القالب.",
+    "errHorizonLineDates": "حدّد يوم بداية لفئة {name}، ولو فيها نهاية تبقى بعد البداية.",
+    "errHorizonTablesMissing": "جداول وضع الخطة لسه مش موجودة. طبّق ملفات الهجرة 030 و 033 و 035 من مجلد supabase/migrations ثم احفظ تاني.",
+    "errHorizonExpectedDayMissing": "عمود اليوم المتوقع لسه مش موجود. نفّذ ملف 035_plan_expected_day.sql في محرر SQL ثم احفظ تاني.",
+    "errHorizonWalletMissing": "عمود المحفظة لسه مش موجود. نفّذ ملف 037_horizon_item_wallet.sql في محرر SQL ثم احفظ تاني.",
+    "errHorizonEndRequired": "النهاية لسه إجبارية في قاعدة البيانات. نفّذ ملف 036_horizon_open_end.sql في محرر SQL ثم احفظ تاني.",
+    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة."
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -2032,7 +2071,12 @@
     "errSave": "تعذر حفظ الدين.",
     "errDelete": "تعذر حذف الدين.",
     "paymentScheduled": "اتسجلت الدفعة لميعادها. الباقي مش هينقص غير لما اليوم ييجي.",
-    "paymentRecorded": "اتسجلت الدفعة ونقص الباقي."
+    "paymentRecorded": "اتسجلت الدفعة ونقص الباقي.",
+    "errCreateFailed": "تعذر إنشاء الدين.",
+    "errNoOpenForParty": "مفيش دين مفتوح لـ «{party}» عشان نسجّل عليه رد السلفة.",
+    "errAlreadySettled": "الدين ده متسدد بالكامل.",
+    "errPartyRequired": "اختَر أو اكتب الجهة.",
+    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر."
   },
   "friends": {
     "loading": "جاري تحميل العلاقات...",
@@ -2181,7 +2225,10 @@
     "msgDeleted": "تم حذف العملية المتكررة.",
     "dueToday": "مستحق اليوم",
     "overdue": "متأخر",
-    "upcoming": "قادم"
+    "upcoming": "قادم",
+    "dueTitle": "مستحق: {title}",
+    "dueBodyExpense": "مصروف متكرر — اضغط عشان تسجّله جاهز.",
+    "dueBodyIncome": "دخل متكرر — اضغط عشان تسجّله جاهز."
   },
   "onboarding": {
     "welcome": "مرحباً بك في مصروفي",

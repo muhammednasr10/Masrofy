@@ -20,18 +20,22 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "@/lib/router/navigation";
 import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/expenses";
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
-import { getExpenseEditBlockReason } from "@/lib/expenses/edit-guards";
 import type { ParsedImportRow } from "@/lib/expenses/import-csv";
 import { translateMaybeCustodyMessage } from "@/lib/custody/message-keys";
+import { translateMaybeDebtMessage } from "@/lib/debts/message-keys";
 import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
-import { listCustodyPartyNames } from "@/lib/custody/custody-from-transaction";
 import {
   parseCustodyFundingDraft,
   type CustodyFundingDraftLine,
 } from "@/lib/custody/funding";
-import { listDebtPartyNames } from "@/lib/debts/loan-from-transaction";
+import {
+  emptyExpenseTransactionForm,
+  expenseTransactionToForm,
+  mergeDebtAndCustodyPartyNames,
+  nextExpenseTypeSelection,
+} from "@/lib/expenses/transaction-form-state";
 import { createClient } from "@/lib/supabase/client";
-import type { Category, Debt, Transaction, TransactionType, Wallet } from "@/lib/types/database";
+import type { Category, Transaction, TransactionType, Wallet } from "@/lib/types/database";
 import type { OfflineTransaction } from "@/lib/offline";
 
 type ExpensesSnapshot = {
@@ -98,7 +102,9 @@ export function useExpenseTransactions({
       setError(
         message.startsWith("custody.")
           ? translateMaybeCustodyMessage(message, t)
-          : translateExpenseFeedback(message, t),
+          : message.startsWith("debts.")
+            ? translateMaybeDebtMessage(message, t)
+            : translateExpenseFeedback(message, t),
       );
     },
     [setError, t],
@@ -130,12 +136,11 @@ export function useExpenseTransactions({
       supabase.from("custodies").select("person_name"),
     ]);
 
-    const debtNames = listDebtPartyNames((debtRows ?? []) as Pick<Debt, "name">[]);
-    const custodyNames = listCustodyPartyNames(
-      (custodyRows ?? []) as Array<{ person_name: string }>,
-    );
     setDebtParties(
-      [...new Set([...debtNames, ...custodyNames])].sort((a, b) => a.localeCompare(b, "ar")),
+      mergeDebtAndCustodyPartyNames(
+        (debtRows ?? []) as Array<{ name: string }>,
+        (custodyRows ?? []) as Array<{ person_name: string }>,
+      ),
     );
   }, []);
 
@@ -175,53 +180,41 @@ export function useExpenseTransactions({
   );
 
   function handleTypeChange(nextType: TransactionType) {
-    setType(nextType);
-
-    if (nextType === "income") {
-      return;
-    }
-
-    if (!categoryId && categories[0]) {
-      setCategoryId(categories[0].id);
-    }
+    const next = nextExpenseTypeSelection(nextType, categoryId, categories);
+    setType(next.type);
+    setCategoryId(next.categoryId);
   }
 
   function resetTransactionForm() {
-    setAmount("");
-    setNote("");
-    setReceiptFile(null);
-    setCustodyFunding([]);
-    setType("expense");
-    setTransactionDate(new Date().toISOString().slice(0, 10));
-    setEditingTransactionId(null);
-
-    if (categories[0]) {
-      setCategoryId(categories[0].id);
-    }
-
-    const defaultWallet =
-      data.wallets.find((wallet) => wallet.is_default) ?? data.wallets[0];
-    if (defaultWallet) {
-      setWalletId(defaultWallet.id);
-    }
+    const empty = emptyExpenseTransactionForm(categories, data.wallets);
+    setAmount(empty.amount);
+    setCategoryId(empty.categoryId);
+    setWalletId(empty.walletId);
+    setType(empty.type);
+    setNote(empty.note);
+    setTransactionDate(empty.transactionDate);
+    setReceiptFile(empty.receiptFile);
+    setCustodyFunding(empty.custodyFunding);
+    setEditingTransactionId(empty.editingTransactionId);
   }
 
   function openEditTransaction(transaction: OfflineTransaction) {
-    const blockReason = getExpenseEditBlockReason(transaction);
-    if (blockReason) {
-      reportError(blockReason);
+    const next = expenseTransactionToForm(transaction);
+    if ("error" in next) {
+      reportError(next.error);
       return;
     }
 
     clearFeedback();
-    setEditingTransactionId(transaction.id);
-    setAmount(String(transaction.amount));
-    setCategoryId(transaction.category_id ?? "");
-    setWalletId(transaction.wallet_id ?? "");
-    setType(transaction.type === "income" ? "income" : "expense");
-    setNote(transaction.note ?? "");
-    setTransactionDate(transaction.transaction_date);
-    setReceiptFile(null);
+    setEditingTransactionId(next.editingTransactionId);
+    setAmount(next.amount);
+    setCategoryId(next.categoryId);
+    setWalletId(next.walletId);
+    setType(next.type);
+    setNote(next.note);
+    setTransactionDate(next.transactionDate);
+    setReceiptFile(next.receiptFile);
+    setCustodyFunding(next.custodyFunding);
   }
 
   function closeTransactionModal() {

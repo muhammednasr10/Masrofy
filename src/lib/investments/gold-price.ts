@@ -75,7 +75,7 @@ export async function fetchLiveGoldPrices(signal?: AbortSignal): Promise<GoldPri
   });
 
   if (!response.ok) {
-    throw new Error("تعذر جلب سعر الذهب الآن.");
+    throw new Error("investments.errGoldPrice");
   }
 
   const payload = (await response.json()) as NahardaGoldResponse;

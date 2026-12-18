@@ -77,17 +77,17 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
       const payload = (await response.json()) as { error?: string; success?: boolean };
 
       if (!response.ok || !payload.success) {
-        throw new Error(payload.error ?? t("account.errDeleteFailed"));
+        const raw = payload.error ?? "account.errDeleteFailed";
+        throw new Error(raw.startsWith("account.") ? t(raw) : raw);
       }
 
       await supabase.auth.signOut();
       router.push("/register");
       router.refresh();
     } catch (deleteError) {
-      onFeedback(
-        deleteError instanceof Error ? deleteError.message : t("account.errDeleteFailed"),
-        null,
-      );
+      const raw =
+        deleteError instanceof Error ? deleteError.message : t("account.errDeleteFailed");
+      onFeedback(raw.startsWith("account.") ? t(raw) : raw, null);
       setDeleting(false);
     }
   }

@@ -89,7 +89,11 @@ export default function AdminSubscribersPanel({
       </div>
 
       {error ? (
-        <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error.startsWith("admin.") || error === "not_authenticated"
+            ? t(error === "not_authenticated" ? "admin.errLoginRequired" : error)
+            : error}
+        </p>
       ) : null}
       {message === "saved" ? (
         <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">

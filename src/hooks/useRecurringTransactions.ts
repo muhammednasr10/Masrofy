@@ -6,18 +6,20 @@ import { createClient } from "@/lib/supabase/client";
 import {
   emptyRecurringForm,
   getDueRecurringTransactions,
-  registerRecurringDueTransaction,
   recurringToFormState,
-  skipRecurringDueTransaction,
   type RecurringFormState,
 } from "@/lib/recurring";
+import {
+  deleteRecurringAction,
+  registerDueWithAuth,
+  saveRecurringWithAuth,
+  skipDueAction,
+  toggleActiveAction,
+} from "@/lib/recurring/auth-actions";
 import { translateMaybeRecurringMessage } from "@/lib/recurring/message-keys";
 import {
-  deleteRecurringTransaction,
   loadRecurringTransactions,
-  saveRecurringTransaction,
   sortRecurringsByDue,
-  toggleRecurringActive,
   upsertSortedRecurring,
 } from "@/lib/recurring/mutations";
 import type { Category, RecurringTransaction, Transaction, Wallet } from "@/lib/types/database";
@@ -114,38 +116,14 @@ export function useRecurringTransactions({
       setError(null);
       setMessage(null);
 
-      if (!form.walletId) {
-        reportError("recurring.errWalletRequired");
-        setSubmitting(false);
-        return;
-      }
-
-      if (form.type === "expense" && !form.categoryId) {
-        reportError("recurring.errCategoryRequired");
-        setSubmitting(false);
-        return;
-      }
-
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        reportError("recurring.errLoginRequired");
-        setSubmitting(false);
-        return;
-      }
-
-      const { recurring: saved, error: saveError } = await saveRecurringTransaction(
-        supabase,
-        user.id,
+      const { recurring: saved, error: saveError } = await saveRecurringWithAuth(
+        createClient(),
         form,
         editingId,
       );
 
       if (saveError || !saved) {
-        reportError(saveError?.message ?? null);
+        reportError(saveError);
         setSubmitting(false);
         return;
       }
@@ -164,23 +142,10 @@ export function useRecurringTransactions({
       setError(null);
       setMessage(null);
 
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        reportError("recurring.errLoginRequired");
-        setActingId(null);
-        return;
-      }
-
-      const result = await registerRecurringDueTransaction(supabase, user.id, recurring);
+      const result = await registerDueWithAuth(createClient(), recurring);
 
       if (!result.ok) {
-        reportError(
-          result.error === "already_registered" ? "recurring.errAlreadyRegistered" : result.error,
-        );
+        reportError(result.error);
         setActingId(null);
         return;
       }
@@ -207,7 +172,7 @@ export function useRecurringTransactions({
       setError(null);
       setMessage(null);
 
-      const result = await skipRecurringDueTransaction(createClient(), recurring);
+      const result = await skipDueAction(createClient(), recurring);
 
       if (!result.ok) {
         reportError(result.error);
@@ -231,7 +196,7 @@ export function useRecurringTransactions({
       setError(null);
       setMessage(null);
 
-      const { recurring: updated, error: updateError } = await toggleRecurringActive(
+      const { recurring: updated, error: updateError } = await toggleActiveAction(
         createClient(),
         recurring,
       );
@@ -253,7 +218,7 @@ export function useRecurringTransactions({
       setError(null);
       setMessage(null);
 
-      const { error: deleteError } = await deleteRecurringTransaction(createClient(), id);
+      const { error: deleteError } = await deleteRecurringAction(createClient(), id);
 
       if (deleteError) {
         reportError(deleteError.message);

@@ -124,6 +124,6 @@ describe("persistMonthlyPlan", () => {
         "",
         {},
       ),
-    ).rejects.toThrow("أدخل دخلًا مخططًا صحيحًا.");
+    ).rejects.toThrow("plan.errInvalidIncome");
   });
 });

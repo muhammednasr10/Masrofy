@@ -7,6 +7,7 @@ import {
   categoryPlansFromTemplateItems,
   persistAnnualTemplate,
 } from "@/lib/plan";
+import { translateMaybePlanMessage } from "@/lib/plan/message-keys";
 import { createClient } from "@/lib/supabase/client";
 import type {
   AnnualPlanTemplate,
@@ -120,7 +121,12 @@ export function useAnnualPlanForm({
       setMessage(t("plan.msgAnnualSaved", { year: String(planYear) }));
       closeAnnualModal();
     } catch (saveError) {
-      setAnnualError(saveError instanceof Error ? saveError.message : t("plan.errAnnualSave"));
+      setAnnualError(
+        translateMaybePlanMessage(
+          saveError instanceof Error ? saveError.message : "plan.errAnnualSave",
+          t,
+        ),
+      );
     } finally {
       setAnnualSaving(false);
     }
@@ -139,7 +145,12 @@ export function useAnnualPlanForm({
       setMessage(t("plan.msgAnnualAppliedMonth"));
       closeAnnualModal();
     } catch (applyError) {
-      setAnnualError(applyError instanceof Error ? applyError.message : t("plan.errAnnualApply"));
+      setAnnualError(
+        translateMaybePlanMessage(
+          applyError instanceof Error ? applyError.message : "plan.errAnnualApply",
+          t,
+        ),
+      );
     } finally {
       setAnnualSaving(false);
     }
@@ -166,7 +177,10 @@ export function useAnnualPlanForm({
       closeAnnualModal();
     } catch (applyError) {
       setAnnualError(
-        applyError instanceof Error ? applyError.message : t("plan.errAnnualApplyYear"),
+        translateMaybePlanMessage(
+          applyError instanceof Error ? applyError.message : "plan.errAnnualApplyYear",
+          t,
+        ),
       );
     } finally {
       setAnnualApplying(false);

@@ -22,7 +22,12 @@ export type DebtMessageKey =
   | "debts.errPaymentAmount"
   | "debts.errPaymentTooLarge"
   | "debts.errPaymentWallet"
-  | "debts.errPaymentFailed";
+  | "debts.errPaymentFailed"
+  | "debts.errCreateFailed"
+  | "debts.errNoOpenForParty"
+  | "debts.errAlreadySettled"
+  | "debts.errPartyRequired"
+  | "debts.errAmountPositive";
 
 export function isDebtMessageKey(message: string): message is DebtMessageKey {
   return message.startsWith("debts.");

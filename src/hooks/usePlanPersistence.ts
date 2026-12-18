@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlanAutoSaveStatus } from "@/components/plan/PlanAutoSaveHint";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
   parsePlannedIncome,
@@ -9,6 +10,7 @@ import {
   persistMonthlyPlan,
 } from "@/lib/plan";
 import type { HorizonLineDraft } from "@/lib/plan/horizon";
+import { translateMaybePlanMessage } from "@/lib/plan/message-keys";
 import type { Category, HorizonPlan, HorizonPlanItem, MonthlyPlan, PlanItem } from "@/lib/types/database";
 
 type UsePlanPersistenceOptions = {
@@ -50,6 +52,7 @@ export function usePlanPersistence({
   saveErrorFallback,
   saveHorizonErrorFallback,
 }: UsePlanPersistenceOptions) {
+  const t = useTranslations();
   const [saving, setSaving] = useState(false);
   const [horizonSaving, setHorizonSaving] = useState(false);
   const [monthSaveStatus, setMonthSaveStatus] = useState<PlanAutoSaveStatus>("idle");
@@ -79,11 +82,12 @@ export function usePlanPersistence({
       }, 1800);
     } catch (saveError) {
       setHorizonSaveStatus("error");
-      setError(saveError instanceof Error ? saveError.message : saveHorizonErrorFallback);
+      const raw = saveError instanceof Error ? saveError.message : saveHorizonErrorFallback;
+      setError(translateMaybePlanMessage(raw, t));
     } finally {
       setHorizonSaving(false);
     }
-  }, [categories, horizonLines, saveHorizonErrorFallback, setError, setHorizonItems, setHorizonPlan]);
+  }, [categories, horizonLines, saveHorizonErrorFallback, setError, setHorizonItems, setHorizonPlan, t]);
 
   const saveMonthPlan = useCallback(async () => {
     if (parsePlannedIncome(plannedIncome) === null) {
@@ -126,11 +130,13 @@ export function usePlanPersistence({
       }, 1800);
     } catch (saveError) {
       setMonthSaveStatus("error");
-      setError(saveError instanceof Error ? saveError.message : saveErrorFallback);
+      const raw = saveError instanceof Error ? saveError.message : saveErrorFallback;
+      setError(translateMaybePlanMessage(raw, t));
     } finally {
       setSaving(false);
     }
   }, [
+    t,
     categories,
     effectiveCategoryPlans,
     horizonPlannedByCategory,

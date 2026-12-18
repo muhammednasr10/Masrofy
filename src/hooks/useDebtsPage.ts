@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { summarizeDebts } from "@/lib/debts/balance";
 import { deleteDebt, isDebtMessageKey, recordDebtPayment, saveDebt } from "@/lib/debts/commands";
+import { translateMaybeDebtMessage } from "@/lib/debts/message-keys";
 import {
   buildDebtRows,
   debtToForm,
@@ -27,7 +28,7 @@ export function useDebtsPage() {
 
   function translateCaught(caught: unknown, fallbackKey: string) {
     if (caught instanceof Error && isDebtMessageKey(caught.message)) {
-      return t(caught.message);
+      return translateMaybeDebtMessage(caught.message, t);
     }
     if (caught instanceof Error) {
       return caught.message;

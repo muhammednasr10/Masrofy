@@ -10,7 +10,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       res.statusCode = 413;
       applySecurityHeaders(res);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.end(JSON.stringify({ error: "التسجيل كبير أوي (الحد 4 ميجا)." }));
+      res.end(JSON.stringify({ error: "expenses.errAudioTooLarge" }));
       return;
     }
 
@@ -19,7 +19,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(
       JSON.stringify({
-        error: error instanceof Error ? error.message : "تعذر تحليل التسجيل.",
+        error: error instanceof Error ? error.message : "expenses.errVoiceParse",
       }),
     );
   }

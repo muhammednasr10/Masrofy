@@ -284,7 +284,18 @@
     "suggestionEditTitle": "Edit suggestion",
     "suggestionEditDesc": "Edit the data and save, or add it to defaults.",
     "suggestionsBulkHint": "Select one or more categories with the checkbox, then use the bulk actions.",
-    "suggestionsNoneSelected": "Nothing selected yet"
+    "suggestionsNoneSelected": "Nothing selected yet",
+    "errForbidden": "Not authorized.",
+    "errUserIdRequired": "User id is required.",
+    "errCannotDeleteSelf": "You can't delete the current admin account.",
+    "errDeleteUserFailed": "Couldn't delete the user.",
+    "errLoginRequired": "Please sign in first.",
+    "categorySuggestionTitle": "New category suggestion",
+    "categorySuggestionSubject": "New category suggestion: {icon} {name}",
+    "categorySuggestionBody": "A user added a new category in Masrofy.",
+    "categorySuggestionParent": "under {parent}",
+    "categorySuggestionRoot": "Top-level category",
+    "categorySuggestionReview": "Review it on the admin settings page"
   },
   "subscription": {
     "blockedEyebrow": "Subscription",
@@ -917,7 +928,26 @@
     "warnImageNoAmounts": "Read text from the image but couldn’t clearly detect amounts.",
     "warnImageNeedsReview": "Edit the amount or category below if needed before continuing.",
     "imageTotalNote": "Receipt total",
-    "imageWalletNote": "Wallet: {name}"
+    "imageWalletNote": "Wallet: {name}",
+    "errLoginRequired": "Please sign in first.",
+    "errAiRateLimit": "Voice/image analysis limit reached. Try again later.",
+    "errVoiceDisabled": "Voice capture is disabled: set OPENAI_API_KEY on the server.",
+    "errImageDisabled": "Image analysis is disabled: set OPENAI_API_KEY on the server.",
+    "errCategoriesInvalid": "Invalid category list.",
+    "errAudioRequired": "Audio file or transcript text is required.",
+    "errAudioEmpty": "The recording is empty.",
+    "errAudioTooLarge": "Recording is too large (4 MB max).",
+    "errImageRequired": "Image file is required.",
+    "errOpenAiKeyMissing": "OPENAI_API_KEY is not set on the server.",
+    "errVoiceTranscribeFailed": "Audio transcription failed (status {status}). Check OPENAI_API_KEY and credits.",
+    "errVoiceTranscribeFailedDetail": "Audio transcription failed: {detail}",
+    "errVoiceAnalyzeFailed": "Transcript analysis failed (status {status}). Check OPENAI_API_KEY and credits.",
+    "errVoiceAnalyzeFailedDetail": "Transcript analysis failed: {detail}",
+    "errVoiceInvalidJson": "Analysis response was not valid JSON.",
+    "errImageAnalyzeFailed": "Image analysis failed (status {status}). Check OPENAI_API_KEY and credits.",
+    "errImageAnalyzeFailedDetail": "Image analysis failed: {detail}",
+    "errImageInvalidJson": "Analysis response was not valid JSON.",
+    "errTranscriptInvalid": "Transcript is not valid for analysis."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -1507,7 +1537,16 @@
     "openMonthBadge": "Open month",
     "plannedAmountTitle": "Planned: {amount}",
     "plannedDiffTitle": "Planned difference: {amount}",
-    "plannedForCategoryAria": "Planned for {name}"
+    "plannedForCategoryAria": "Planned for {name}",
+    "errInvalidIncome": "Enter a valid planned income.",
+    "errInvalidAnnualIncome": "Enter a valid default income.",
+    "errSaveTemplate": "Couldn't save the template.",
+    "errHorizonLineDates": "Set a start date for {name}; if it has an end date, it must be after the start.",
+    "errHorizonTablesMissing": "Plan-mode tables are missing. Apply migrations 030, 033, and 035 from supabase/migrations, then save again.",
+    "errHorizonExpectedDayMissing": "Expected-day column is missing. Run 035_plan_expected_day.sql in the SQL editor, then save again.",
+    "errHorizonWalletMissing": "Wallet column is missing. Run 037_horizon_item_wallet.sql in the SQL editor, then save again.",
+    "errHorizonEndRequired": "End date is still required in the database. Run 036_horizon_open_end.sql in the SQL editor, then save again.",
+    "errSaveHorizonPlan": "Couldn't save plan mode."
   },
   "reports": {
     "loading": "Loading reports...",
@@ -2032,7 +2071,12 @@
     "errSave": "Could not save the debt.",
     "errDelete": "Could not delete the debt.",
     "paymentScheduled": "Payment recorded for its date. Remaining won’t drop until that day arrives.",
-    "paymentRecorded": "Payment recorded and remaining balance updated."
+    "paymentRecorded": "Payment recorded and remaining balance updated.",
+    "errCreateFailed": "Couldn't create the debt.",
+    "errNoOpenForParty": "No open debt for “{party}” to record a loan repayment against.",
+    "errAlreadySettled": "This debt is already fully paid.",
+    "errPartyRequired": "Pick or type the party.",
+    "errAmountPositive": "Amount must be greater than zero."
   },
   "friends": {
     "loading": "Loading relationships...",
@@ -2181,7 +2225,10 @@
     "msgDeleted": "Recurring transaction deleted.",
     "dueToday": "Due today",
     "overdue": "Overdue",
-    "upcoming": "Upcoming"
+    "upcoming": "Upcoming",
+    "dueTitle": "Due: {title}",
+    "dueBodyExpense": "Recurring expense — tap to record it prefilled.",
+    "dueBodyIncome": "Recurring income — tap to record it prefilled."
   },
   "onboarding": {
     "welcome": "Welcome to Masrofy",

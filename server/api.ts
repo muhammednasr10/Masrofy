@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendAdminEmail, escapeHtml, plainNotificationText } from "@/lib/admin/email";
 import { isAuthorizedCron } from "@/lib/cron/auth";
 import { isLocale, type Locale } from "@/i18n/config";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { sendWebPushNotification, getVapidConfig } from "@/lib/notifications/web-push";
 import { buildDueNotificationCopy } from "@/lib/notifications/due";
 import { getDueRecurringTransactions } from "@/lib/recurring/schedule";
@@ -24,6 +25,8 @@ import {
 } from "@/lib/expenses/voice-parse-server";
 import { consumeAiParseQuota } from "./ai-parse-rate-limit";
 
+const adminT = translatorForLocale("ar");
+
 let goldPriceCache: { quote: GoldPriceQuote; expiresAt: number } | null = null;
 const GOLD_PRICE_CACHE_MS = 5 * 60 * 1000;
 
@@ -39,7 +42,7 @@ async function handleGoldPrice() {
     goldPriceCache = { quote, expiresAt: now + GOLD_PRICE_CACHE_MS };
     return Response.json({ quote, cached: false });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تعذر جلب سعر الذهب الآن.";
+    const message = error instanceof Error ? error.message : "investments.errGoldPrice";
     return Response.json({ error: message }, { status: 502 });
   }
 }
@@ -70,7 +73,7 @@ async function handleDeleteAccount(request: Request) {
     const auth = await getRequestUser(request);
 
     if (!auth) {
-      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+      return Response.json({ error: "account.errLoginRequired" }, { status: 401 });
     }
 
     const admin = createAdminClient();
@@ -82,7 +85,7 @@ async function handleDeleteAccount(request: Request) {
 
     return Response.json({ success: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تعذر حذف الحساب.";
+    const message = error instanceof Error ? error.message : "account.errDeleteFailed";
     return Response.json({ error: message }, { status: 500 });
   }
 }
@@ -92,24 +95,24 @@ async function handleAdminDeleteUser(request: Request) {
     const auth = await getRequestUser(request);
 
     if (!auth) {
-      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+      return Response.json({ error: "admin.errLoginRequired" }, { status: 401 });
     }
 
     const { data: isAdmin } = await auth.supabase.rpc("is_admin");
 
     if (!isAdmin) {
-      return Response.json({ error: "غير مصرح." }, { status: 403 });
+      return Response.json({ error: "admin.errForbidden" }, { status: 403 });
     }
 
     const body = (await request.json().catch(() => null)) as { userId?: string } | null;
     const userId = body?.userId?.trim() ?? "";
 
     if (!userId) {
-      return Response.json({ error: "معرّف المستخدم مطلوب." }, { status: 400 });
+      return Response.json({ error: "admin.errUserIdRequired" }, { status: 400 });
     }
 
     if (userId === auth.user.id) {
-      return Response.json({ error: "لا يمكن حذف حساب المدير الحالي." }, { status: 400 });
+      return Response.json({ error: "admin.errCannotDeleteSelf" }, { status: 400 });
     }
 
     const admin = createAdminClient();
@@ -121,7 +124,7 @@ async function handleAdminDeleteUser(request: Request) {
 
     return Response.json({ success: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تعذر حذف المستخدم.";
+    const message = error instanceof Error ? error.message : "admin.errDeleteUserFailed";
     return Response.json({ error: message }, { status: 500 });
   }
 }
@@ -159,13 +162,19 @@ async function handleNotifyCategorySuggestion(request: Request) {
     : "";
   const name = escapeHtml(rawName);
   const icon = escapeHtml(rawIcon);
-  const parentLine = rawParent ? `تحت ${escapeHtml(rawParent)}` : "فئة رئيسية";
-  const parentLineText = rawParent ? `تحت ${rawParent}` : "فئة رئيسية";
-  const subject = plainNotificationText(`اقتراح فئة جديدة: ${rawIcon} ${rawName}`);
+  const parentLine = rawParent
+    ? escapeHtml(adminT("admin.categorySuggestionParent", { parent: rawParent }))
+    : adminT("admin.categorySuggestionRoot");
+  const parentLineText = rawParent
+    ? adminT("admin.categorySuggestionParent", { parent: rawParent })
+    : adminT("admin.categorySuggestionRoot");
+  const subject = plainNotificationText(
+    adminT("admin.categorySuggestionSubject", { icon: rawIcon, name: rawName }),
+  );
   const html = `
-    <p>مستخدم أضاف فئة جديدة في مصروفي.</p>
+    <p>${escapeHtml(adminT("admin.categorySuggestionBody"))}</p>
     <p><strong>${icon} ${name}</strong> — ${parentLine}</p>
-    <p>راجعها من صفحة الإدارة: <a href="${escapeHtml(getSiteUrl())}/admin/settings">إعدادات البرنامج</a></p>
+    <p>${escapeHtml(adminT("admin.categorySuggestionReview"))}: <a href="${escapeHtml(getSiteUrl())}/admin/settings">${escapeHtml(adminT("admin.settingsTitle"))}</a></p>
   `;
   const email = await sendAdminEmail(subject, html);
 
@@ -182,7 +191,7 @@ async function handleNotifyCategorySuggestion(request: Request) {
 
       for (const subscription of subscriptions ?? []) {
         await sendWebPushNotification(subscription, {
-          title: "اقتراح فئة جديدة",
+          title: adminT("admin.categorySuggestionTitle"),
           body: `${rawIcon} ${rawName} — ${parentLineText}`,
           url: "/admin/settings",
           tag: `category-suggestion:${suggestion.id}`,
@@ -312,7 +321,7 @@ function parseCategoryHints(raw: FormDataEntryValue | null): VoiceCategoryHint[]
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) {
-      return { error: "قائمة الفئات غير صالحة." };
+      return { error: "expenses.errCategoriesInvalid" };
     }
 
     return parsed.filter(
@@ -323,7 +332,7 @@ function parseCategoryHints(raw: FormDataEntryValue | null): VoiceCategoryHint[]
         typeof (item as VoiceCategoryHint).name === "string",
     );
   } catch {
-    return { error: "قائمة الفئات غير صالحة." };
+    return { error: "expenses.errCategoriesInvalid" };
   }
 }
 
@@ -332,14 +341,11 @@ async function handleParseVoiceExpense(request: Request) {
     const auth = await getRequestUser(request);
 
     if (!auth) {
-      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+      return Response.json({ error: "expenses.errLoginRequired" }, { status: 401 });
     }
 
     if (!hasOpenAiKey()) {
-      return Response.json(
-        { error: "تسجيل الصوت غير مفعّل: ضيف OPENAI_API_KEY على السيرفر." },
-        { status: 503 },
-      );
+      return Response.json({ error: "expenses.errVoiceDisabled" }, { status: 503 });
     }
 
     const quota = await consumeAiParseQuota(auth.user.id, "voice");
@@ -369,18 +375,18 @@ async function handleParseVoiceExpense(request: Request) {
     }
 
     if (typeof audioEntry === "string" || !audioEntry || typeof audioEntry.arrayBuffer !== "function") {
-      return Response.json({ error: "ملف الصوت أو النص المفرَّغ مطلوب." }, { status: 400 });
+      return Response.json({ error: "expenses.errAudioRequired" }, { status: 400 });
     }
 
     const audioBlob = audioEntry as Blob;
     const size = Number(audioBlob.size) || 0;
 
     if (size <= 0) {
-      return Response.json({ error: "التسجيل فاضي." }, { status: 400 });
+      return Response.json({ error: "expenses.errAudioEmpty" }, { status: 400 });
     }
 
     if (size > 4 * 1024 * 1024) {
-      return Response.json({ error: "التسجيل كبير أوي (الحد 4 ميجا)." }, { status: 413 });
+      return Response.json({ error: "expenses.errAudioTooLarge" }, { status: 413 });
     }
 
     const categoriesOrError = parseCategoryHints(form.get("categories"));
@@ -408,7 +414,7 @@ async function handleParseVoiceExpense(request: Request) {
 
     return Response.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تعذر تحليل التسجيل.";
+    const message = error instanceof Error ? error.message : "expenses.errVoiceParse";
     return Response.json({ error: message }, { status: 500 });
   }
 }
@@ -418,14 +424,11 @@ async function handleParseImageExpense(request: Request) {
     const auth = await getRequestUser(request);
 
     if (!auth) {
-      return Response.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+      return Response.json({ error: "expenses.errLoginRequired" }, { status: 401 });
     }
 
     if (!hasOpenAiKey()) {
-      return Response.json(
-        { error: "تحليل الصور غير مفعّل: ضيف OPENAI_API_KEY على السيرفر." },
-        { status: 503 },
-      );
+      return Response.json({ error: "expenses.errImageDisabled" }, { status: 503 });
     }
 
     const quota = await consumeAiParseQuota(auth.user.id, "image");
@@ -443,7 +446,7 @@ async function handleParseImageExpense(request: Request) {
     const imageEntry = form.get("image");
 
     if (typeof imageEntry === "string" || !imageEntry || typeof imageEntry.arrayBuffer !== "function") {
-      return Response.json({ error: "ملف الصورة مطلوب." }, { status: 400 });
+      return Response.json({ error: "expenses.errImageRequired" }, { status: 400 });
     }
 
     const imageBlob = imageEntry as Blob;
@@ -472,7 +475,7 @@ async function handleParseImageExpense(request: Request) {
 
     return Response.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تعذر تحليل الصورة.";
+    const message = error instanceof Error ? error.message : "expenses.errImageParse";
     return Response.json({ error: message }, { status: 500 });
   }
 }

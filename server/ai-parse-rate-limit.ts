@@ -53,7 +53,7 @@ export function consumeAiParseMemoryQuota(
     return {
       allowed: false,
       retryAfterSec,
-      message: "تم تجاوز حد تحليل الصوت/الصورة. حاول مرة أخرى لاحقاً.",
+      message: "expenses.errAiRateLimit",
     };
   }
 
@@ -83,7 +83,7 @@ async function consumeAiParseDbQuota(
     return {
       allowed: false,
       retryAfterSec: Math.ceil(AI_PARSE_RATE_LIMIT.windowMs / 1000),
-      message: "تم تجاوز حد تحليل الصوت/الصورة. حاول مرة أخرى لاحقاً.",
+      message: "expenses.errAiRateLimit",
     };
   }
 

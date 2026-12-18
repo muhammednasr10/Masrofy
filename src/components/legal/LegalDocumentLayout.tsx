@@ -2,20 +2,16 @@
 
 import Link from "@/components/router/Link";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import type { LegalSection } from "@/lib/legal/content";
+import { LEGAL_CONTACT_EMAIL, type LegalSection } from "@/lib/legal/content";
 
 type LegalDocumentLayoutProps = {
   titleKey: "legal.privacyTitle" | "legal.termsTitle";
-  lastUpdated: string;
   sections: LegalSection[];
 };
 
-export default function LegalDocumentLayout({
-  titleKey,
-  lastUpdated,
-  sections,
-}: LegalDocumentLayoutProps) {
+export default function LegalDocumentLayout({ titleKey, sections }: LegalDocumentLayoutProps) {
   const t = useTranslations();
+  const emailParams = { email: LEGAL_CONTACT_EMAIL };
 
   return (
     <div className="min-h-full bg-gradient-to-b from-emerald-50 to-slate-50">
@@ -26,23 +22,23 @@ export default function LegalDocumentLayout({
           </Link>
           <h1 className="mt-4 text-3xl font-semibold text-slate-900">{t(titleKey)}</h1>
           <p className="mt-2 text-sm text-slate-500">
-            {t("legal.lastUpdated", { date: lastUpdated })}
+            {t("legal.lastUpdated", { date: t("legal.updatedOn") })}
           </p>
         </div>
 
         <article className="space-y-8 rounded-3xl border border-white bg-white p-6 shadow-sm sm:p-8">
           {sections.map((section) => (
             <section key={section.id} id={section.id} className="space-y-3">
-              <h2 className="text-lg font-semibold text-slate-900">{section.title}</h2>
-              {section.paragraphs.map((paragraph) => (
-                <p key={paragraph} className="text-sm leading-7 text-slate-600">
-                  {paragraph}
+              <h2 className="text-lg font-semibold text-slate-900">{t(section.titleKey)}</h2>
+              {section.paragraphKeys.map((paragraphKey) => (
+                <p key={paragraphKey} className="text-sm leading-7 text-slate-600">
+                  {t(paragraphKey, emailParams)}
                 </p>
               ))}
-              {section.bullets ? (
+              {section.bulletKeys ? (
                 <ul className="list-disc space-y-2 pr-5 text-sm leading-7 text-slate-600">
-                  {section.bullets.map((bullet) => (
-                    <li key={bullet}>{bullet}</li>
+                  {section.bulletKeys.map((bulletKey) => (
+                    <li key={bulletKey}>{t(bulletKey, emailParams)}</li>
                   ))}
                 </ul>
               ) : null}

@@ -1,209 +1,176 @@
 export type LegalSection = {
   id: string;
-  title: string;
-  paragraphs: string[];
-  bullets?: string[];
+  titleKey: string;
+  paragraphKeys: string[];
+  bulletKeys?: string[];
 };
 
-export const LEGAL_LAST_UPDATED = "26 يوليو 2026";
 export const LEGAL_CONTACT_EMAIL = "support@masrofy.app";
 
 export const privacySections: LegalSection[] = [
   {
     id: "intro",
-    title: "1. مقدمة",
-    paragraphs: [
-      "Masrofy (مصروفي) تطبيق ويب لإدارة المصروفات والدخل الشخصي. نحترم خصوصيتك ونلتزم بحماية بياناتك المالية.",
-      "باستخدامك للخدمة، فإنك توافق على جمع واستخدام المعلومات وفق هذه السياسة.",
-    ],
+    titleKey: "legal.privacy.introTitle",
+    paragraphKeys: ["legal.privacy.introP1", "legal.privacy.introP2"],
   },
   {
     id: "data-collected",
-    title: "2. البيانات التي نجمعها",
-    paragraphs: ["قد نجمع الأنواع التالية من البيانات:"],
-    bullets: [
-      "بيانات الحساب: الاسم، البريد الإلكتروني، العملة الافتراضية.",
-      "البيانات المالية: المحافظ، المعاملات، الفئات، الخطط الشهرية/السنوية، الاستثمارات، أهداف الادّخار، والتحويلات.",
-      "بيانات العلاقات: طلبات الصداقة، التحويلات بين المستخدمين، ومشاركة ملخص النشاط (إذا فعّلتها).",
-      "المرفقات: صور أو ملفات إيصالات مرفقة بالمعاملات (إن استخدمت هذه الميزة).",
-      "بيانات تقنية: ملفات تعريف الارتباط (Cookies) اللازمة للجلسة والأمان.",
+    titleKey: "legal.privacy.dataTitle",
+    paragraphKeys: ["legal.privacy.dataP1"],
+    bulletKeys: [
+      "legal.privacy.dataB1",
+      "legal.privacy.dataB2",
+      "legal.privacy.dataB3",
+      "legal.privacy.dataB4",
+      "legal.privacy.dataB5",
     ],
   },
   {
     id: "usage",
-    title: "3. كيف نستخدم بياناتك",
-    paragraphs: ["نستخدم بياناتك للأغراض التالية فقط:"],
-    bullets: [
-      "تشغيل الخدمة وعرض ملخصاتك المالية.",
-      "مصادقة حسابك وحمايته.",
-      "تمكين الميزات التي تختارها (مثل التحويلات أو مشاركة النشاط مع الأصدقاء).",
-      "تحسين الاستقرار والأمان.",
+    titleKey: "legal.privacy.usageTitle",
+    paragraphKeys: ["legal.privacy.usageP1"],
+    bulletKeys: [
+      "legal.privacy.usageB1",
+      "legal.privacy.usageB2",
+      "legal.privacy.usageB3",
+      "legal.privacy.usageB4",
     ],
   },
   {
     id: "storage",
-    title: "4. التخزين والأمان",
-    paragraphs: [
-      "تُخزَّن البيانات على بنية Supabase (PostgreSQL + Storage) مع Row Level Security (RLS) بحيث يرى كل مستخدم بياناته فقط.",
-      "الاتصال مشفّر (HTTPS). لا نبيع بياناتك لأطراف ثالثة.",
-      "أنت مسؤول عن حفظ سرية كلمة مرورك.",
+    titleKey: "legal.privacy.storageTitle",
+    paragraphKeys: [
+      "legal.privacy.storageP1",
+      "legal.privacy.storageP2",
+      "legal.privacy.storageP3",
     ],
   },
   {
     id: "sharing",
-    title: "5. مشاركة البيانات",
-    paragraphs: [
-      "لا نشارك بياناتك مع أطراف ثالثة لأغراض تسويقية.",
-      "قد تُشارك ملخصات محدودة مع مستخدمين آخرين فقط إذا قبلت طلب علاقة وفعّلت مشاركة النشاط.",
-      "قد نكشف عن بيانات عند وجود التزام قانوني.",
+    titleKey: "legal.privacy.sharingTitle",
+    paragraphKeys: [
+      "legal.privacy.sharingP1",
+      "legal.privacy.sharingP2",
+      "legal.privacy.sharingP3",
     ],
   },
   {
     id: "retention",
-    title: "6. الاحتفاظ بالبيانات",
-    paragraphs: [
-      "نحتفظ ببياناتك طالما حسابك نشط.",
-      "يمكنك تصدير بياناتك JSON من صفحة الحساب.",
-      "عند حذف حسابك، نحذف بياناتك من أنظمتنا وفق إجراءات الحذف المعتمدة.",
+    titleKey: "legal.privacy.retentionTitle",
+    paragraphKeys: [
+      "legal.privacy.retentionP1",
+      "legal.privacy.retentionP2",
+      "legal.privacy.retentionP3",
     ],
   },
   {
     id: "rights",
-    title: "7. حقوقك",
-    paragraphs: ["لديك الحق في:"],
-    bullets: [
-      "الوصول إلى بياناتك وتعديلها من داخل التطبيق.",
-      "تصدير نسخة من بياناتك.",
-      "طلب حذف حسابك نهائياً.",
-      "إلغاء مشاركة النشاط مع الأصدقاء في أي وقت.",
+    titleKey: "legal.privacy.rightsTitle",
+    paragraphKeys: ["legal.privacy.rightsP1"],
+    bulletKeys: [
+      "legal.privacy.rightsB1",
+      "legal.privacy.rightsB2",
+      "legal.privacy.rightsB3",
+      "legal.privacy.rightsB4",
     ],
   },
   {
     id: "cookies",
-    title: "8. ملفات تعريف الارتباط",
-    paragraphs: [
-      "نستخدم Cookies ضرورية لإبقائك مسجّل الدخول وتأمين الجلسة.",
-      "لا نستخدم Cookies إعلانية.",
-    ],
+    titleKey: "legal.privacy.cookiesTitle",
+    paragraphKeys: ["legal.privacy.cookiesP1", "legal.privacy.cookiesP2"],
   },
   {
     id: "children",
-    title: "9. الأطفال",
-    paragraphs: [
-      "الخدمة غير موجهة لمن هم دون 16 عاماً. لا نجمع بيانات أطفال عن قصد.",
-    ],
+    titleKey: "legal.privacy.childrenTitle",
+    paragraphKeys: ["legal.privacy.childrenP1"],
   },
   {
     id: "changes",
-    title: "10. تعديلات السياسة",
-    paragraphs: [
-      "قد نحدّث هذه السياسة. سننشر تاريخ آخر تحديث في أعلى الصفحة.",
-      "استمرارك في استخدام الخدمة بعد التحديث يعني موافقتك على النسخة المحدّثة.",
-    ],
+    titleKey: "legal.privacy.changesTitle",
+    paragraphKeys: ["legal.privacy.changesP1", "legal.privacy.changesP2"],
   },
   {
     id: "contact",
-    title: "11. التواصل",
-    paragraphs: [`للاستفسارات المتعلقة بالخصوصية: ${LEGAL_CONTACT_EMAIL}`],
+    titleKey: "legal.privacy.contactTitle",
+    paragraphKeys: ["legal.privacy.contactP1"],
   },
 ];
 
 export const termsSections: LegalSection[] = [
   {
     id: "acceptance",
-    title: "1. قبول الشروط",
-    paragraphs: [
-      "باستخدام Masrofy (مصروفي)، فإنك توافق على هذه الشروط. إذا لم توافق، لا تستخدم الخدمة.",
-    ],
+    titleKey: "legal.terms.acceptanceTitle",
+    paragraphKeys: ["legal.terms.acceptanceP1"],
   },
   {
     id: "service",
-    title: "2. وصف الخدمة",
-    paragraphs: [
-      "Masrofy أداة شخصية لتتبع المصروفات والدخل والمحافظ والخطط والاستثمارات. الخدمة معلوماتية ولا تُعد استشارة مالية أو محاسبية أو قانونية.",
-    ],
+    titleKey: "legal.terms.serviceTitle",
+    paragraphKeys: ["legal.terms.serviceP1"],
   },
   {
     id: "account",
-    title: "3. الحساب",
-    paragraphs: ["أنت مسؤول عن:"],
-    bullets: [
-      "صحة بيانات التسجيل.",
-      "الحفاظ على سرية كلمة المرور.",
-      "كل نشاط يتم من خلال حسابك.",
-      "تأكيد بريدك الإلكتروني عند الطلب.",
+    titleKey: "legal.terms.accountTitle",
+    paragraphKeys: ["legal.terms.accountP1"],
+    bulletKeys: [
+      "legal.terms.accountB1",
+      "legal.terms.accountB2",
+      "legal.terms.accountB3",
+      "legal.terms.accountB4",
     ],
   },
   {
     id: "acceptable-use",
-    title: "4. الاستخدام المقبول",
-    paragraphs: ["يُحظر:"],
-    bullets: [
-      "استخدام الخدمة لأغراض غير قانونية.",
-      "محاولة اختراق أو تعطيل الأنظمة.",
-      "إرسال تحويلات أو طلبات علاقات احتيالية.",
-      "رفع ملفات ضارة أو مخالفة للحقوق.",
+    titleKey: "legal.terms.useTitle",
+    paragraphKeys: ["legal.terms.useP1"],
+    bulletKeys: [
+      "legal.terms.useB1",
+      "legal.terms.useB2",
+      "legal.terms.useB3",
+      "legal.terms.useB4",
     ],
   },
   {
     id: "financial",
-    title: "5. البيانات المالية",
-    paragraphs: [
-      "أنت مسؤول عن دقة البيانات التي تدخلها.",
-      "الأرصدة والملخصات محسوبة من مدخلاتك ولا تضمن دقة مطلقة.",
-      "التحويلات بين المستخدمين نهائية بعد التنفيذ — راجع المبلغ قبل الإرسال.",
+    titleKey: "legal.terms.financialTitle",
+    paragraphKeys: [
+      "legal.terms.financialP1",
+      "legal.terms.financialP2",
+      "legal.terms.financialP3",
     ],
   },
   {
     id: "friends",
-    title: "6. العلاقات والتحويلات",
-    paragraphs: [
-      "ميزة الأصدقاء والتحويلات اختيارية. مشاركة ملخص مصروفاتك تتم فقط بموافقتك.",
-      "لا نضمن سلوك مستخدمين آخرين.",
-    ],
+    titleKey: "legal.terms.friendsTitle",
+    paragraphKeys: ["legal.terms.friendsP1", "legal.terms.friendsP2"],
   },
   {
     id: "availability",
-    title: "7. توفر الخدمة",
-    paragraphs: [
-      "نسعى للاستمرارية لكن لا نضمن عمل الخدمة دون انقطاع.",
-      "قد نوقف الخدمة مؤقتاً للصيانة أو التحديث.",
-    ],
+    titleKey: "legal.terms.availabilityTitle",
+    paragraphKeys: ["legal.terms.availabilityP1", "legal.terms.availabilityP2"],
   },
   {
     id: "liability",
-    title: "8. حدود المسؤولية",
-    paragraphs: [
-      "الخدمة تُقدَّم «كما هي». لا نتحمل مسؤولية عن خسائر مالية ناتجة عن قراراتك بناءً على بيانات التطبيق.",
-      "في الحد الأقصى المسموح قانوناً، مسؤوليتنا محدودة.",
-    ],
+    titleKey: "legal.terms.liabilityTitle",
+    paragraphKeys: ["legal.terms.liabilityP1", "legal.terms.liabilityP2"],
   },
   {
     id: "termination",
-    title: "9. إنهاء الحساب",
-    paragraphs: [
-      "يمكنك حذف حسابك من صفحة الحساب.",
-      "قد نعلّق أو ننهي حساباً يخالف هذه الشروط.",
-    ],
+    titleKey: "legal.terms.terminationTitle",
+    paragraphKeys: ["legal.terms.terminationP1", "legal.terms.terminationP2"],
   },
   {
     id: "changes",
-    title: "10. تعديل الشروط",
-    paragraphs: [
-      "قد نحدّث هذه الشروط. تاريخ آخر تحديث يظهر أعلى الصفحة.",
-      "استمرار الاستخدام بعد التحديث يعني الموافقة.",
-    ],
+    titleKey: "legal.terms.changesTitle",
+    paragraphKeys: ["legal.terms.changesP1", "legal.terms.changesP2"],
   },
   {
     id: "law",
-    title: "11. القانون المعمول به",
-    paragraphs: [
-      "تخضع هذه الشروط للقوانين المعمول بها في بلد تشغيل الخدمة، دون prejudice لحقوق المستهلك الإلزامية.",
-    ],
+    titleKey: "legal.terms.lawTitle",
+    paragraphKeys: ["legal.terms.lawP1"],
   },
   {
     id: "contact",
-    title: "12. التواصل",
-    paragraphs: [`للاستفسارات: ${LEGAL_CONTACT_EMAIL}`],
+    titleKey: "legal.terms.contactTitle",
+    paragraphKeys: ["legal.terms.contactP1"],
   },
 ];

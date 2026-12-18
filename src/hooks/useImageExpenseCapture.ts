@@ -122,7 +122,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
         return;
       }
 
-      setDrafts(prepareImageDrafts(result.transactions, categories, wallets));
+      setDrafts(prepareImageDrafts(result.transactions, categories, wallets, t));
       setWarnings(result.warnings.map((warning) => translateExpenseFeedback(warning, t)));
       setPhase("done");
     } catch (analyzeError) {

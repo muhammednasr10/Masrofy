@@ -86,6 +86,29 @@ function normalizeDate(value: string | null | undefined) {
   return null;
 }
 
+function normalizeReceiptNote(note: string | null) {
+  if (!note) {
+    return null;
+  }
+
+  const trimmed = note.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (
+    trimmed === "إجمالي الفاتورة" ||
+    lower === "receipt total" ||
+    lower === "grand total" ||
+    lower === "expenses.imagetotalnote"
+  ) {
+    return "expenses.imageTotalNote";
+  }
+
+  return trimmed;
+}
+
 /**
  * Convert model JSON into transaction rows.
  * Totals/headers are dropped. Unclear amounts are kept with amountNeedsReview.
@@ -111,7 +134,7 @@ function mapLlmRow(row: LlmRow, hints: ImageCategoryHint[]): ParsedImageTransact
     amountNeedsReview,
     categoryId: matched.categoryId,
     categoryName: matched.categoryName,
-    note: note || (row.isTotalOrHeader ? "إجمالي الفاتورة" : null),
+    note: normalizeReceiptNote(note || (row.isTotalOrHeader ? "expenses.imageTotalNote" : null)),
     transactionDate,
     walletName,
   };

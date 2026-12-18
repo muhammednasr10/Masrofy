@@ -32,7 +32,11 @@ function buildRow(
 }
 
 function totalRow(hit: ReceiptLineHit, hints: ImageCategoryHint[]) {
-  return buildRow(hit.amount, hit.label || "إجمالي الفاتورة", hints, true);
+  const row = buildRow(hit.amount, hit.label, hints, true);
+  return {
+    ...row,
+    note: row.note?.trim() ? row.note : "expenses.imageTotalNote",
+  };
 }
 
 function dedupeLabeledItems(itemHits: ReceiptLineHit[], hints: ImageCategoryHint[]) {

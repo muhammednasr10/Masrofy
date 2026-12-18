@@ -3,8 +3,10 @@ import {
   normalizeCategoryLabel,
   resolveDraftCategoryIds,
 } from "@/lib/expenses/draft-category-resolution";
+import { localizeExpenseNote } from "@/lib/expenses/message-keys";
 import type { ImageCategoryHint, ParsedImageTransaction } from "@/lib/expenses/image-parse-types";
 import type { Category, Wallet } from "@/lib/types/database";
+import type { Translator } from "@/i18n/translate";
 
 export function categoriesToImageHints(categories: Category[]): ImageCategoryHint[] {
   return categories.map((category) => ({
@@ -40,7 +42,7 @@ export function imageTransactionsToDrafts(
     const walletId = matchWalletId(transaction.walletName, wallets);
     const noteParts = [transaction.note?.trim() || ""];
     if (transaction.walletName && !walletId) {
-      noteParts.push(`محفظة: ${transaction.walletName}`);
+      noteParts.push(`expenses.imageWalletNote|${transaction.walletName}`);
     }
 
     return {
@@ -63,7 +65,19 @@ export function prepareImageDrafts(
   transactions: ParsedImageTransaction[],
   categories: Category[],
   wallets: Wallet[] = [],
+  t?: Translator,
 ) {
-  const drafts = imageTransactionsToDrafts(transactions, { wallets });
-  return resolveDraftCategoryIds(drafts, categories);
+  const drafts = resolveDraftCategoryIds(
+    imageTransactionsToDrafts(transactions, { wallets }),
+    categories,
+  );
+
+  if (!t) {
+    return drafts;
+  }
+
+  return drafts.map((draft) => ({
+    ...draft,
+    note: localizeExpenseNote(draft.note, t),
+  }));
 }

@@ -6,13 +6,10 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 import {
   buildPlanComparison,
-  categoryPlansFromItems,
-  categoryPlansFromTemplateItems,
-  emptyCategoryPlans,
   loadPlanPageData,
 } from "@/lib/plan";
-import { resolveMonthDraftValues } from "@/lib/plan/month-drafts";
 import { buildEffectiveCategoryPlans } from "@/lib/plan/effective-category-plans";
+import { resolveLoadedMonthDraftState } from "@/lib/plan/month-drafts-load";
 import { useAnnualPlanForm } from "@/hooks/useAnnualPlanForm";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
 import { usePlanPersistence } from "@/hooks/usePlanPersistence";
@@ -99,27 +96,6 @@ export function usePlanPage() {
     setHorizonItems(bundle.horizonItems);
     setHorizonLines(horizonLinesForMonth);
 
-    function applyMonthDrafts(
-      income: string,
-      plans: Record<string, string>,
-      noteText: string,
-      monthItems: PlanItem[] | null,
-    ) {
-      const draft = resolveMonthDraftValues({
-        categories: typedCategories,
-        income,
-        plans,
-        notes: noteText,
-        monthItems,
-        horizonUsesHorizon: horizonMonth.usesHorizon,
-        horizonPlannedIncome: horizonMonth.plannedIncome,
-        horizonPlannedByCategory: horizonMonth.plannedByCategory,
-      });
-      setPlannedIncome(draft.income);
-      setCategoryPlans(draft.plans);
-      setNotes(draft.notes);
-    }
-
     setCurrency(bundle.currency);
     setMonthStartDay(normalizeMonthStartDay(bundle.monthStartDay));
     setCategories(typedCategories);
@@ -130,51 +106,27 @@ export function usePlanPage() {
     setAnnualTemplate(bundle.annualTemplate);
     setAnnualTemplateItems(bundle.annualTemplateItems);
 
-    if (bundle.planError && !bundle.plan) {
-      setError(bundle.planError);
-      setPlan(null);
-      setPlanItems([]);
-      applyMonthDrafts("", emptyCategoryPlans(typedCategories), "", null);
-      setLoading(false);
-      return;
+    const loaded = resolveLoadedMonthDraftState({
+      categories: typedCategories,
+      plan: bundle.plan,
+      planItems: bundle.planItems,
+      planError: bundle.planError,
+      annualTemplate: bundle.annualTemplate,
+      annualTemplateItems: bundle.annualTemplateItems,
+      horizonUsesHorizon: horizonMonth.usesHorizon,
+      horizonPlannedIncome: horizonMonth.plannedIncome,
+      horizonPlannedByCategory: horizonMonth.plannedByCategory,
+    });
+
+    if (loaded.planError) {
+      setError(loaded.planError);
     }
 
-    setPlan(bundle.plan);
-
-    if (!bundle.plan) {
-      setPlanItems([]);
-      if (bundle.annualTemplate) {
-        applyMonthDrafts(
-          String(bundle.annualTemplate.planned_income),
-          categoryPlansFromTemplateItems(typedCategories, bundle.annualTemplateItems),
-          bundle.annualTemplate.notes ?? "",
-          null,
-        );
-      } else {
-        applyMonthDrafts("", emptyCategoryPlans(typedCategories), "", null);
-      }
-      setLoading(false);
-      return;
-    }
-
-    const savedIncome = String(bundle.plan.planned_income);
-    const savedNotes = bundle.plan.notes ?? "";
-
-    if (bundle.planError) {
-      setError(bundle.planError);
-      setPlanItems([]);
-      applyMonthDrafts(savedIncome, emptyCategoryPlans(typedCategories), savedNotes, []);
-      setLoading(false);
-      return;
-    }
-
-    setPlanItems(bundle.planItems);
-    applyMonthDrafts(
-      savedIncome,
-      categoryPlansFromItems(typedCategories, bundle.planItems),
-      savedNotes,
-      bundle.planItems,
-    );
+    setPlan(loaded.plan);
+    setPlanItems(loaded.planItems);
+    setPlannedIncome(loaded.draft.income);
+    setCategoryPlans(loaded.draft.plans);
+    setNotes(loaded.draft.notes);
     setLoading(false);
   }, [clearFeedback, month.end, month.start, planYear, setError, setMonthStartDay]);
 

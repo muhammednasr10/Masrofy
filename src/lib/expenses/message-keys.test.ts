@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isExpenseMessageKey,
+  localizeExpenseNote,
   translateExpenseFeedback,
 } from "@/lib/expenses/message-keys";
 
@@ -70,5 +71,22 @@ describe("translateExpenseFeedback", () => {
     expect(translateExpenseFeedback("expenses.warnImageRawText|hello|world", rich)).toBe(
       "raw:hello|world",
     );
+  });
+
+  it("localizes receipt note keys and wallet segments", () => {
+    const rich = (key: string, params?: Record<string, string | number>) => {
+      if (key === "expenses.imageTotalNote") {
+        return "Receipt total";
+      }
+      if (key === "expenses.imageWalletNote") {
+        return `Wallet: ${params?.name ?? ""}`;
+      }
+      return t(key, params);
+    };
+
+    expect(localizeExpenseNote("expenses.imageTotalNote", rich)).toBe("Receipt total");
+    expect(
+      localizeExpenseNote("expenses.imageTotalNote — expenses.imageWalletNote|Cash", rich),
+    ).toBe("Receipt total — Wallet: Cash");
   });
 });

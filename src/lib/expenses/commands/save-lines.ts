@@ -29,7 +29,7 @@ export async function saveExpenseLines(
   context.clearFeedback();
 
   if (!context.walletId) {
-    context.setError("يجب اختيار محفظة.");
+    context.setError("expenses.errWalletRequired");
     context.setSubmitting(false);
     return;
   }
@@ -43,17 +43,17 @@ export async function saveExpenseLines(
     for (const line of lines) {
       const category = line.categoryId ? categoryById.get(line.categoryId) : null;
       if (isLoanLinkedCategory(category) && !line.note?.trim()) {
-        context.setError("اختَر أو اكتب الجهة لفئة السلفة.");
+        context.setError("expenses.errPartyRequired");
         context.setSubmitting(false);
         return;
       }
       if (isCustodyLinkedCategory(category) && !line.note?.trim()) {
-        context.setError("اختَر أو اكتب صاحب الأمانة.");
+        context.setError("expenses.errCustodyPartyRequired");
         context.setSubmitting(false);
         return;
       }
       if (isCustodyLinkedCategory(category) && (line.custodyFunding?.length ?? 0) > 0) {
-        context.setError("فئة الأمانة بتتسجل في الأمانات مباشرة — شيل تمويل الأمانة من السطر.");
+        context.setError("expenses.errCustodyFundingOnCustodyCategory");
         context.setSubmitting(false);
         return;
       }
@@ -86,22 +86,22 @@ export async function saveExpenseLines(
 
     if (!isBrowserOnline()) {
       if (hasLoanLine) {
-        context.setError("فئات السلفة تحتاج إنترنت عشان تتسجل في الديون.");
+        context.setError("expenses.errLoanNeedsOnline");
         return;
       }
 
       if (hasCustodyCategoryLine) {
-        context.setError("فئات الأمانة تحتاج إنترنت عشان تتسجل في الأمانات.");
+        context.setError("expenses.errCustodyNeedsOnline");
         return;
       }
 
       if (hasCustodyFunding) {
-        context.setError("تمويل المعاملة من الأمانة يحتاج إنترنت.");
+        context.setError("expenses.errFundingNeedsOnline");
         return;
       }
 
       if (context.receiptFile && payloads.length === 1) {
-        context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
+        context.setError("expenses.errAttachmentsNeedOnline");
         return;
       }
 
@@ -116,8 +116,8 @@ export async function saveExpenseLines(
       context.resetTransactionForm();
       context.setMessage(
         payloads.length === 1
-          ? "تم الحفظ محلياً — سيتم رفع العملية عند عودة الإنترنت."
-          : `تم حفظ ${payloads.length} عمليات محلياً — سيتم رفعها عند عودة الإنترنت.`,
+          ? "expenses.msgSavedOffline"
+          : `expenses.msgSavedOfflineBatch|${payloads.length}`,
       );
       return;
     }
@@ -163,7 +163,7 @@ export async function saveExpenseLines(
         } catch (custodyError) {
           failedIndexes.push(index);
           context.setError(
-            custodyError instanceof Error ? custodyError.message : "تعذر تسجيل حركة الأمانة.",
+            custodyError instanceof Error ? custodyError.message : "expenses.errCustodyMovementFailed",
           );
           continue;
         }
@@ -195,7 +195,7 @@ export async function saveExpenseLines(
             context.setError(
               fundingError instanceof Error
                 ? fundingError.message
-                : "تعذر خصم التمويل من الأمانة.",
+                : "expenses.errFundingFailed",
             );
             continue;
           }
@@ -278,34 +278,32 @@ export async function saveExpenseLines(
 
     if (failedIndexes.length > 0 && savedTransactions.length > 0) {
       context.resetTransactionForm();
-      context.setMessage(`اتحفظ ${savedTransactions.length}. فشل ${failedIndexes.length}.`);
-      context.setError(`تعذر حفظ ${failedIndexes.length} سطر.`);
+      context.setMessage(`expenses.msgPartialSave|${savedTransactions.length}|${failedIndexes.length}`);
+      context.setError(`expenses.errPartialSave|${failedIndexes.length}`);
       context.router.refresh();
       return;
     }
 
     if (failedIndexes.length > 0) {
-      throw new Error(`تعذر حفظ ${failedIndexes.length} سطر.`);
+      throw new Error(`expenses.errPartialSave|${failedIndexes.length}`);
     }
 
     context.resetTransactionForm();
-    const mixedHint = hasLoanLine
-      ? "وتحديث الديون"
-      : hasCustodyCategoryLine
-        ? "وتحديث الأمانات"
-        : "";
-    context.setMessage(
-      savedTransactions.length === 1
-        ? mixedHint
-          ? `تم حفظ العملية ${mixedHint}.`
-          : "تم حفظ العملية بنجاح."
-        : mixedHint
-          ? `تم حفظ ${savedTransactions.length} عمليات ${mixedHint}.`
-          : `تم حفظ ${savedTransactions.length} عمليات.`,
-    );
+    if (savedTransactions.length === 1) {
+      context.setMessage(
+        hasLoanLine
+          ? "expenses.msgSavedDebts"
+          : hasCustodyCategoryLine
+            ? "expenses.msgSavedCustody"
+            : "expenses.msgSaved",
+      );
+    } else {
+      const hint = hasLoanLine ? "debts" : hasCustodyCategoryLine ? "custody" : "none";
+      context.setMessage(`expenses.msgSavedBatch|${savedTransactions.length}|${hint}`);
+    }
     context.router.refresh();
   } catch (submitError) {
-    context.setError(submitError instanceof Error ? submitError.message : "تعذر حفظ العمليات.");
+    context.setError(submitError instanceof Error ? submitError.message : "expenses.errSaveFailed");
   } finally {
     context.setSubmitting(false);
   }

@@ -102,7 +102,7 @@ export async function runSingleExpenseSpendPreflight(input: {
     }
   } else if (check.exceeds && readCustodyHardBlock()) {
     input.context.setError(
-      `المبلغ الشخصي أكبر من المتاح الشخصي (${formatCurrency(check.personalAvailable, input.context.data.currency)}). المنع الصارم مفعّل.`,
+      `expenses.errPersonalHardBlock|${formatCurrency(check.personalAvailable, input.context.data.currency)}`,
     );
     return { proceed: false, resolvedFunding };
   }

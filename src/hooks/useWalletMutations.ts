@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useState, type Dispatch, type SetStateAction } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
 import { roundMoney } from "@/lib/utils/money";
@@ -12,6 +13,7 @@ import {
   walletHasChildren,
   type WalletFormState,
 } from "@/lib/wallets";
+import { translateMaybeWalletMessage } from "@/lib/wallets/message-keys";
 import { setWalletCurrentBalance } from "@/lib/wallets/set-current-balance";
 
 type WalletMutationFeedback = {
@@ -50,6 +52,19 @@ export function useWalletMutations({
   setMessage,
   clearFeedback,
 }: UseWalletMutationsOptions) {
+  const t = useTranslations();
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateMaybeWalletMessage(message, t) : null);
+    },
+    [setError, t],
+  );
+  const reportMessage = useCallback(
+    (message: string | null) => {
+      setMessage(message ? translateMaybeWalletMessage(message, t) : null);
+    },
+    [setMessage, t],
+  );
   const [adding, setAdding] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [reorderingId, setReorderingId] = useState<string | null>(null);
@@ -68,7 +83,7 @@ export function useWalletMutations({
       const failed = results.find((result) => result.error);
 
       if (failed?.error) {
-        setError(failed.error.message);
+        reportError(failed.error.message);
         await loadData();
         return;
       }
@@ -87,7 +102,7 @@ export function useWalletMutations({
         ),
       );
     },
-    [loadData, setError, setWallets],
+    [loadData, reportError, setWallets],
   );
 
   const handleAddSubmit = useCallback(
@@ -97,7 +112,7 @@ export function useWalletMutations({
       clearFeedback();
 
       if (addForm.parentWalletId && !addForm.cardKind) {
-        setError("اختر نوع البطاقة للمحفظة الفرعية.");
+        reportError("wallets.errSubCardKind");
         setAdding(false);
         return;
       }
@@ -108,7 +123,7 @@ export function useWalletMutations({
       } = await supabase.auth.getUser();
 
       if (!user) {
-        setError("يجب تسجيل الدخول أولاً.");
+        reportError("wallets.errLoginRequired");
         setAdding(false);
         return;
       }
@@ -135,19 +150,17 @@ export function useWalletMutations({
         .single();
 
       if (insertError) {
-        setError(insertError.message);
+        reportError(insertError.message);
         setAdding(false);
         return;
       }
 
       setWallets((current) => sortWallets([...current, data as Wallet]));
-      setMessage(
-        addForm.parentWalletId ? "تمت إضافة المحفظة الفرعية." : "تمت إضافة المحفظة بنجاح.",
-      );
+      reportMessage(addForm.parentWalletId ? "wallets.msgAddedSub" : "wallets.msgAdded");
       closeAddModal();
       setAdding(false);
     },
-    [addForm, wallets, clearFeedback, closeAddModal, setError, setMessage, setWallets],
+    [addForm, wallets, clearFeedback, closeAddModal, reportError, reportMessage, setWallets],
   );
 
   const handleEditSubmit = useCallback(
@@ -159,7 +172,7 @@ export function useWalletMutations({
       }
 
       if (editForm.parentWalletId && !editForm.cardKind) {
-        setError("اختر نوع البطاقة للمحفظة الفرعية.");
+        reportError("wallets.errSubCardKind");
         return;
       }
 
@@ -189,7 +202,7 @@ export function useWalletMutations({
         .single();
 
       if (updateError) {
-        setError(updateError.message);
+        reportError(updateError.message);
         setSavingEdit(false);
         return;
       }
@@ -206,14 +219,16 @@ export function useWalletMutations({
             nextBalance,
           );
         } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "تعذر تحديث الرصيد.");
+          reportError(
+            caught instanceof Error ? caught.message : "wallets.errBalanceUpdateFailed",
+          );
           setSavingEdit(false);
           return;
         }
       }
 
       await loadData({ silent: true });
-      setMessage("تم تحديث المحفظة بنجاح.");
+      reportMessage("wallets.msgUpdated");
       closeEditModal();
       setSavingEdit(false);
     },
@@ -226,8 +241,8 @@ export function useWalletMutations({
       loadData,
       clearFeedback,
       closeEditModal,
-      setError,
-      setMessage,
+      reportError,
+      reportMessage,
     ],
   );
 
@@ -290,7 +305,7 @@ export function useWalletMutations({
         .eq("id", walletId);
 
       if (walletError) {
-        setError(walletError.message);
+        reportError(walletError.message);
         return;
       }
 
@@ -302,22 +317,22 @@ export function useWalletMutations({
           is_default: wallet.id === walletId,
         })),
       );
-      setMessage("تم تعيين المحفظة الافتراضية.");
+      reportMessage("wallets.msgDefaultSet");
     },
-    [defaultWalletId, setError, setMessage, setWallets],
+    [defaultWalletId, reportError, reportMessage, setWallets],
   );
 
   const handleDelete = useCallback(
     async (id: string) => {
       if (walletHasChildren(id, wallets)) {
-        setError("لا يمكن حذف محفظة لها محافظ فرعية. احذف الفرعية أولاً.");
+        reportError("wallets.errDeleteHasChildren");
         return;
       }
 
       const hasTransactions = transactions.some((transaction) => transaction.wallet_id === id);
 
       if (hasTransactions) {
-        setError("لا يمكن حذف محفظة مرتبطة بعمليات.");
+        reportError("wallets.errDeleteHasTx");
         return;
       }
 
@@ -325,7 +340,7 @@ export function useWalletMutations({
       const { error: deleteError } = await supabase.from("wallets").delete().eq("id", id);
 
       if (deleteError) {
-        setError(deleteError.message);
+        reportError(deleteError.message);
         return;
       }
 
@@ -352,7 +367,7 @@ export function useWalletMutations({
       editingWalletId,
       closeEditModal,
       persistSiblingOrder,
-      setError,
+      reportError,
       setWallets,
     ],
   );

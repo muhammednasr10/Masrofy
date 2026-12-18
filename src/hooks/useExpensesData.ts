@@ -18,14 +18,8 @@ import {
   loadCustodyLabelsByTransactionId,
   type CustodyLabelByTransactionId,
 } from "@/lib/custody/transaction-labels";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import { summarizeTransactions } from "@/lib/utils/summary";
-
-function translateExpensesFeedback(
-  message: string,
-  t: (key: string) => string,
-) {
-  return message.startsWith("expenses.") ? t(message) : message;
-}
 
 export function useExpensesData() {
   const t = useTranslations();
@@ -98,7 +92,7 @@ export function useExpensesData() {
     );
 
     if (result.kind === "offline-missing") {
-      setError(translateExpensesFeedback(result.message, t));
+      setError(translateExpenseFeedback(result.message, t));
       setLoading(false);
       return;
     }
@@ -113,9 +107,9 @@ export function useExpensesData() {
     if (result.kind === "error") {
       if (result.fallbackSnapshot) {
         applySnapshot(result.fallbackSnapshot, { fromCache: true });
-        setMessage(translateExpensesFeedback(result.message, t));
+        setMessage(translateExpenseFeedback(result.message, t));
       } else {
-        setError(translateExpensesFeedback(result.message, t));
+        setError(translateExpenseFeedback(result.message, t));
       }
       setCustodyLabelsByTx({});
       setLoading(false);

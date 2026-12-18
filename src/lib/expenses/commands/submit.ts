@@ -31,7 +31,7 @@ export async function submitExpenseTransaction(
   context.clearFeedback();
 
   if (!context.walletId) {
-    context.setError("يجب اختيار محفظة.");
+    context.setError("expenses.errWalletRequired");
     context.setSubmitting(false);
     return;
   }
@@ -48,19 +48,19 @@ export async function submitExpenseTransaction(
     const partyNote = context.note.trim();
 
     if (loanKind && !partyNote) {
-      context.setError("اختَر أو اكتب الجهة.");
+      context.setError("expenses.errPartyRequired");
       context.setSubmitting(false);
       return;
     }
 
     if (custodyKind && !partyNote) {
-      context.setError("اختَر أو اكتب صاحب الأمانة.");
+      context.setError("expenses.errCustodyPartyRequired");
       context.setSubmitting(false);
       return;
     }
 
     if ((loanKind || custodyKind) && context.type === "transfer") {
-      context.setError("فئات السلفة والأمانة للمصروف أو الإيراد فقط.");
+      context.setError("expenses.errLoanCustodyTypeOnly");
       context.setSubmitting(false);
       return;
     }
@@ -109,18 +109,18 @@ export async function submitExpenseTransaction(
 
     if (isEditing) {
       if (loanKind) {
-        context.setError("تعديل عمليات السلفة من هنا مش مدعوم حالياً — عدّل من صفحة الديون.");
+        context.setError("expenses.errEditLoanUnsupported");
         return;
       }
 
       if (custodyKind) {
-        context.setError("تعديل عمليات الأمانة من هنا مش مدعوم — عدّل من صفحة المحافظ.");
+        context.setError("expenses.errEditCustodyUnsupported");
         return;
       }
 
       if (!isBrowserOnline()) {
         if (context.receiptFile) {
-          context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
+          context.setError("expenses.errAttachmentsNeedOnline");
           return;
         }
 
@@ -133,7 +133,7 @@ export async function submitExpenseTransaction(
         });
         applyExpenseSnapshot(context, nextSnapshot);
         context.resetTransactionForm();
-        context.setMessage("تم التعديل محلياً — هيترفع عند عودة الإنترنت.");
+        context.setMessage("expenses.msgUpdatedOffline");
         return;
       }
 
@@ -193,8 +193,8 @@ export async function submitExpenseTransaction(
       context.resetTransactionForm();
       context.setMessage(
         resolvedFunding.length > 0
-          ? "تم تحديث العملية وربط التمويل من الأمانة."
-          : "تم تحديث العملية بنجاح.",
+          ? "expenses.msgUpdatedFunding"
+          : "expenses.msgUpdated",
       );
       context.router.refresh();
       return;
@@ -202,17 +202,17 @@ export async function submitExpenseTransaction(
 
     if (!isBrowserOnline()) {
       if (loanKind) {
-        context.setError("فئات السلفة تحتاج إنترنت عشان تتسجل في الديون.");
+        context.setError("expenses.errLoanNeedsOnline");
         return;
       }
 
       if (custodyKind) {
-        context.setError("فئات الأمانة تحتاج إنترنت عشان تتسجل في الأمانات.");
+        context.setError("expenses.errCustodyNeedsOnline");
         return;
       }
 
       if (context.receiptFile) {
-        context.setError("رفع المرفقات يحتاج اتصالاً بالإنترنت.");
+        context.setError("expenses.errAttachmentsNeedOnline");
         return;
       }
 
@@ -225,7 +225,7 @@ export async function submitExpenseTransaction(
         }),
       );
       context.resetTransactionForm();
-      context.setMessage("تم الحفظ محلياً — سيتم رفع العملية عند عودة الإنترنت.");
+      context.setMessage("expenses.msgSavedOffline");
       return;
     }
 
@@ -246,7 +246,7 @@ export async function submitExpenseTransaction(
 
       context.ingestTransaction(savedTransaction);
       context.resetTransactionForm();
-      context.setMessage("تم حفظ العملية وتحديث الأمانات.");
+      context.setMessage("expenses.msgSavedCustody");
       context.router.refresh();
       return;
     }
@@ -313,14 +313,14 @@ export async function submitExpenseTransaction(
     context.resetTransactionForm();
     context.setMessage(
       loanKind
-        ? "تم حفظ العملية وتحديث الديون."
+        ? "expenses.msgSavedDebts"
         : resolvedFunding.length > 0
-          ? "تم حفظ العملية وربط التمويل من الأمانة."
-          : "تم حفظ العملية بنجاح.",
+          ? "expenses.msgSavedFunding"
+          : "expenses.msgSaved",
     );
     context.router.refresh();
   } catch (submitError) {
-    context.setError(submitError instanceof Error ? submitError.message : "تعذر حفظ العملية.");
+    context.setError(submitError instanceof Error ? submitError.message : "expenses.errSaveFailed");
   } finally {
     context.setSubmitting(false);
   }

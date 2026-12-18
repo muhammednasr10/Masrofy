@@ -7,27 +7,25 @@ import type { InvestmentFormState } from "@/components/investments/InvestmentFor
 import type { InvestmentProfitFormState } from "@/components/investments/InvestmentProfitModal";
 import type { InvestmentValueFormState } from "@/components/investments/InvestmentValueModal";
 import { translateMaybeInvestmentMessage } from "@/lib/investments/message-keys";
-import type { Investment, InvestmentProfitEntry, InvestmentUpdate } from "@/lib/types/database";
 import {
-  addInvestmentFlow,
-  addInvestmentProfitFlow,
-  deleteInvestmentFlow,
-  deleteInvestmentProfitFlow,
-  editInvestmentFlow,
-  updateInvestmentValueFlow,
-} from "@/lib/investments/mutation-flows";
+  appendSortedInvestment,
+  deleteInvestmentAction,
+  mergeSortedInvestment,
+  moveInvestmentAction,
+  persistInvestmentOrderAction,
+  submitAddInvestment,
+  submitDeleteInvestmentProfit,
+  submitEditInvestment,
+  submitInvestmentProfit,
+  submitInvestmentValue,
+} from "@/lib/investments/mutation-actions";
 import {
   applyInvestmentProfitLocalState,
   applyInvestmentValueLocalState,
   closeInvestmentModalsForDeletedId,
   dropInvestmentLocalState,
 } from "@/lib/investments/mutation-side-effects";
-import {
-  appendSortedInvestment,
-  mergeSortedInvestment,
-  moveInvestmentInList,
-} from "@/lib/investments/mutations";
-import { persistInvestmentOrder } from "@/lib/investments/order";
+import type { Investment, InvestmentProfitEntry, InvestmentUpdate } from "@/lib/types/database";
 
 type InvestmentMutationFeedback = {
   setError: (message: string | null) => void;
@@ -106,65 +104,84 @@ export function useInvestmentMutations({
 
   const persistOrder = useCallback(
     async (nextInvestments: Investment[]) => {
-      const supabase = createClient();
+      const { ordered, error } = await persistInvestmentOrderAction(
+        createClient(),
+        nextInvestments,
+      );
 
-      try {
-        const ordered = await persistInvestmentOrder(supabase, nextInvestments);
-        setInvestments(ordered);
-      } catch (caught) {
-        reportError(caught instanceof Error ? caught.message : String(caught));
+      if (error) {
+        reportError(error);
         await loadData();
+        return;
       }
+
+      setInvestments(ordered ?? nextInvestments);
     },
     [loadData, reportError, setInvestments],
   );
 
-  async function handleAddSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAdding(true);
-    clearFeedback();
+  const handleAddSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      setAdding(true);
+      clearFeedback();
 
-    const result = await addInvestmentFlow(createClient(), addForm, investments);
+      const result = await submitAddInvestment(event, createClient(), addForm, investments);
 
-    if (!result.ok) {
-      reportError(result.error);
+      if (!result.ok) {
+        reportError(result.error);
+        setAdding(false);
+        return;
+      }
+
+      setInvestments((current) => appendSortedInvestment(current, result.investment));
+      reportMessage(result.messageKey);
+      closeAddModal();
       setAdding(false);
-      return;
-    }
+    },
+    [addForm, investments, clearFeedback, closeAddModal, reportError, reportMessage, setInvestments],
+  );
 
-    setInvestments((current) => appendSortedInvestment(current, result.investment));
-    reportMessage("investments.msgAdded");
-    closeAddModal();
-    setAdding(false);
-  }
+  const handleEditSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      if (!editingInvestmentId || !editForm) {
+        return;
+      }
 
-  async function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+      setSavingEdit(true);
+      clearFeedback();
 
-    if (!editingInvestmentId || !editForm) {
-      return;
-    }
+      const result = await submitEditInvestment(
+        event,
+        createClient(),
+        editingInvestmentId,
+        editForm,
+      );
 
-    setSavingEdit(true);
-    clearFeedback();
+      if (!result.ok) {
+        reportError(result.error);
+        setSavingEdit(false);
+        return;
+      }
 
-    const result = await editInvestmentFlow(createClient(), editingInvestmentId, editForm);
-
-    if (!result.ok) {
-      reportError(result.error);
+      setInvestments((current) =>
+        mergeSortedInvestment(current, result.investment, editingInvestmentId),
+      );
+      reportMessage(result.messageKey);
+      closeEditModal();
       setSavingEdit(false);
-      return;
-    }
+    },
+    [
+      editingInvestmentId,
+      editForm,
+      clearFeedback,
+      closeEditModal,
+      reportError,
+      reportMessage,
+      setInvestments,
+    ],
+  );
 
-    setInvestments((current) =>
-      mergeSortedInvestment(current, result.investment, editingInvestmentId),
-    );
-    reportMessage("investments.msgUpdated");
-    closeEditModal();
-    setSavingEdit(false);
-  }
-
-  async function handleProfitSubmit() {
+  const handleProfitSubmit = useCallback(async () => {
     if (!profitInvestmentId || !profitInvestment) {
       return;
     }
@@ -172,7 +189,7 @@ export function useInvestmentMutations({
     setSavingProfit(true);
     clearFeedback();
 
-    const result = await addInvestmentProfitFlow(
+    const result = await submitInvestmentProfit(
       createClient(),
       profitInvestment,
       profitForm,
@@ -193,39 +210,62 @@ export function useInvestmentMutations({
       setInvestments,
     });
     resetProfitForm();
-    reportMessage("investments.msgProfitLogged");
+    reportMessage(result.messageKey);
     setSavingProfit(false);
-  }
+  }, [
+    profitInvestmentId,
+    profitInvestment,
+    profitForm,
+    profitEntries,
+    clearFeedback,
+    resetProfitForm,
+    reportError,
+    reportMessage,
+    setProfitEntriesByInvestment,
+    setInvestments,
+  ]);
 
-  async function handleDeleteProfitEntry(entryId: string) {
-    if (!profitInvestmentId || !profitInvestment) {
-      return;
-    }
+  const handleDeleteProfitEntry = useCallback(
+    async (entryId: string) => {
+      if (!profitInvestmentId || !profitInvestment) {
+        return;
+      }
 
-    clearFeedback();
-    const result = await deleteInvestmentProfitFlow(
-      createClient(),
+      clearFeedback();
+      const result = await submitDeleteInvestmentProfit(
+        createClient(),
+        profitInvestment,
+        entryId,
+        profitEntries,
+      );
+
+      if (!result.ok) {
+        reportError(result.error);
+        return;
+      }
+
+      applyInvestmentProfitLocalState({
+        investmentId: profitInvestmentId,
+        investment: result.investment,
+        entries: result.entries,
+        setProfitEntriesByInvestment,
+        setInvestments,
+      });
+      reportMessage(result.messageKey);
+    },
+    [
+      profitInvestmentId,
       profitInvestment,
-      entryId,
       profitEntries,
-    );
-
-    if (!result.ok) {
-      reportError(result.error);
-      return;
-    }
-
-    applyInvestmentProfitLocalState({
-      investmentId: profitInvestmentId,
-      investment: result.investment,
-      entries: result.entries,
+      clearFeedback,
+      reportError,
+      reportMessage,
       setProfitEntriesByInvestment,
       setInvestments,
-    });
-    reportMessage("investments.msgEntryDeleted");
-  }
+    ],
+  );
 
-  async function handleValueSubmit() {
+  const handleValueSubmit = useCallback(async () => {
     if (!valueInvestmentId || !valueInvestment || !valueForm) {
       return;
     }
@@ -233,7 +273,7 @@ export function useInvestmentMutations({
     setSavingValue(true);
     clearFeedback();
 
-    const result = await updateInvestmentValueFlow(
+    const result = await submitInvestmentValue(
       createClient(),
       valueInvestment,
       valueForm.currentValue,
@@ -253,50 +293,79 @@ export function useInvestmentMutations({
       setValueUpdatesByInvestment,
       setInvestments,
     });
-    reportMessage("investments.msgValueUpdated");
+    reportMessage(result.messageKey);
     closeValueModal();
     setSavingValue(false);
-  }
+  }, [
+    valueInvestmentId,
+    valueInvestment,
+    valueForm,
+    clearFeedback,
+    closeValueModal,
+    reportError,
+    reportMessage,
+    setValueUpdatesByInvestment,
+    setInvestments,
+  ]);
 
-  async function handleMoveInvestment(investmentId: string, direction: "up" | "down") {
-    const nextInvestments = moveInvestmentInList(investments, investmentId, direction);
+  const handleMoveInvestment = useCallback(
+    async (investmentId: string, direction: "up" | "down") => {
+      const nextInvestments = moveInvestmentAction(investments, investmentId, direction);
 
-    if (!nextInvestments) {
-      return;
-    }
+      if (!nextInvestments) {
+        return;
+      }
 
-    setReorderingId(investmentId);
-    await persistOrder(nextInvestments);
-    setReorderingId(null);
-  }
+      setReorderingId(investmentId);
+      await persistOrder(nextInvestments);
+      setReorderingId(null);
+    },
+    [investments, persistOrder],
+  );
 
-  async function handleDelete(id: string) {
-    const result = await deleteInvestmentFlow(createClient(), id);
+  const handleDelete = useCallback(
+    async (id: string) => {
+      const result = await deleteInvestmentAction(createClient(), id);
 
-    if (!result.ok) {
-      reportError(result.error);
-      return;
-    }
+      if (!result.ok) {
+        reportError(result.error);
+        return;
+      }
 
-    closeInvestmentModalsForDeletedId({
-      id,
+      closeInvestmentModalsForDeletedId({
+        id,
+        editingInvestmentId,
+        profitInvestmentId,
+        valueInvestmentId,
+        closeEditModal,
+        closeProfitModal,
+        closeValueModal,
+      });
+
+      const remaining = dropInvestmentLocalState(
+        id,
+        investments,
+        setInvestments,
+        setProfitEntriesByInvestment,
+      );
+      await persistOrder(remaining);
+      reportMessage("investments.msgDeleted");
+    },
+    [
+      investments,
       editingInvestmentId,
       profitInvestmentId,
       valueInvestmentId,
       closeEditModal,
       closeProfitModal,
       closeValueModal,
-    });
-
-    const remaining = dropInvestmentLocalState(
-      id,
-      investments,
+      persistOrder,
+      reportError,
+      reportMessage,
       setInvestments,
       setProfitEntriesByInvestment,
-    );
-    await persistOrder(remaining);
-    reportMessage("investments.msgDeleted");
-  }
+    ],
+  );
 
   return {
     adding,

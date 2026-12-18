@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { relationshipOptions } from "@/lib/constants/friendship-options";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import {
+  getRelationshipLabel,
+  relationshipOptions,
+} from "@/lib/constants/friendship-options";
 import { getFriendProfile } from "@/lib/friends/display";
 import {
   getHouseholdFriendId,
@@ -36,12 +40,13 @@ export default function FriendsTable({
   onPendingShareBackChange,
   onRespond,
 }: FriendsTableProps) {
+  const t = useTranslations();
   const [householdFriendId, setHouseholdFriendIdState] = useState(() => getHouseholdFriendId());
 
   if (friendships.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-        مفيش علاقات لسه. اضغط «إضافة علاقة جديدة» فوق.
+        {t("friends.empty")}
       </p>
     );
   }
@@ -51,12 +56,12 @@ export default function FriendsTable({
       <table className="w-full min-w-[820px] text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-slate-500">
-            <th className="px-2 py-3 text-center font-medium">الاسم</th>
-            <th className="px-2 py-3 text-center font-medium">نوع العلاقة</th>
-            <th className="px-2 py-3 text-center font-medium">مشاركة ملخصي</th>
-            <th className="px-2 py-3 text-center font-medium">يشوفني؟</th>
-            <th className="px-2 py-3 text-center font-medium">الحالة</th>
-            <th className="px-2 py-3 text-center font-medium">إجراءات</th>
+            <th className="px-2 py-3 text-center font-medium">{t("friends.colName")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("friends.colRelationship")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("friends.colShareMine")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("friends.colCanSeeMe")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("friends.colStatus")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("friends.colActions")}</th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +81,9 @@ export default function FriendsTable({
                   isSelected ? "bg-emerald-50/60" : ""
                 }`}
               >
-                <td className="px-2 py-3 text-center font-medium text-slate-900">{friend.name}</td>
+                <td className="px-2 py-3 text-center font-medium text-slate-900">
+                  {friend.name || t("friends.userFallback")}
+                </td>
                 <td className="px-2 py-3 text-center">
                   {isAccepted ? (
                     <select
@@ -91,12 +98,14 @@ export default function FriendsTable({
                     >
                       {relationshipOptions.map((option) => (
                         <option key={option.value} value={option.value}>
-                          {option.label}
+                          {t(option.labelKey)}
                         </option>
                       ))}
                     </select>
                   ) : (
-                    <span className="text-slate-600">{friend.relationshipLabel}</span>
+                    <span className="text-slate-600">
+                      {getRelationshipLabel(friend.relationshipType, t)}
+                    </span>
                   )}
                 </td>
                 <td className="px-2 py-3 text-center">
@@ -105,8 +114,8 @@ export default function FriendsTable({
                       type="checkbox"
                       checked={friend.iShareWithThem}
                       onChange={(event) => onShareChange(friendship, event.target.checked)}
-                      title="اسمح له يشوف ملخص حسابك ومصروفاتك ومعاملاتك"
-                      aria-label="مشاركة ملخصي"
+                      title={t("friends.shareMineTitle")}
+                      aria-label={t("friends.shareMine")}
                     />
                   ) : isIncomingPending ? (
                     <input
@@ -115,32 +124,38 @@ export default function FriendsTable({
                       onChange={(event) =>
                         onPendingShareBackChange(friendship.id, event.target.checked)
                       }
-                      title="اسمح له يشوف ملخص حسابك ومصروفاتك ومعاملاتك"
-                      aria-label="مشاركة ملخصي عند القبول"
+                      title={t("friends.shareMineTitle")}
+                      aria-label={t("friends.shareOnAccept")}
                     />
                   ) : (
-                    <span className="text-slate-400">{friend.iShareWithThem ? "نعم" : "لا"}</span>
+                    <span className="text-slate-400">
+                      {friend.iShareWithThem ? t("friends.yes") : t("friends.no")}
+                    </span>
                   )}
                 </td>
                 <td className="px-2 py-3 text-center text-slate-600">
-                  {isAccepted ? (friend.sharesWithMe ? "نعم" : "لا") : "—"}
+                  {isAccepted
+                    ? friend.sharesWithMe
+                      ? t("friends.yes")
+                      : t("friends.no")
+                    : "—"}
                 </td>
                 <td className="px-2 py-3 text-center">
                   {isAccepted ? (
                     <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs text-emerald-800">
-                      مقبولة
+                      {t("friends.statusAccepted")}
                     </span>
                   ) : isIncomingPending ? (
                     <span className="rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-800">
-                      واردة
+                      {t("friends.statusIncoming")}
                     </span>
                   ) : isOutgoingPending ? (
                     <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
-                      بانتظار القبول
+                      {t("friends.statusOutgoing")}
                     </span>
                   ) : (
                     <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
-                      {friendship.status}
+                      {t("friends.statusOther")}
                     </span>
                   )}
                 </td>
@@ -159,14 +174,14 @@ export default function FriendsTable({
                           }
                           className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                         >
-                          قبول
+                          {t("friends.accept")}
                         </button>
                         <button
                           type="button"
                           onClick={() => onRespond(friendship.id, "declined")}
                           className="rounded-xl bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
                         >
-                          رفض
+                          {t("friends.decline")}
                         </button>
                       </>
                     ) : null}
@@ -178,7 +193,7 @@ export default function FriendsTable({
                           onClick={() => onSelectFriend(friend.id)}
                           className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                         >
-                          تحويل
+                          {t("friends.transfer")}
                         </button>
                         {friend.sharesWithMe ? (
                           <button
@@ -186,7 +201,7 @@ export default function FriendsTable({
                             onClick={() => onViewActivity(friend.id)}
                             className="rounded-xl bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
                           >
-                            متابعة
+                            {t("friends.follow")}
                           </button>
                         ) : null}
                         <button
@@ -203,7 +218,9 @@ export default function FriendsTable({
                               : "bg-white text-sky-800 ring-sky-200 hover:bg-sky-50"
                           }`}
                         >
-                          {householdFriendId === friend.id ? "شريك الأسرة ✓" : "خطة أسرة"}
+                          {householdFriendId === friend.id
+                            ? t("friends.householdPartner")
+                            : t("friends.householdPlan")}
                         </button>
                       </>
                     ) : null}

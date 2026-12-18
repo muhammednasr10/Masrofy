@@ -2,7 +2,6 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { relationshipOptions } from "@/lib/constants/friendship-options";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 import {
   inviteFriendByEmail,
@@ -31,8 +30,7 @@ export function useFriendsPage() {
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [relationshipType, setRelationshipType] =
-    useState<(typeof relationshipOptions)[number]["value"]>("friend");
+  const [relationshipType, setRelationshipType] = useState<RelationshipType>("friend");
   const [shareMyActivity, setShareMyActivity] = useState(false);
   const [pendingShareBack, setPendingShareBack] = useState<Record<string, boolean>>({});
 

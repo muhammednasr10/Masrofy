@@ -1,4 +1,4 @@
-import { getDependentLink, getRelationshipLabel } from "@/lib/constants/friendship-options";
+import { getDependentLink } from "@/lib/constants/friendship-options";
 import type { Friendship } from "@/lib/types/database";
 
 export function getFriendProfile(friendship: Friendship, currentUserId: string) {
@@ -8,9 +8,9 @@ export function getFriendProfile(friendship: Friendship, currentUserId: string) 
 
   return {
     id: dependent.otherUserId,
-    name: profile?.full_name ?? profile?.email ?? "مستخدم",
+    name: profile?.full_name ?? profile?.email ?? "",
     email: profile?.email ?? "",
-    relationshipLabel: getRelationshipLabel(friendship.relationship_type),
+    relationshipType: friendship.relationship_type,
     iShareWithThem: isRequester
       ? friendship.requester_shares_activity
       : friendship.addressee_shares_activity,

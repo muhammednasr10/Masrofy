@@ -1,3 +1,4 @@
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { WalletTransfer } from "@/lib/types/database";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
@@ -12,12 +13,14 @@ export default function RecentTransfersList({
   currentUserId,
   currency,
 }: RecentTransfersListProps) {
+  const t = useTranslations();
+
   return (
     <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-slate-900">آخر التحويلات</h3>
+      <h3 className="text-lg font-semibold text-slate-900">{t("friends.recentTransfers")}</h3>
 
       {transfers.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">لسه مفيش تحويلات.</p>
+        <p className="mt-4 text-sm text-slate-500">{t("friends.noTransfers")}</p>
       ) : (
         <ul className="mt-4 space-y-3">
           {transfers.map((transfer) => {
@@ -30,7 +33,7 @@ export default function RecentTransfersList({
               >
                 <div>
                   <p className="font-medium text-slate-900">
-                    {isSender ? "أرسلت إلى" : "استلمت من"}{" "}
+                    {isSender ? t("friends.sentTo") : t("friends.receivedFrom")}{" "}
                     {isSender ? transfer.receiver?.full_name : transfer.sender?.full_name}
                   </p>
                   <p className="text-sm text-slate-500">

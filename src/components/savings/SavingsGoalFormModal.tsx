@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import ModalShell from "@/components/ui/ModalShell";
 import type { SavingsGoalFormState } from "@/lib/savings/form";
 import { FormEvent } from "react";
@@ -21,6 +22,8 @@ export default function SavingsGoalFormModal({
   onSubmit,
   onClose,
 }: SavingsGoalFormModalProps) {
+  const t = useTranslations();
+
   return (
     <ModalShell onClose={onClose} maxWidthClassName="sm:max-w-lg">
       <div className="flex items-start justify-between gap-4">
@@ -30,14 +33,14 @@ export default function SavingsGoalFormModal({
           onClick={onClose}
           className="rounded-full px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100"
         >
-          إغلاق
+          {t("savings.close")}
         </button>
       </div>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div className="grid gap-3 sm:grid-cols-[72px_1fr]">
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">أيقونة</span>
+            <span className="text-sm font-medium text-slate-700">{t("savings.icon")}</span>
             <input
               type="text"
               value={form.icon}
@@ -46,20 +49,20 @@ export default function SavingsGoalFormModal({
             />
           </label>
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">اسم الهدف</span>
+            <span className="text-sm font-medium text-slate-700">{t("savings.name")}</span>
             <input
               type="text"
               required
               value={form.name}
               onChange={(event) => onChange({ ...form, name: event.target.value })}
-              placeholder="مثال: سيارة جديدة"
+              placeholder={t("savings.namePlaceholder")}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
             />
           </label>
         </div>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">المبلغ المستهدف</span>
+          <span className="text-sm font-medium text-slate-700">{t("savings.targetAmount")}</span>
           <input
             type="number"
             min="1"
@@ -72,7 +75,7 @@ export default function SavingsGoalFormModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">المبلغ المُوفَّر حالياً</span>
+          <span className="text-sm font-medium text-slate-700">{t("savings.currentAmount")}</span>
           <input
             type="number"
             min="0"
@@ -84,7 +87,7 @@ export default function SavingsGoalFormModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">تاريخ الهدف</span>
+          <span className="text-sm font-medium text-slate-700">{t("savings.targetDate")}</span>
           <input
             type="date"
             value={form.targetDate}
@@ -94,12 +97,12 @@ export default function SavingsGoalFormModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">ملاحظات</span>
+          <span className="text-sm font-medium text-slate-700">{t("savings.notes")}</span>
           <input
             type="text"
             value={form.notes}
             onChange={(event) => onChange({ ...form, notes: event.target.value })}
-            placeholder="اختياري"
+            placeholder={t("savings.optional")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
@@ -110,14 +113,14 @@ export default function SavingsGoalFormModal({
             disabled={submitting}
             className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
-            {submitting ? "جاري الحفظ..." : "حفظ الهدف"}
+            {submitting ? t("savings.saving") : t("savings.saveGoal")}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
           >
-            إلغاء
+            {t("common.cancel")}
           </button>
         </div>
       </form>

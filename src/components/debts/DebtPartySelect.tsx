@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+
 type DebtPartySelectProps = {
   value: string;
   parties: string[];
@@ -15,10 +17,12 @@ export default function DebtPartySelect({
   required = true,
   className =
     "w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500",
-  placeholder = "اسم الشخص أو الجهة",
+  placeholder,
   onChange,
 }: DebtPartySelectProps) {
+  const t = useTranslations();
   const listId = "debt-party-options";
+  const resolvedPlaceholder = placeholder ?? t("debts.partyPlaceholder");
 
   return (
     <div className="space-y-2">
@@ -28,7 +32,7 @@ export default function DebtPartySelect({
         required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
+        placeholder={resolvedPlaceholder}
         className={className}
         autoComplete="off"
       />

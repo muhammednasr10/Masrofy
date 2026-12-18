@@ -1,27 +1,11 @@
-import {
-  canUseLocalStorage,
-  readLocalStorageItem,
-  writeLocalStorageItem,
-} from "@/lib/browser/local-storage";
 import type { PersonalAvailableCheck } from "@/lib/custody/personal-available-warning";
 import type { CustodyFundingOption, CustodyFundingReadyLine } from "@/lib/custody/funding";
 import { roundMoney } from "@/lib/utils/money";
 
-const HARD_BLOCK_KEY = "masrofy_custody_hard_block_v1";
-
-export function readCustodyHardBlock() {
-  if (!canUseLocalStorage()) {
-    return false;
-  }
-  return readLocalStorageItem(HARD_BLOCK_KEY) === "1";
-}
-
-export function writeCustodyHardBlock(enabled: boolean) {
-  if (!canUseLocalStorage()) {
-    return;
-  }
-  writeLocalStorageItem(HARD_BLOCK_KEY, enabled ? "1" : "0");
-}
+export {
+  readCustodyHardBlock,
+  writeCustodyHardBlock,
+} from "@/lib/custody/hard-block-prefs";
 
 /** Greedy fill of deficit from open custody options on the wallet. */
 export function suggestCustodyFundingForDeficit(
@@ -85,7 +69,7 @@ export function decidePersonalAvailableSpend(input: {
             const option = input.options.find((row) => row.custodyId === line.custodyId);
             return `${option?.personName ?? "أمانة"} ${input.formatAmount(line.amount)}`;
           })
-          .join(isArabic ? " + " : " + ")
+          .join(" + ")
       : null;
 
   if (input.hardBlock) {
@@ -143,8 +127,12 @@ export function promptPersonalAvailableSpend(decision: SpendGuardDecision): {
     }
 
     const force = window.confirm(
-      decision.warning.includes("عجز")
-        ? `${decision.warning}\n\nمتابعة من غير تمويل أمانة؟ (هيتسجل عجز شخصي)`
+      decision.warning.includes("عجز") || decision.warning.includes("deficit")
+        ? `${decision.warning}\n\n${
+            decision.warning.includes("عجز")
+              ? "متابعة من غير تمويل أمانة؟ (هيتسجل عجز شخصي)"
+              : "Continue without custody funding? (creates a personal deficit)"
+          }`
         : `${decision.warning}\n\nContinue without custody funding? (creates a personal deficit)`,
     );
     return { proceed: force, funding: [] };

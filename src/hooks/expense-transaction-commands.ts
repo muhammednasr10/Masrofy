@@ -32,11 +32,8 @@ import {
   type CustodyFundingReadyLine,
 } from "@/lib/custody/funding";
 import { checkPersonalAvailableSpend } from "@/lib/custody/personal-available-warning";
-import {
-  decidePersonalAvailableSpend,
-  promptPersonalAvailableSpend,
-  readCustodyHardBlock,
-} from "@/lib/custody/spend-guard";
+import { readCustodyHardBlock } from "@/lib/custody/hard-block-prefs";
+import { runPersonalAvailableSpendGuard } from "@/lib/custody/run-spend-guard";
 import { getLoanCategoryKind, isLoanLinkedCategory } from "@/lib/debts/loan-categories";
 import { applyLoanCategoryTransaction } from "@/lib/debts/loan-from-transaction";
 import { formatCurrency } from "@/lib/utils/format";
@@ -181,14 +178,12 @@ export async function submitExpenseTransaction(
           }>,
           allocations,
         });
-        const decision = decidePersonalAvailableSpend({
+        const prompted = runPersonalAvailableSpendGuard({
           check,
-          hardBlock: readCustodyHardBlock(),
           options,
           formatAmount: (value) => formatCurrency(value, context.data.currency),
           locale: "ar",
         });
-        const prompted = promptPersonalAvailableSpend(decision);
         if (!prompted.proceed) {
           context.setSubmitting(false);
           return;
@@ -559,14 +554,12 @@ export async function saveExpenseLines(
         });
 
         if (check.exceeds) {
-          const decision = decidePersonalAvailableSpend({
+          const prompted = runPersonalAvailableSpendGuard({
             check,
-            hardBlock: readCustodyHardBlock(),
             options: [],
             formatAmount: (value) => formatCurrency(value, context.data.currency),
             locale: "ar",
           });
-          const prompted = promptPersonalAvailableSpend(decision);
           if (!prompted.proceed) {
             context.setSubmitting(false);
             return;

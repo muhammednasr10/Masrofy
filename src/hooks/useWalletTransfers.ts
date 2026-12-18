@@ -2,11 +2,7 @@
 
 import { FormEvent, useCallback, useState } from "react";
 import { checkPersonalAvailableSpend } from "@/lib/custody/personal-available-warning";
-import {
-  decidePersonalAvailableSpend,
-  promptPersonalAvailableSpend,
-  readCustodyHardBlock,
-} from "@/lib/custody/spend-guard";
+import { runPersonalAvailableSpendGuard } from "@/lib/custody/run-spend-guard";
 import { createClient } from "@/lib/supabase/client";
 import {
   prefillCreditRepayForm,
@@ -110,14 +106,12 @@ export function useWalletTransfers({
       });
 
       if (check.exceeds) {
-        const decision = decidePersonalAvailableSpend({
+        const prompted = runPersonalAvailableSpendGuard({
           check,
-          hardBlock: readCustodyHardBlock(),
           options: [],
           formatAmount: (value) => formatCurrency(value, currency),
           locale: "ar",
         });
-        const prompted = promptPersonalAvailableSpend(decision);
         if (!prompted.proceed) {
           setTransferring(false);
           return;

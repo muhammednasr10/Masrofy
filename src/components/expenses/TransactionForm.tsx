@@ -11,9 +11,9 @@ import SelectedWalletPanel from "@/components/expenses/SelectedWalletPanel";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
 import { useExpenseCustodyOptions } from "@/hooks/useExpenseCustodyOptions";
-import { getWalletCustodyTotal } from "@/lib/custody/balance";
 import { getCustodyCategoryKind } from "@/lib/custody/custody-categories";
 import type { CustodyFundingDraftLine } from "@/lib/custody/funding";
+import { withCustodyWalletSnapshot } from "@/lib/custody/wallet-snapshot";
 import {
   categoryMatchesTransactionFlow,
   getLoanCategoryKind,
@@ -93,17 +93,10 @@ export default function TransactionForm({
   const partyKind = loanKind || custodyKind;
   const showFunding =
     type === "expense" && !custodyKind && custody.options.length > 0 && Boolean(onCustodyFundingChange);
-  const walletSnapshot = useMemo(() => {
-    if (!selectedWalletSnapshot) {
-      return null;
-    }
-    const custodyTotal = getWalletCustodyTotal(walletId, custody.allocations);
-    return {
-      ...selectedWalletSnapshot,
-      custodyTotal,
-      personalAvailable: selectedWalletSnapshot.balance - custodyTotal,
-    };
-  }, [custody.allocations, selectedWalletSnapshot, walletId]);
+  const walletSnapshot = useMemo(
+    () => withCustodyWalletSnapshot(selectedWalletSnapshot, walletId, custody.allocations),
+    [custody.allocations, selectedWalletSnapshot, walletId],
+  );
   const selectableCategories = useMemo(
     () =>
       categories.filter((category) =>

@@ -3,7 +3,12 @@
 import ModalShell from "@/components/ui/ModalShell";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import type { CustodyFormState, CustodyModalKind, CustodyRow } from "@/hooks/useWalletCustody";
+import type { CustodyRow } from "@/hooks/useWalletCustody";
+import {
+  custodyModalCopyKey,
+  type CustodyFormState,
+  type CustodyModalKind,
+} from "@/lib/custody/form-state";
 import type { Transaction, Wallet } from "@/lib/types/database";
 import { FormEvent } from "react";
 
@@ -41,30 +46,10 @@ export default function CustodyModals({
   }
 
   const selectedCustody = openRows.find((row) => row.id === form.custodyId) ?? null;
-  const title =
-    kind === "receive"
-      ? t("custody.receiveTitle")
-      : kind === "allocate"
-        ? t("custody.allocateTitle")
-        : kind === "return"
-          ? t("custody.returnTitle")
-          : kind === "attach"
-            ? t("custody.attachExpenseTitle")
-            : kind === "adjust"
-              ? t("custody.adjustTitle")
-              : t("custody.transferTitle");
-  const description =
-    kind === "receive"
-      ? t("custody.receiveDesc")
-      : kind === "allocate"
-        ? t("custody.allocateDesc")
-        : kind === "return"
-          ? t("custody.returnDesc")
-          : kind === "attach"
-            ? t("custody.attachExpenseDesc")
-            : kind === "adjust"
-              ? t("custody.adjustDesc")
-              : t("custody.transferDesc");
+  const copy = custodyModalCopyKey(kind);
+  const title = t(copy.title);
+  const description = t(copy.description);
+  const hint = t(copy.hint);
   const expensesOnWallet = recentExpenses.filter((row) => row.wallet_id === form.walletId);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -298,17 +283,7 @@ export default function CustodyModals({
         </label>
 
         <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {kind === "receive"
-            ? t("custody.receiveHint")
-            : kind === "allocate"
-              ? t("custody.allocateHint")
-              : kind === "return"
-                ? t("custody.returnHint")
-                : kind === "attach"
-                  ? t("custody.attachExpenseDesc")
-                  : kind === "adjust"
-                    ? t("custody.adjustDesc")
-                    : t("custody.transferHint")}
+          {hint}
         </div>
 
         <div className="flex flex-wrap gap-3 pt-2">

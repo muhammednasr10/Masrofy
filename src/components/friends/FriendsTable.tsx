@@ -1,5 +1,10 @@
+import { useState } from "react";
 import { relationshipOptions } from "@/lib/constants/friendship-options";
 import { getFriendProfile } from "@/lib/friends/display";
+import {
+  getHouseholdFriendId,
+  setHouseholdFriendId,
+} from "@/lib/friends/household";
 import type { Friendship, RelationshipType } from "@/lib/types/database";
 
 type FriendsTableProps = {
@@ -31,6 +36,8 @@ export default function FriendsTable({
   onPendingShareBackChange,
   onRespond,
 }: FriendsTableProps) {
+  const [householdFriendId, setHouseholdFriendIdState] = useState(() => getHouseholdFriendId());
+
   if (friendships.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
@@ -182,6 +189,22 @@ export default function FriendsTable({
                             متابعة
                           </button>
                         ) : null}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next =
+                              householdFriendId === friend.id ? null : friend.id;
+                            setHouseholdFriendId(next);
+                            setHouseholdFriendIdState(next);
+                          }}
+                          className={`rounded-xl px-3 py-1.5 text-xs font-medium ring-1 ${
+                            householdFriendId === friend.id
+                              ? "bg-sky-600 text-white ring-sky-600"
+                              : "bg-white text-sky-800 ring-sky-200 hover:bg-sky-50"
+                          }`}
+                        >
+                          {householdFriendId === friend.id ? "شريك الأسرة ✓" : "خطة أسرة"}
+                        </button>
                       </>
                     ) : null}
                   </div>

@@ -73,7 +73,12 @@ export default function FriendsPage() {
           ) : null}
 
           {friends.friendActivity ? (
-            <FriendActivitySummary activity={friends.friendActivity} currency={friends.currency} />
+            <FriendActivitySummary
+              activity={friends.friendActivity}
+              currency={friends.currency}
+              myMonthExpenses={friends.myMonthExpenses}
+              myMonthIncome={friends.myMonthIncome}
+            />
           ) : null}
         </section>
       )}

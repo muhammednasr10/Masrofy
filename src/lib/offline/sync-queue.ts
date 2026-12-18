@@ -3,6 +3,7 @@ import type {
   InsertTransactionPayload,
   SyncQueueItem,
   UpdateTransactionPayload,
+  WalletTransferPayload,
 } from "@/lib/offline/types";
 import { getOfflineDb } from "@/lib/offline/db";
 import { isPendingItemForTransaction } from "@/lib/offline/sync-queue-helpers";
@@ -83,6 +84,18 @@ export async function enqueueTransactionUpdate(
     userId,
     type: "update_transaction",
     clientTransactionId: payload.transactionId,
+    payload,
+  });
+  await db.syncQueue.put(item);
+  return item;
+}
+
+export async function enqueueWalletTransfer(userId: string, payload: WalletTransferPayload) {
+  const db = getOfflineDb();
+  const item = createPendingQueueItem({
+    userId,
+    type: "wallet_transfer",
+    clientTransactionId: crypto.randomUUID(),
     payload,
   });
   await db.syncQueue.put(item);

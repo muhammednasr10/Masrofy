@@ -12,16 +12,22 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { getParentCategories } from "@/lib/categories/hierarchy";
 import { isExpenseCategory } from "@/lib/categories/flow";
 import { filterMonthComparisonExpenseRows } from "@/lib/plan/horizon-visibility";
+import {
+  ADVANCED_PLAN_TABS,
+  CORE_PLAN_TAB,
+  readPlanShowAdvanced,
+  shouldShowAdvancedPlanTabs,
+  writePlanShowAdvanced,
+  type PlanTab,
+} from "@/lib/plan/progressive-disclosure";
 import { useSearchParams } from "@/lib/router/navigation";
 import { usePlanPage } from "@/hooks/usePlanPage";
 
-type PlanTab = "accounts" | "month" | "horizon";
-
-const PLAN_TABS: Array<{ id: PlanTab; label: string }> = [
-  { id: "month", label: "الشهر" },
-  { id: "horizon", label: "وضع الخطة" },
-  { id: "accounts", label: "حسابات" },
-];
+const PLAN_TAB_LABELS: Record<PlanTab, string> = {
+  month: "الشهر",
+  horizon: "وضع الخطة",
+  accounts: "حسابات",
+};
 
 export default function PlanPage() {
   const t = useTranslations();
@@ -52,11 +58,17 @@ export default function PlanPage() {
     categoryForm,
     setHorizonLine,
   } = usePlanPage();
-  const [planTab, setPlanTab] = useState<PlanTab>("month");
+  const [planTab, setPlanTab] = useState<PlanTab>(CORE_PLAN_TAB);
+  const [showAdvanced, setShowAdvanced] = useState(() => readPlanShowAdvanced());
 
   if (loading) {
     return <p className="text-sm text-slate-500">{t("plan.loading")}</p>;
   }
+
+  const advancedVisible = shouldShowAdvancedPlanTabs(comparison.hasPlan, showAdvanced);
+  const visibleTabs: PlanTab[] = advancedVisible
+    ? [CORE_PLAN_TAB, ...ADVANCED_PLAN_TABS]
+    : [CORE_PLAN_TAB];
 
   const monthExpenseRows = filterMonthComparisonExpenseRows(
     comparison.expenseRows,
@@ -105,41 +117,55 @@ export default function PlanPage() {
 
       <PlanOverviewCards comparison={comparison} currency={currency} />
 
-      <PlanWealthForecast
-        monthStart={wealthForecast.monthStart}
-        expectedMonthEnd={wealthForecast.expectedMonthEnd}
-        expectedYearEnd={wealthForecast.expectedYearEnd}
-        monthsLeftInYear={wealthForecast.monthsLeftInYear}
-        planYear={planYear}
-        yearForecastSource={wealthForecast.yearForecastSource}
-        currency={currency}
-      />
+      {advancedVisible ? (
+        <PlanWealthForecast
+          monthStart={wealthForecast.monthStart}
+          expectedMonthEnd={wealthForecast.expectedMonthEnd}
+          expectedYearEnd={wealthForecast.expectedYearEnd}
+          monthsLeftInYear={wealthForecast.monthsLeftInYear}
+          planYear={planYear}
+          yearForecastSource={wealthForecast.yearForecastSource}
+          currency={currency}
+        />
+      ) : null}
 
       <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap gap-2">
-          {PLAN_TABS.map((tab) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {visibleTabs.map((tabId) => (
             <button
-              key={tab.id}
+              key={tabId}
               type="button"
-              onClick={() => setPlanTab(tab.id)}
+              onClick={() => setPlanTab(tabId)}
               className={`rounded-2xl px-4 py-2 text-sm font-medium transition ${
-                planTab === tab.id
+                planTab === tabId
                   ? "bg-emerald-600 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              {tab.label}
+              {PLAN_TAB_LABELS[tabId]}
             </button>
           ))}
+          {!advancedVisible ? (
+            <button
+              type="button"
+              onClick={() => {
+                setShowAdvanced(true);
+                writePlanShowAdvanced(true);
+              }}
+              className="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              {t("plan.showAdvanced")}
+            </button>
+          ) : null}
         </div>
 
-        {planTab === "accounts" ? (
+        {planTab === "accounts" && advancedVisible ? (
           <div className="mt-6">
             <PlanHorizonSandbox {...accountsProps} />
           </div>
         ) : null}
 
-        {planTab === "horizon" ? (
+        {planTab === "horizon" && advancedVisible ? (
           <div className="mt-6">
             <FullPlanPanel
               currency={currency}

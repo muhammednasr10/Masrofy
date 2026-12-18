@@ -180,7 +180,7 @@ export function buildDashboardAlerts({
               names: `${names}${walletsNeedingReconciliation.length > 2 ? "..." : ""}`,
             }),
       actionLabel: t("alertItems.walletReconcileAction"),
-      href: "/wallets",
+      href: "/wallets?inventory=1",
     });
   }
 

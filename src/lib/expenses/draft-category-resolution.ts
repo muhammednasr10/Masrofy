@@ -1,5 +1,6 @@
 import { matchAliasedCatalogCategory } from "@/lib/expenses/category-aliases";
 import { recallCategoryMapping } from "@/lib/expenses/category-memory";
+import { recallMerchantCategoryId } from "@/lib/expenses/merchant-memory";
 import { normalizeCategoryLabel } from "@/lib/expenses/normalize-category-label";
 
 export { normalizeCategoryLabel };
@@ -13,6 +14,7 @@ export type DraftCategorySource = {
   id: string;
   categoryId: string;
   categoryName?: string | null;
+  note?: string | null;
   excluded?: boolean;
 };
 
@@ -61,7 +63,11 @@ export function resolveDraftCategoryIds<T extends DraftCategorySource>(
       return draft;
     }
 
-    const matchedId = matchCatalogCategoryName(draft.categoryName, categories);
+    const merchantId = recallMerchantCategoryId(draft.note);
+    const matchedId =
+      (merchantId && categories.some((category) => category.id === merchantId)
+        ? merchantId
+        : null) ?? matchCatalogCategoryName(draft.categoryName, categories);
     if (!matchedId) {
       return draft;
     }

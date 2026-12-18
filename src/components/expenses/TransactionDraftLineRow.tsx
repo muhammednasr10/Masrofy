@@ -7,6 +7,7 @@ import {
 } from "@/lib/debts/loan-categories";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
 import { rememberCategoryMapping } from "@/lib/expenses/category-memory";
+import { rememberMerchantMapping } from "@/lib/expenses/merchant-memory";
 import type { Category } from "@/lib/types/database";
 
 function FlowArrow({ direction }: { direction: "up" | "down" }) {
@@ -144,6 +145,9 @@ export default function TransactionDraftLineRow({
             onChange={(categoryId) => {
               if (categoryId && line.categoryName) {
                 rememberCategoryMapping(line.categoryName, categoryId);
+              }
+              if (categoryId && line.note) {
+                rememberMerchantMapping(line.note, categoryId);
               }
               onChange({ categoryId, categoryName: null });
             }}

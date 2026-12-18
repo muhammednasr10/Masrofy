@@ -277,7 +277,7 @@ async function handleDueNotifications(request: Request) {
       const result = await sendWebPushNotification(subscription, {
         title: copy.title,
         body: copy.body,
-        url: "/expenses",
+        url: copy.url,
         tag: copy.tag,
       });
 

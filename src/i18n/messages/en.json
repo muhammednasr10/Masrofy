@@ -396,6 +396,18 @@
     "hubShowLess": "Hide extra tools",
     "habitsTitle": "Your repeating habits",
     "habitsSubtitle": "Tap to quick-add from a frequent pattern.",
+    "weeklyDigestTitle": "This week",
+    "weeklyDigestSubtitle": "Saturday through today — income vs spending.",
+    "weeklyDigestLine": "Spent {expenses} · Income {income} · {count} txs",
+    "weeklyDigestTop": "Top category: {name} ({amount})",
+    "surplusSavingsTitle": "{amount} left vs plan",
+    "surplusSavingsSubtitle": "Move the surplus into a savings goal instead of leaving it.",
+    "surplusSavingsAction": "Open savings goals",
+    "householdTitle": "Household plan",
+    "householdSubtitle": "Pick a partner in Relationships to see a shared summary.",
+    "householdSelected": "Household partner is set — open Relationships for the combined totals.",
+    "householdAction": "Manage household partner",
+
     "debtsDesc": "Total, scheduled, and unscheduled",
     "debtsEmpty": "No debts recorded",
     "debtsSummaryLine": "You owe {owe} • Owed to you {owed}",
@@ -885,7 +897,8 @@
     "submitEdit": "Save changes"
   },
   "plan": {
-    "loading": "Loading plan..."
+    "loading": "Loading plan...",
+    "showAdvanced": "Show plan mode and accounts"
   },
   "reports": {
     "loading": "Loading reports...",
@@ -927,7 +940,9 @@
     "categoryPercentOfExpenses": "{percent}% of expenses"
   },
   "offline": {
-    "offlineMessage": "You are offline — add expenses locally and they will sync when back online.",
+    "offlineMessage": "You are offline — supported local saves will sync when you are back online.",
+    "worksLabel": "Works offline",
+    "notYetLabel": "Needs internet",
     "syncing": "Uploading saved transactions...",
     "pending": "{count} transactions pending sync..."
   },

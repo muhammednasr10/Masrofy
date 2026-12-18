@@ -26,6 +26,8 @@ export function useFriendsPage() {
   const [transfers, setTransfers] = useState<WalletTransfer[]>([]);
   const [friendWallets, setFriendWallets] = useState<FriendWallet[]>([]);
   const [friendActivity, setFriendActivity] = useState<FriendActivity | null>(null);
+  const [myMonthExpenses, setMyMonthExpenses] = useState(0);
+  const [myMonthIncome, setMyMonthIncome] = useState(0);
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -207,6 +209,28 @@ export function useFriendsPage() {
     }
 
     setFriendActivity(result.activity ?? null);
+
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    const startKey = monthStart.toISOString().slice(0, 10);
+    const { data: myRows } = await supabase
+      .from("transactions")
+      .select("type, amount")
+      .gte("transaction_date", startKey)
+      .in("type", ["expense", "income"]);
+
+    let expenses = 0;
+    let income = 0;
+    for (const row of myRows ?? []) {
+      const amount = Number(row.amount) || 0;
+      if (row.type === "expense") {
+        expenses += amount;
+      } else if (row.type === "income") {
+        income += amount;
+      }
+    }
+    setMyMonthExpenses(expenses);
+    setMyMonthIncome(income);
   }
 
   async function handleTransfer(event: FormEvent<HTMLFormElement>) {
@@ -245,6 +269,8 @@ export function useFriendsPage() {
     tableFriendships,
     friendWallets,
     friendActivity,
+    myMonthExpenses,
+    myMonthIncome,
     selectedFriendId,
     senderWalletId,
     receiverWalletId,

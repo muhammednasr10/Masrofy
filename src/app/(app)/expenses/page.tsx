@@ -11,7 +11,8 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { FeedbackBanner } from "@/components/ui/FeedbackBanner";
 import { useAddTransactionEntry } from "@/hooks/useAddTransactionEntry";
 import { useExpensesPage } from "@/hooks/useExpensesPage";
-import { ADD_EXPENSE_QUERY } from "@/lib/expenses/navigation";
+import { ADD_EXPENSE_QUERY, readAddExpensePrefill } from "@/lib/expenses/navigation";
+import { recallMerchantCategoryId } from "@/lib/expenses/merchant-memory";
 
 type ExpensesTab = "log" | "daily" | "categories";
 
@@ -75,12 +76,56 @@ function ExpensesPageContent() {
       return;
     }
 
-    if (searchParams.get(ADD_EXPENSE_QUERY) === "1") {
-      openedFromQueryRef.current = true;
-      entry.openChooser();
-      router.replace("/expenses", { scroll: false });
+    const prefill = readAddExpensePrefill(searchParams);
+    if (!prefill && searchParams.get(ADD_EXPENSE_QUERY) !== "1") {
+      return;
     }
-  }, [entry, loading, router, searchParams]);
+
+    openedFromQueryRef.current = true;
+
+    if (prefill?.amount) {
+      setAmount(prefill.amount);
+    }
+    if (prefill?.categoryId) {
+      setCategoryId(prefill.categoryId);
+    }
+    if (prefill?.note) {
+      setNote(prefill.note);
+      const remembered = recallMerchantCategoryId(prefill.note);
+      if (remembered && !prefill.categoryId) {
+        setCategoryId(remembered);
+      }
+    }
+    if (prefill?.transactionDate) {
+      setTransactionDate(prefill.transactionDate);
+    }
+
+    if (prefill?.amount || prefill?.categoryId || prefill?.note) {
+      entry.openFormWithSeed(null);
+    } else {
+      entry.openChooser();
+    }
+
+    router.replace("/expenses", { scroll: false });
+  }, [
+    entry,
+    loading,
+    router,
+    searchParams,
+    setAmount,
+    setCategoryId,
+    setNote,
+    setTransactionDate,
+  ]);
+
+  useEffect(() => {
+    if (!entry.formOpen || editingTransactionId) {
+      return;
+    }
+    if (entry.seed?.receiptFile) {
+      setReceiptFile(entry.seed.receiptFile);
+    }
+  }, [editingTransactionId, entry.formOpen, entry.seed, setReceiptFile]);
 
   useEffect(() => {
     if (

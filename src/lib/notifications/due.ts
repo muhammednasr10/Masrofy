@@ -1,4 +1,5 @@
 import type { RecurringTransaction } from "@/lib/types/database";
+import { buildAddExpenseHref } from "@/lib/expenses/navigation";
 
 const STORAGE_PREFIX = "masrofy-due-notified:";
 
@@ -22,6 +23,15 @@ function markNotified(recurring: RecurringTransaction) {
   }
 }
 
+export function buildDueExpenseHref(recurring: RecurringTransaction) {
+  return buildAddExpenseHref({
+    amount: String(recurring.amount),
+    categoryId: recurring.category_id,
+    note: recurring.title,
+    transactionDate: recurring.next_due_date,
+  });
+}
+
 export function buildDueNotificationCopy(
   recurring: RecurringTransaction,
   locale: "ar" | "en",
@@ -32,9 +42,10 @@ export function buildDueNotificationCopy(
   return {
     title: isArabic ? `مستحق: ${recurring.title}` : `Due: ${recurring.title}`,
     body: isArabic
-      ? `${kind} متكرر — سجّله من التنبيهات أو صفحة المصروفات.`
-      : `Recurring ${kind} — record it from alerts or the expenses page.`,
+      ? `${kind} متكرر — اضغط عشان تسجّله جاهز.`
+      : `Recurring ${kind} — tap to record it prefilled.`,
     tag: `due:${recurring.id}:${recurring.next_due_date}`,
+    url: buildDueExpenseHref(recurring),
   };
 }
 
@@ -62,7 +73,7 @@ export async function notifyDueRecurringTransactions(
         body: copy.body,
         tag: copy.tag,
         icon: "/icons/icon-192.png",
-        data: { url: "/expenses" },
+        data: { url: copy.url },
       };
 
       if (registration) {

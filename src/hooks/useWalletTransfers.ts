@@ -6,6 +6,7 @@ import {
   confirmPersonalAvailableDeficit,
 } from "@/lib/custody/personal-available-warning";
 import { createClient } from "@/lib/supabase/client";
+import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import {
   prefillCreditRepayForm,
   validateCreditRepayForm,
@@ -18,6 +19,7 @@ import {
   prefillWalletTransferForm,
   type WalletTransferFormState,
 } from "@/lib/wallets/transfer";
+import { enqueueWalletTransfer, isBrowserOnline } from "@/lib/offline";
 import type { InternalWalletTransfer, Transaction, Wallet } from "@/lib/types/database";
 import { formatCurrency } from "@/lib/utils/format";
 
@@ -117,6 +119,25 @@ export function useWalletTransfers({
           setTransferring(false);
           return;
         }
+      }
+
+      if (!isBrowserOnline()) {
+        if (transferModalKind === "creditRepay") {
+          throw new Error("سداد الكريديت يحتاج إنترنت.");
+        }
+
+        const user = await requireAuthenticatedUser(supabase);
+        await enqueueWalletTransfer(user.id, {
+          fromWalletId: transferForm.fromWalletId,
+          toWalletId: transferForm.toWalletId,
+          amount: Number(transferForm.amount),
+          note: transferForm.note.trim() || null,
+          transactionDate: transferForm.transactionDate,
+        });
+        setTransferModalKind(null);
+        setTransferForm(prefillWalletTransferForm(transferableWalletIds, defaultWalletId));
+        setMessage("اتحفظ التحويل محلياً — هيترفع عند عودة الإنترنت.");
+        return;
       }
 
       const { transfer } = await executeWalletTransfer(supabase, transferForm);

@@ -1,3 +1,5 @@
+import { findCsvImportPreset, rememberCsvImportPreset } from "@/lib/expenses/import-presets";
+
 export type ParsedImportRow = {
   transaction_date: string;
   amount: number;
@@ -10,6 +12,9 @@ export type CsvParseResult = {
   rows: ParsedImportRow[];
   skipped: number;
   errors: string[];
+  format: "masrofy" | "bank" | "unknown";
+  headers: string[];
+  matchedPresetName?: string | null;
 };
 
 function stripBom(content: string) {
@@ -206,7 +211,7 @@ export function parseTransactionsCsv(content: string): CsvParseResult {
     .filter(Boolean);
 
   if (lines.length < 2) {
-    return { rows: [], skipped: 0, errors: ["importEmptyFile"] };
+    return { rows: [], skipped: 0, errors: ["importEmptyFile"], format: "unknown", headers: [] };
   }
 
   const headers = parseCsvLine(lines[0]);
@@ -263,5 +268,17 @@ export function parseTransactionsCsv(content: string): CsvParseResult {
     errors.push("importNoValidRows");
   }
 
-  return { rows, skipped, errors };
+  const format = isMasrofyFormat ? "masrofy" : "bank";
+
+  let matchedPresetName: string | null = null;
+  if (rows.length > 0) {
+    const existing = findCsvImportPreset(headers);
+    matchedPresetName = existing?.name ?? null;
+    if (!existing) {
+      const saved = rememberCsvImportPreset({ headers, format });
+      matchedPresetName = saved?.name ?? null;
+    }
+  }
+
+  return { rows, skipped, errors, format, headers, matchedPresetName };
 }

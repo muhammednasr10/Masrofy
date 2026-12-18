@@ -1,6 +1,9 @@
+"use client";
+
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { useFormat } from "@/hooks/useFormat";
 import type { Wallet } from "@/lib/types/database";
 import { isCreditWallet } from "@/lib/wallets/balance";
-import { formatCurrency } from "@/lib/utils/format";
 
 type WalletBalanceRow = {
   wallet: Pick<Wallet, "id" | "name" | "icon" | "color" | "card_kind">;
@@ -16,8 +19,11 @@ export default function WalletBalancesReport({
   balances: WalletBalanceRow[];
   currency: string;
 }) {
+  const t = useTranslations();
+  const { formatCurrency } = useFormat();
+
   if (balances.length === 0) {
-    return <p className="text-sm text-slate-500">لا توجد محافظ بعد.</p>;
+    return <p className="text-sm text-slate-500">{t("reports.walletsEmpty")}</p>;
   }
 
   return (
@@ -43,11 +49,13 @@ export default function WalletBalancesReport({
               {isCreditWallet(wallet) ? (
                 <>
                   <p className="text-lg font-semibold text-red-600">
-                    مستحق: {formatCurrency(balance, currency)}
+                    {t("reports.creditOwed", { amount: formatCurrency(balance, currency) })}
                   </p>
                   {creditAvailable != null ? (
                     <p className="text-xs text-emerald-700">
-                      متاح: {formatCurrency(creditAvailable, currency)}
+                      {t("reports.creditAvailable", {
+                        amount: formatCurrency(creditAvailable, currency),
+                      })}
                     </p>
                   ) : null}
                 </>

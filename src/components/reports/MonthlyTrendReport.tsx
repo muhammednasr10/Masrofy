@@ -1,5 +1,8 @@
+"use client";
+
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { useFormat } from "@/hooks/useFormat";
 import type { MonthlyTrendRow } from "@/lib/reports";
-import { formatCurrency } from "@/lib/utils/format";
 
 export default function MonthlyTrendReport({
   rows,
@@ -8,6 +11,8 @@ export default function MonthlyTrendReport({
   rows: MonthlyTrendRow[];
   currency: string;
 }) {
+  const t = useTranslations();
+  const { formatCurrency } = useFormat();
   const maxValue = Math.max(...rows.map((row) => Math.max(row.expenses, row.income)), 1);
 
   return (
@@ -21,14 +26,14 @@ export default function MonthlyTrendReport({
                 row.balance >= 0 ? "text-emerald-700" : "text-red-600"
               }`}
             >
-              صافي: {formatCurrency(row.balance, currency)}
+              {t("reports.netWithAmount", { amount: formatCurrency(row.balance, currency) })}
             </p>
           </div>
 
           <div className="mt-3 space-y-2">
             <div>
               <div className="mb-1 flex justify-between text-xs text-red-600">
-                <span>مصروفات</span>
+                <span>{t("reports.expensesLabel")}</span>
                 <span>{formatCurrency(row.expenses, currency)}</span>
               </div>
               <div className="h-2 rounded-full bg-white">
@@ -40,7 +45,7 @@ export default function MonthlyTrendReport({
             </div>
             <div>
               <div className="mb-1 flex justify-between text-xs text-emerald-700">
-                <span>دخل</span>
+                <span>{t("reports.incomeLabel")}</span>
                 <span>{formatCurrency(row.income, currency)}</span>
               </div>
               <div className="h-2 rounded-full bg-white">

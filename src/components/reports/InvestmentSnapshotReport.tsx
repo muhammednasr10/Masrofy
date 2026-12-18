@@ -1,6 +1,9 @@
+"use client";
+
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { useFormat } from "@/hooks/useFormat";
 import { investmentTypeOptions } from "@/lib/constants/investment-options";
 import type { summarizeInvestments } from "@/lib/investments/utils";
-import { formatCurrency } from "@/lib/utils/format";
 
 type InvestmentSummary = ReturnType<typeof summarizeInvestments>;
 
@@ -13,14 +16,19 @@ export default function InvestmentSnapshotReport({
   currency: string;
   profitEntriesTotal: number;
 }) {
+  const t = useTranslations();
+  const { formatCurrency } = useFormat();
+
   if (summary.items.length === 0) {
-    return <p className="text-sm text-slate-500">لا توجد استثمارات مسجّلة.</p>;
+    return <p className="text-sm text-slate-500">{t("reports.investmentsEmpty")}</p>;
   }
 
   return (
     <div className="space-y-4">
       <p className="rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
-        إجمالي الأرباح المسجّلة في السجل: {formatCurrency(profitEntriesTotal, currency)}
+        {t("reports.profitLedgerTotal", {
+          amount: formatCurrency(profitEntriesTotal, currency),
+        })}
       </p>
 
       <div className="space-y-3 md:hidden">
@@ -64,11 +72,11 @@ export default function InvestmentSnapshotReport({
         <table className="min-w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
-              <th className="px-3 py-3 text-right font-medium">الاستثمار</th>
-              <th className="px-3 py-3 text-right font-medium">النوع</th>
-              <th className="px-3 py-3 text-right font-medium">المستثمر</th>
-              <th className="px-3 py-3 text-right font-medium">الحالي</th>
-              <th className="px-3 py-3 text-right font-medium">الربح/الخسارة</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.investmentColumn")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.typeColumn")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.investedColumn")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.currentColumn")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("reports.pnlColumn")}</th>
             </tr>
           </thead>
           <tbody>

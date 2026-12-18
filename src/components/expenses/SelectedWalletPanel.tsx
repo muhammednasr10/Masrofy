@@ -15,6 +15,8 @@ type SelectedWalletSnapshot = {
   typeLabel: string | null;
   isCredit: boolean;
   balance: number;
+  custodyTotal?: number;
+  personalAvailable?: number;
   creditAvailable: number | null;
 };
 
@@ -113,9 +115,28 @@ export default function SelectedWalletPanel({
               </p>
             </>
           ) : (
-            <p className="mt-1 text-sm font-semibold text-slate-900">
-              الرصيد: {formatCurrency(snapshot.balance, currency)}
-            </p>
+            <>
+              <p className="mt-1 text-sm font-semibold text-slate-900">
+                الرصيد: {formatCurrency(snapshot.balance, currency)}
+              </p>
+              {(snapshot.custodyTotal ?? 0) > 0 ? (
+                <div className="mt-1 space-y-0.5 text-xs">
+                  <p className="text-sky-800">
+                    أمانة: {formatCurrency(snapshot.custodyTotal ?? 0, currency)}
+                  </p>
+                  <p
+                    className={
+                      (snapshot.personalAvailable ?? 0) < 0
+                        ? "font-medium text-rose-700"
+                        : "text-teal-800"
+                    }
+                  >
+                    متاح شخصي:{" "}
+                    {formatCurrency(snapshot.personalAvailable ?? snapshot.balance, currency)}
+                  </p>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       </div>

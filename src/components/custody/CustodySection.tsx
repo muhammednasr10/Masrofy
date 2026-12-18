@@ -1,25 +1,45 @@
 "use client";
 
+import CustodyDeficitBanner from "@/components/custody/CustodyDeficitBanner";
+import CustodyMovementsList from "@/components/custody/CustodyMovementsList";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useFormat } from "@/hooks/useFormat";
 import type { CustodyRow } from "@/hooks/useWalletCustody";
+import type { WalletCustodyDeficit } from "@/lib/custody/deficit";
+import type { CustodyMovement } from "@/lib/types/database";
 
 type CustodySectionProps = {
   rows: CustodyRow[];
   currency: string;
+  deficits?: WalletCustodyDeficit[];
+  movementsByCustody?: Map<string, CustodyMovement[]>;
+  hardBlock?: boolean;
+  onHardBlockChange?: (enabled: boolean) => void;
+  cashHardBlock?: boolean;
+  onCashHardBlockChange?: (enabled: boolean) => void;
   onReceive: () => void;
   onAllocate: () => void;
   onReturn: (row: CustodyRow) => void;
   onTransfer: (row: CustodyRow) => void;
+  onAttachDeficit?: (walletId: string) => void;
+  onAdjustDeficit?: (walletId: string) => void;
 };
 
 export default function CustodySection({
   rows,
   currency,
+  deficits = [],
+  movementsByCustody,
+  hardBlock = false,
+  onHardBlockChange,
+  cashHardBlock = false,
+  onCashHardBlockChange,
   onReceive,
   onAllocate,
   onReturn,
   onTransfer,
+  onAttachDeficit,
+  onAdjustDeficit,
 }: CustodySectionProps) {
   const t = useTranslations();
   const { formatCurrency } = useFormat();
@@ -54,6 +74,50 @@ export default function CustodySection({
         <p>{t("custody.receiveVsAllocate")}</p>
       </div>
 
+      {onCashHardBlockChange || onHardBlockChange ? (
+        <div className="mt-3 space-y-2">
+          {onCashHardBlockChange ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm">
+              <input
+                type="checkbox"
+                checked={cashHardBlock}
+                onChange={(event) => onCashHardBlockChange(event.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <span className="font-medium text-slate-900">{t("custody.cashHardBlockLabel")}</span>
+                <span className="mt-1 block text-xs text-slate-500">
+                  {t("custody.cashHardBlockHint")}
+                </span>
+              </span>
+            </label>
+          ) : null}
+          {onHardBlockChange ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm">
+              <input
+                type="checkbox"
+                checked={hardBlock}
+                onChange={(event) => onHardBlockChange(event.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <span className="font-medium text-slate-900">{t("custody.hardBlockLabel")}</span>
+                <span className="mt-1 block text-xs text-slate-500">{t("custody.hardBlockHint")}</span>
+              </span>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+
+      {onAttachDeficit && onAdjustDeficit ? (
+        <CustodyDeficitBanner
+          deficits={deficits}
+          currency={currency}
+          onAttach={onAttachDeficit}
+          onAdjust={onAdjustDeficit}
+        />
+      ) : null}
+
       {rows.length === 0 ? (
         <p className="mt-5 text-sm text-slate-500">{t("custody.empty")}</p>
       ) : (
@@ -83,6 +147,12 @@ export default function CustodySection({
                         </p>
                       ))}
                     </div>
+                    {movementsByCustody ? (
+                      <CustodyMovementsList
+                        movements={movementsByCustody.get(row.id) ?? []}
+                        currency={currency}
+                      />
+                    ) : null}
                   </td>
                   <td className="px-3 py-3 align-top text-slate-600">{row.purpose || "—"}</td>
                   <td className="px-3 py-3 text-end align-top font-semibold text-slate-900">
@@ -118,7 +188,7 @@ export default function CustodySection({
       )}
 
       {openRows.length === 0 && rows.length > 0 ? (
-        <p className="mt-3 text-sm text-slate-500">{t("custody.noneOpen")}</p>
+        <p className="mt-4 text-sm text-slate-500">{t("custody.noneOpen")}</p>
       ) : null}
     </section>
   );

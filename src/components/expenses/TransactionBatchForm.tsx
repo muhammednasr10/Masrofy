@@ -13,6 +13,7 @@ import { useCategoryForm } from "@/hooks/useCategoryForm";
 import { useExpenseCustodyOptions } from "@/hooks/useExpenseCustodyOptions";
 import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
 import { validateCustodyFunding } from "@/lib/custody/funding";
+import { withCustodyWalletSnapshot } from "@/lib/custody/wallet-snapshot";
 import {
   createTransactionDraftLine,
   parseTransactionDrafts,
@@ -88,6 +89,10 @@ export default function TransactionBatchForm({
   const t = useTranslations();
   const { formatCurrency } = useFormat();
   const custody = useExpenseCustodyOptions(walletId);
+  const walletSnapshot = useMemo(
+    () => withCustodyWalletSnapshot(selectedWalletSnapshot, walletId, custody.allocations),
+    [custody.allocations, selectedWalletSnapshot, walletId],
+  );
   const [lines, setLines] = useState<TransactionDraftLine[]>(() =>
     initialLines && initialLines.length > 0 ? initialLines : [createTransactionDraftLine()],
   );
@@ -350,7 +355,7 @@ export default function TransactionBatchForm({
           </label>
         </div>
         <SelectedWalletPanel
-          snapshot={selectedWalletSnapshot}
+          snapshot={walletSnapshot}
           type="expense"
           currency={currency}
           custodyFundingAvailable={hasCustodyFunding}

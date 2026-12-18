@@ -2,57 +2,36 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  allocateCustody,
-  getCustodyRemaining,
-  getWalletCustodyTotal,
-  receiveCustody,
-  returnCustody,
-  transferCustody,
+  buildCustodyRows,
+  emptyCustodyForm,
+  filterOpenCustodyRows,
+  groupMovementsByCustody,
+  listWalletCustodyDeficits,
+  loadCustodyPageData,
+  readCustodyHardBlock,
+  seedDeficitRepairForm,
+  submitCustodyModal,
+  toAllocationSummaries,
+  writeCustodyHardBlock,
+  type CustodyFormState,
+  type CustodyModalKind,
+  type CustodyRow,
+  type WalletCustodyDeficit,
 } from "@/lib/custody";
+import {
+  readCashBalanceHardBlock,
+  writeCashBalanceHardBlock,
+} from "@/lib/wallets/cash-hard-block-prefs";
 import { createClient } from "@/lib/supabase/client";
-import type { Custody, CustodyWalletBalance, Wallet } from "@/lib/types/database";
-import { calculateWalletBalance } from "@/lib/wallets/balance";
-import type { Transaction } from "@/lib/types/database";
+import type {
+  Custody,
+  CustodyMovement,
+  CustodyWalletBalance,
+  Transaction,
+  Wallet,
+} from "@/lib/types/database";
 
-export type CustodyModalKind = "receive" | "allocate" | "return" | "transfer" | null;
-
-export type CustodyFormState = {
-  personName: string;
-  purpose: string;
-  walletId: string;
-  fromWalletId: string;
-  toWalletId: string;
-  custodyId: string;
-  amount: string;
-  movementDate: string;
-  note: string;
-};
-
-function todayKey() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
-export function emptyCustodyForm(defaultWalletId = ""): CustodyFormState {
-  return {
-    personName: "",
-    purpose: "",
-    walletId: defaultWalletId,
-    fromWalletId: defaultWalletId,
-    toWalletId: "",
-    custodyId: "",
-    amount: "",
-    movementDate: todayKey(),
-    note: "",
-  };
-}
-
-export type CustodyRow = Custody & {
-  remaining: number;
-  allocations: CustodyWalletBalance[];
-};
+export type { CustodyFormState, CustodyModalKind, CustodyRow };
 
 type UseWalletCustodyOptions = {
   wallets: Wallet[];
@@ -63,6 +42,8 @@ type UseWalletCustodyOptions = {
   setMessage: (message: string | null) => void;
   clearFeedback: () => void;
 };
+
+export { emptyCustodyForm };
 
 export function useWalletCustody({
   wallets,
@@ -75,42 +56,26 @@ export function useWalletCustody({
 }: UseWalletCustodyOptions) {
   const [custodies, setCustodies] = useState<Custody[]>([]);
   const [allocations, setAllocations] = useState<CustodyWalletBalance[]>([]);
+  const [movements, setMovements] = useState<CustodyMovement[]>([]);
+  const [recentExpenses, setRecentExpenses] = useState<
+    Array<Pick<Transaction, "id" | "amount" | "note" | "transaction_date" | "wallet_id">>
+  >([]);
+  const [hardBlock, setHardBlockState] = useState(() => readCustodyHardBlock());
+  const [cashHardBlock, setCashHardBlockState] = useState(() => readCashBalanceHardBlock());
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [modalKind, setModalKind] = useState<CustodyModalKind>(null);
   const [form, setForm] = useState<CustodyFormState>(() => emptyCustodyForm(defaultWalletId));
 
   const load = useCallback(async () => {
-    const supabase = createClient();
-    const [{ data: custodyRows, error: custodyError }, { data: balanceRows, error: balanceError }] =
-      await Promise.all([
-        supabase.from("custodies").select("*").order("created_at", { ascending: false }),
-        supabase
-          .from("custody_wallet_balances")
-          .select("*, wallets(name, icon, color)")
-          .order("created_at", { ascending: true }),
-      ]);
-
-    if (custodyError || balanceError) {
-      const message = custodyError?.message ?? balanceError?.message ?? "";
-      if (
-        custodyError?.code === "42P01" ||
-        balanceError?.code === "42P01" ||
-        message.includes("public.custodies") ||
-        message.includes("public.custody_wallet_balances")
-      ) {
-        setCustodies([]);
-        setAllocations([]);
-        setLoading(false);
-        return;
-      }
-
-      setError(message);
-    } else {
-      setCustodies((custodyRows ?? []) as Custody[]);
-      setAllocations((balanceRows ?? []) as CustodyWalletBalance[]);
+    const data = await loadCustodyPageData(createClient());
+    if (data.error) {
+      setError(data.error);
     }
-
+    setCustodies(data.custodies);
+    setAllocations(data.allocations);
+    setMovements(data.movements);
+    setRecentExpenses(data.recentExpenses);
     setLoading(false);
   }, [setError]);
 
@@ -118,30 +83,22 @@ export function useWalletCustody({
     void load();
   }, [load]);
 
-  const allocationSummaries = useMemo(
-    () =>
-      allocations.map((row) => ({
-        custody_id: row.custody_id,
-        wallet_id: row.wallet_id,
-        amount_remaining: Number(row.amount_remaining),
-      })),
-    [allocations],
-  );
-
-  const rows = useMemo<CustodyRow[]>(
-    () =>
-      custodies.map((custody) => {
-        const custodyAllocations = allocations.filter((row) => row.custody_id === custody.id);
-        return {
-          ...custody,
-          remaining: getCustodyRemaining(custody.id, allocationSummaries),
-          allocations: custodyAllocations,
-        };
-      }),
+  const allocationSummaries = useMemo(() => toAllocationSummaries(allocations), [allocations]);
+  const rows = useMemo(
+    () => buildCustodyRows(custodies, allocations, allocationSummaries),
     [allocations, allocationSummaries, custodies],
   );
-
-  const openRows = useMemo(() => rows.filter((row) => row.status === "open" && row.remaining > 0), [rows]);
+  const openRows = useMemo(() => filterOpenCustodyRows(rows), [rows]);
+  const deficits: WalletCustodyDeficit[] = useMemo(
+    () =>
+      listWalletCustodyDeficits({
+        wallets,
+        transactions,
+        allocations: allocationSummaries,
+      }),
+    [allocationSummaries, transactions, wallets],
+  );
+  const movementsByCustody = useMemo(() => groupMovementsByCustody(movements), [movements]);
 
   function openModal(kind: Exclude<CustodyModalKind, null>, seed?: Partial<CustodyFormState>) {
     clearFeedback();
@@ -153,61 +110,34 @@ export function useWalletCustody({
     setModalKind(null);
   }
 
+  function setHardBlock(enabled: boolean) {
+    writeCustodyHardBlock(enabled);
+    setHardBlockState(enabled);
+  }
+
+  function setCashHardBlock(enabled: boolean) {
+    writeCashBalanceHardBlock(enabled);
+    setCashHardBlockState(enabled);
+  }
+
   async function handleSubmit() {
-    const supabase = createClient();
-    const amount = Number(form.amount);
+    if (!modalKind) {
+      return;
+    }
+
     setSubmitting(true);
     clearFeedback();
 
     try {
-      if (modalKind === "receive") {
-        await receiveCustody(supabase, {
-          personName: form.personName,
-          purpose: form.purpose,
-          walletId: form.walletId,
-          amount,
-          movementDate: form.movementDate,
-          note: form.note,
-        });
-        setMessage("تم استلام الأمانة وزيادة رصيد المحفظة.");
-      } else if (modalKind === "allocate") {
-        const wallet = wallets.find((item) => item.id === form.walletId);
-        const actual = wallet ? calculateWalletBalance(wallet, transactions) : 0;
-        const custodyOnWallet = getWalletCustodyTotal(form.walletId, allocationSummaries);
-        await allocateCustody(supabase, {
-          personName: form.personName,
-          purpose: form.purpose,
-          walletId: form.walletId,
-          amount,
-          movementDate: form.movementDate,
-          note: form.note,
-          personalAvailable: actual - custodyOnWallet,
-        });
-        setMessage("تم حجز الأمانة من الرصيد الحالي بدون زيادة الرصيد.");
-      } else if (modalKind === "return") {
-        const wallet = wallets.find((item) => item.id === form.walletId);
-        const actual = wallet ? calculateWalletBalance(wallet, transactions) : 0;
-        await returnCustody(supabase, {
-          custodyId: form.custodyId,
-          walletId: form.walletId,
-          amount,
-          movementDate: form.movementDate,
-          note: form.note,
-          walletActualBalance: actual,
-        });
-        setMessage("تم رد الأمانة وإنقاص الرصيد والمتبقي.");
-      } else if (modalKind === "transfer") {
-        await transferCustody(supabase, {
-          custodyId: form.custodyId,
-          fromWalletId: form.fromWalletId,
-          toWalletId: form.toWalletId,
-          amount,
-          movementDate: form.movementDate,
-          note: form.note,
-        });
-        setMessage("تم نقل الأمانة بين المحافظ.");
-      }
-
+      const message = await submitCustodyModal(createClient(), {
+        kind: modalKind,
+        form,
+        wallets,
+        transactions,
+        allocations: allocationSummaries,
+        recentExpenses,
+      });
+      setMessage(message);
       closeModal();
       await load();
       await onChanged();
@@ -226,6 +156,13 @@ export function useWalletCustody({
     setForm,
     rows,
     openRows,
+    deficits,
+    movementsByCustody,
+    recentExpenses,
+    hardBlock,
+    setHardBlock,
+    cashHardBlock,
+    setCashHardBlock,
     allocations: allocationSummaries,
     openReceive: () => openModal("receive"),
     openAllocate: () => openModal("allocate"),
@@ -239,6 +176,27 @@ export function useWalletCustody({
         custodyId: custody?.id ?? openRows[0]?.id ?? "",
         fromWalletId: custody?.allocations[0]?.wallet_id ?? defaultWalletId,
       }),
+    openAttach: (walletId?: string) =>
+      openModal(
+        "attach",
+        seedDeficitRepairForm({
+          walletId: walletId ?? defaultWalletId,
+          defaultWalletId,
+          openRows,
+          deficits,
+        }),
+      ),
+    openAdjust: (walletId?: string) =>
+      openModal(
+        "adjust",
+        seedDeficitRepairForm({
+          walletId: walletId ?? defaultWalletId,
+          defaultWalletId,
+          openRows,
+          deficits,
+          preferCustodyOnWallet: true,
+        }),
+      ),
     closeModal,
     handleSubmit,
     reload: load,

@@ -70,19 +70,45 @@ export function useDashboardCards(data: DashboardData): {
       },
     ];
 
+    const walletSecondaryParts: string[] = [];
+    if (data.portfolio.custodyTotal > 0) {
+      walletSecondaryParts.push(
+        t("dashboard.walletsCustodyLine", {
+          amount: formatAmount(data.portfolio.custodyTotal),
+        }),
+      );
+    }
+    if (data.portfolio.personalAvailable < 0) {
+      walletSecondaryParts.push(
+        t("dashboard.walletsDeficitLine", {
+          amount: formatAmount(-data.portfolio.personalAvailable),
+        }),
+      );
+    } else if (data.portfolio.custodyTotal > 0) {
+      walletSecondaryParts.push(
+        t("dashboard.walletsPersonalLine", {
+          amount: formatAmount(data.portfolio.personalAvailable),
+        }),
+      );
+    }
+    if (data.portfolio.creditTotal > 0) {
+      walletSecondaryParts.push(
+        t("dashboard.walletsCreditDue", {
+          amount: formatAmount(data.portfolio.creditTotal),
+        }),
+      );
+    }
+
     const walletCard: DashboardSectionCardProps = {
       href: "/wallets",
       icon: "👛",
       title: t("dashboard.walletsTitle"),
       description: t("dashboard.walletsDesc"),
       primaryValue: maskBalance(formatAmount(data.portfolio.assetTotal)),
-      secondaryValue:
-        data.portfolio.creditTotal > 0
-          ? t("dashboard.walletsCreditDue", {
-              amount: formatAmount(data.portfolio.creditTotal),
-            })
-          : undefined,
-      tone: "emerald",
+      secondaryValue: walletSecondaryParts.length
+        ? walletSecondaryParts.join(" · ")
+        : undefined,
+      tone: data.portfolio.personalAvailable < 0 ? "red" : "emerald",
     };
 
     return { planCards, flowCards, walletCard };

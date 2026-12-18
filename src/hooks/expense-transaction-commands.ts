@@ -11,14 +11,13 @@ import { deleteTransactionAttachments, uploadTransactionReceipt } from "@/lib/at
 import { createClient } from "@/lib/supabase/client";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import type { Category, Transaction, TransactionType, Wallet } from "@/lib/types/database";
+import { isBrowserOnline, type OfflineTransaction } from "@/lib/offline";
 import {
-  buildLocalTransaction,
-  enqueueTransactionDelete,
-  enqueueTransactionInsert,
-  enqueueTransactionUpdate,
-  isBrowserOnline,
-  type OfflineTransaction,
-} from "@/lib/offline";
+  saveOfflineTransactionDeletes,
+  saveOfflineTransactionInsert,
+  saveOfflineTransactionInserts,
+  saveOfflineTransactionUpdate,
+} from "@/lib/expenses/expense-offline";
 import { syncMonthStartFromCategoryTransaction } from "@/lib/calendar";
 import { spendCustodyTowardExpense } from "@/lib/custody/commands";
 import {
@@ -196,27 +195,14 @@ export async function submitExpenseTransaction(
           return;
         }
 
-        const editingId = context.editingTransactionId!;
-        await enqueueTransactionUpdate(user.id, {
-          transactionId: editingId,
-          ...payload,
-        });
-        const localUpdated = buildLocalTransaction(
-          user.id,
-          editingId,
+        const nextSnapshot = await saveOfflineTransactionUpdate({
+          userId: user.id,
+          transactionId: context.editingTransactionId!,
           payload,
-          context.categories,
-          context.data.wallets,
-        );
-        applySnapshot(
-          context,
-          updateTransactionInSnapshot(
-            context.data,
-            localUpdated,
-            context.data.monthStart,
-            context.data.monthEnd,
-          ),
-        );
+          categories: context.categories,
+          snapshot: context.data,
+        });
+        applySnapshot(context, nextSnapshot);
         context.resetTransactionForm();
         context.setMessage("تم التعديل محلياً — هيترفع عند عودة الإنترنت.");
         return;
@@ -288,16 +274,13 @@ export async function submitExpenseTransaction(
         return;
       }
 
-      const clientTransactionId = crypto.randomUUID();
-      await enqueueTransactionInsert(user.id, clientTransactionId, payload);
       context.ingestTransaction(
-        buildLocalTransaction(
-          user.id,
-          clientTransactionId,
+        await saveOfflineTransactionInsert({
+          userId: user.id,
           payload,
-          context.categories,
-          context.data.wallets,
-        ),
+          categories: context.categories,
+          snapshot: context.data,
+        }),
       );
       context.resetTransactionForm();
       context.setMessage("تم الحفظ محلياً — سيتم رفع العملية عند عودة الإنترنت.");
@@ -467,27 +450,12 @@ export async function saveExpenseLines(
         return;
       }
 
-      let offlineSnapshot = context.data;
-
-      for (const payload of payloads) {
-        const clientTransactionId = crypto.randomUUID();
-        await enqueueTransactionInsert(user.id, clientTransactionId, payload);
-        offlineSnapshot = {
-          ...offlineSnapshot,
-          ...appendTransactionToSnapshot(
-            offlineSnapshot,
-            buildLocalTransaction(
-              user.id,
-              clientTransactionId,
-              payload,
-              context.categories,
-              context.data.wallets,
-            ),
-            context.data.monthStart,
-            context.data.monthEnd,
-          ),
-        };
-      }
+      const offlineSnapshot = await saveOfflineTransactionInserts({
+        userId: user.id,
+        payloads,
+        categories: context.categories,
+        snapshot: context.data,
+      });
 
       applySnapshot(context, offlineSnapshot);
       context.resetTransactionForm();
@@ -833,14 +801,11 @@ export async function deleteExpenseTransactions(
     const user = await requireAuthenticatedUser(supabase);
 
     if (!isBrowserOnline()) {
-      for (const id of uniqueIds) {
-        await enqueueTransactionDelete(user.id, { transactionId: id });
-      }
-
-      let offlineSnapshot = context.data;
-      for (const id of uniqueIds) {
-        offlineSnapshot = removeTransactionFromSnapshot(offlineSnapshot, id);
-      }
+      const offlineSnapshot = await saveOfflineTransactionDeletes({
+        userId: user.id,
+        transactionIds: uniqueIds,
+        snapshot: context.data,
+      });
 
       applySnapshot(context, offlineSnapshot);
       context.setAttachmentUrls((current) => {

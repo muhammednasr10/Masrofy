@@ -3,28 +3,17 @@
 import { useMemo } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useFormat } from "@/hooks/useFormat";
-import { buildHabitSuggestions } from "@/lib/expenses/habit-suggestions";
+import { buildHabitSuggestionsFromMonthTransactions } from "@/lib/expenses/habit-suggestions";
 import { requestQuickAdd } from "@/lib/expenses/quick-add";
 import type { DashboardData } from "@/lib/dashboard";
 
 export default function DashboardHabitSuggestions({ data }: { data: DashboardData }) {
   const t = useTranslations();
   const { formatCurrency } = useFormat();
-  const suggestions = useMemo(() => {
-    const categories = new Map<string, { id: string; name: string; icon: string }>();
-    for (const row of data.monthTransactions ?? []) {
-      if (!row.category_id || !row.categories) {
-        continue;
-      }
-      categories.set(row.category_id, {
-        id: row.category_id,
-        name: row.categories.name,
-        icon: row.categories.icon,
-      });
-    }
-
-    return buildHabitSuggestions(data.monthTransactions ?? [], [...categories.values()], 3);
-  }, [data.monthTransactions]);
+  const suggestions = useMemo(
+    () => buildHabitSuggestionsFromMonthTransactions(data.monthTransactions ?? [], 3),
+    [data.monthTransactions],
+  );
 
   if (suggestions.length === 0) {
     return null;

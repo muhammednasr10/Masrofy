@@ -1,17 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import Link from "@/components/router/Link";
 import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
 import AddonLockedRelatedPacks from "@/components/subscriptions/AddonLockedRelatedPacks";
+import AddonUnlockPaymentFields from "@/components/subscriptions/AddonUnlockPaymentFields";
 import { useAddonLockedPanel } from "@/hooks/useAddonLockedPanel";
+import { useAddonUnlockPayment } from "@/hooks/useAddonUnlockPayment";
 import { useFormat } from "@/hooks/useFormat";
 import { addonTitle, type SubscriptionAddon } from "@/lib/subscriptions/addons";
-import {
-  buildUnlockPaymentNote,
-  UNLOCK_PAYMENT_METHODS,
-  type UnlockPaymentMethod,
-} from "@/lib/subscriptions/payment-methods";
 
 export default function AddonLockedPanel({ addon }: { addon: SubscriptionAddon }) {
   const t = useTranslations();
@@ -19,18 +15,10 @@ export default function AddonLockedPanel({ addon }: { addon: SubscriptionAddon }
   const { formatCurrency } = useFormat();
   const lang = locale === "en" ? "en" : "ar";
   const panel = useAddonLockedPanel(addon);
-  const [paymentMethod, setPaymentMethod] = useState<UnlockPaymentMethod>("vodafone_cash");
-  const [paymentReference, setPaymentReference] = useState("");
-  const [paymentNote, setPaymentNote] = useState("");
+  const payment = useAddonUnlockPayment(lang);
 
   function requestWithPayment(input: { featureKey?: string; packKey?: string }) {
-    const note = buildUnlockPaymentNote({
-      method: paymentMethod,
-      reference: paymentReference,
-      extra: paymentNote,
-      lang,
-    });
-    void panel.submitRequest({ ...input, note });
+    void panel.submitRequest({ ...input, note: payment.buildNote() });
   }
 
   return (
@@ -54,39 +42,15 @@ export default function AddonLockedPanel({ addon }: { addon: SubscriptionAddon }
         </p>
       ) : null}
 
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-        <p className="text-sm font-medium text-slate-800">{t("subscription.paymentTitle")}</p>
-        <p className="text-xs text-slate-500">{t("subscription.paymentHint")}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {UNLOCK_PAYMENT_METHODS.map((method) => (
-            <button
-              key={method.id}
-              type="button"
-              onClick={() => setPaymentMethod(method.id)}
-              className={`rounded-2xl border px-3 py-2 text-start text-sm transition ${
-                paymentMethod === method.id
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {lang === "en" ? method.labelEn : method.labelAr}
-            </button>
-          ))}
-        </div>
-        <input
-          value={paymentReference}
-          onChange={(event) => setPaymentReference(event.target.value)}
-          placeholder={t("subscription.paymentReferencePlaceholder")}
-          className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-300"
-        />
-        <textarea
-          value={paymentNote}
-          onChange={(event) => setPaymentNote(event.target.value)}
-          placeholder={t("subscription.paymentNotePlaceholder")}
-          rows={2}
-          className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-300"
-        />
-      </div>
+      <AddonUnlockPaymentFields
+        lang={lang}
+        paymentMethod={payment.paymentMethod}
+        paymentReference={payment.paymentReference}
+        paymentNote={payment.paymentNote}
+        onPaymentMethodChange={payment.setPaymentMethod}
+        onPaymentReferenceChange={payment.setPaymentReference}
+        onPaymentNoteChange={payment.setPaymentNote}
+      />
 
       <div className="flex flex-wrap gap-3">
         {!panel.hasUsedTrial ? (

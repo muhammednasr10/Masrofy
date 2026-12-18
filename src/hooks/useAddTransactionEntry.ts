@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { AddTransactionMethod } from "@/components/expenses/AddTransactionMethodModal";
+import type { AddTransactionMethod } from "@/lib/expenses/add-method-prefs";
 import { rememberAddMethod } from "@/lib/expenses/add-method-prefs";
 import { rememberCategoryMapping } from "@/lib/expenses/category-memory";
 import {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildHabitSuggestions } from "@/lib/expenses/habit-suggestions";
+import {
+  buildHabitSuggestions,
+  buildHabitSuggestionsFromMonthTransactions,
+} from "@/lib/expenses/habit-suggestions";
 
 describe("buildHabitSuggestions", () => {
   const categories = [
@@ -41,5 +44,38 @@ describe("buildHabitSuggestions", () => {
         categories,
       ),
     ).toEqual([]);
+  });
+
+  it("derives categories from nested month transaction rows", () => {
+    const suggestions = buildHabitSuggestionsFromMonthTransactions(
+      [
+        {
+          id: "1",
+          type: "expense",
+          amount: 40,
+          category_id: "food",
+          note: null,
+          categories: { name: "طعام", icon: "🍔" },
+        },
+        {
+          id: "2",
+          type: "expense",
+          amount: 40,
+          category_id: "food",
+          note: null,
+          categories: { name: "طعام", icon: "🍔" },
+        },
+      ],
+      1,
+    );
+
+    expect(suggestions).toEqual([
+      expect.objectContaining({
+        categoryId: "food",
+        categoryName: "طعام",
+        amount: 40,
+        count: 2,
+      }),
+    ]);
   });
 });

@@ -37,34 +37,25 @@ export type DeleteTransactionPayload = {
   transactionId: string;
 };
 
+type SyncQueueItemBase = {
+  id: string;
+  userId: string;
+  clientTransactionId: string;
+  status: "pending" | "failed";
+  errorMessage: string | null;
+  createdAt: string;
+};
+
 export type SyncQueueItem =
-  | {
-      id: string;
-      userId: string;
+  | (SyncQueueItemBase & {
       type: "insert_transaction";
-      clientTransactionId: string;
       payload: InsertTransactionPayload;
-      status: "pending" | "failed";
-      errorMessage: string | null;
-      createdAt: string;
-    }
-  | {
-      id: string;
-      userId: string;
+    })
+  | (SyncQueueItemBase & {
       type: "update_transaction";
-      clientTransactionId: string;
       payload: UpdateTransactionPayload;
-      status: "pending" | "failed";
-      errorMessage: string | null;
-      createdAt: string;
-    }
-  | {
-      id: string;
-      userId: string;
+    })
+  | (SyncQueueItemBase & {
       type: "delete_transaction";
-      clientTransactionId: string;
       payload: DeleteTransactionPayload;
-      status: "pending" | "failed";
-      errorMessage: string | null;
-      createdAt: string;
-    };
+    });

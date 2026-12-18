@@ -5,6 +5,35 @@ import type {
   UpdateTransactionPayload,
 } from "@/lib/offline/types";
 import { getOfflineDb } from "@/lib/offline/db";
+import { isPendingItemForTransaction } from "@/lib/offline/sync-queue-helpers";
+import { toInsertTransactionPayload } from "@/lib/offline/transaction-payload";
+
+function createPendingQueueItem<T extends SyncQueueItem["type"]>(input: {
+  userId: string;
+  type: T;
+  clientTransactionId: string;
+  payload: Extract<SyncQueueItem, { type: T }>["payload"];
+}): Extract<SyncQueueItem, { type: T }> {
+  return {
+    id: crypto.randomUUID(),
+    userId: input.userId,
+    type: input.type,
+    clientTransactionId: input.clientTransactionId,
+    payload: input.payload,
+    status: "pending",
+    errorMessage: null,
+    createdAt: new Date().toISOString(),
+  } as Extract<SyncQueueItem, { type: T }>;
+}
+
+async function listPendingItemsForTransaction(userId: string, transactionId: string) {
+  const db = getOfflineDb();
+  return db.syncQueue
+    .where("userId")
+    .equals(userId)
+    .filter((item) => isPendingItemForTransaction(item, transactionId))
+    .toArray();
+}
 
 export async function enqueueTransactionInsert(
   userId: string,
@@ -12,17 +41,12 @@ export async function enqueueTransactionInsert(
   payload: InsertTransactionPayload,
 ) {
   const db = getOfflineDb();
-  const item: SyncQueueItem = {
-    id: crypto.randomUUID(),
+  const item = createPendingQueueItem({
     userId,
     type: "insert_transaction",
     clientTransactionId,
     payload,
-    status: "pending",
-    errorMessage: null,
-    createdAt: new Date().toISOString(),
-  };
-
+  });
   await db.syncQueue.put(item);
   return item;
 }
@@ -32,54 +56,35 @@ export async function enqueueTransactionUpdate(
   payload: UpdateTransactionPayload,
 ) {
   const db = getOfflineDb();
-  const existing = await db.syncQueue
-    .where("userId")
-    .equals(userId)
-    .filter(
-      (item) =>
-        item.status === "pending" &&
-        ((item.type === "insert_transaction" && item.clientTransactionId === payload.transactionId) ||
-          (item.type === "update_transaction" && item.payload.transactionId === payload.transactionId)),
-    )
-    .first();
+  const related = await listPendingItemsForTransaction(userId, payload.transactionId);
+  const pendingInsert = related.find((item) => item.type === "insert_transaction");
+  const pendingUpdate = related.find((item) => item.type === "update_transaction");
 
   // Editing a not-yet-synced insert should mutate that insert instead of queuing an update.
-  if (existing?.type === "insert_transaction") {
-    await db.syncQueue.update(existing.id, {
-      payload: {
-        wallet_id: payload.wallet_id,
-        category_id: payload.category_id,
-        amount: payload.amount,
-        type: payload.type,
-        note: payload.note,
-        transaction_date: payload.transaction_date,
-      },
+  if (pendingInsert) {
+    await db.syncQueue.update(pendingInsert.id, {
+      payload: toInsertTransactionPayload(payload),
       status: "pending",
       errorMessage: null,
     });
-    return existing;
+    return pendingInsert;
   }
 
-  if (existing?.type === "update_transaction") {
-    await db.syncQueue.update(existing.id, {
+  if (pendingUpdate) {
+    await db.syncQueue.update(pendingUpdate.id, {
       payload,
       status: "pending",
       errorMessage: null,
     });
-    return existing;
+    return pendingUpdate;
   }
 
-  const item: SyncQueueItem = {
-    id: crypto.randomUUID(),
+  const item = createPendingQueueItem({
     userId,
     type: "update_transaction",
     clientTransactionId: payload.transactionId,
     payload,
-    status: "pending",
-    errorMessage: null,
-    createdAt: new Date().toISOString(),
-  };
-
+  });
   await db.syncQueue.put(item);
   return item;
 }
@@ -89,19 +94,7 @@ export async function enqueueTransactionDelete(
   payload: DeleteTransactionPayload,
 ) {
   const db = getOfflineDb();
-  const related = await db.syncQueue
-    .where("userId")
-    .equals(userId)
-    .filter(
-      (item) =>
-        item.status === "pending" &&
-        ((item.type === "insert_transaction" && item.clientTransactionId === payload.transactionId) ||
-          (item.type === "update_transaction" &&
-            item.payload.transactionId === payload.transactionId) ||
-          (item.type === "delete_transaction" &&
-            item.payload.transactionId === payload.transactionId)),
-    )
-    .toArray();
+  const related = await listPendingItemsForTransaction(userId, payload.transactionId);
 
   // Deleting a local-only insert cancels the insert — nothing to sync later.
   const pendingInsert = related.find((item) => item.type === "insert_transaction");
@@ -116,17 +109,12 @@ export async function enqueueTransactionDelete(
       .map((item) => db.syncQueue.delete(item.id)),
   );
 
-  const item: SyncQueueItem = {
-    id: crypto.randomUUID(),
+  const item = createPendingQueueItem({
     userId,
     type: "delete_transaction",
     clientTransactionId: payload.transactionId,
     payload,
-    status: "pending",
-    errorMessage: null,
-    createdAt: new Date().toISOString(),
-  };
-
+  });
   await db.syncQueue.put(item);
   return item;
 }

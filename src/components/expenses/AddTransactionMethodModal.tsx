@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 import ModalShell from "@/components/ui/ModalShell";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { getPreferredAddMethod, orderedAddMethods } from "@/lib/expenses/add-method-prefs";
+import {
+  getPreferredAddMethod,
+  orderedAddMethods,
+  type AddTransactionMethod,
+} from "@/lib/expenses/add-method-prefs";
 
-export type AddTransactionMethod = "manual" | "voice" | "image";
+export type { AddTransactionMethod };
 
 type AddTransactionMethodModalProps = {
   open: boolean;

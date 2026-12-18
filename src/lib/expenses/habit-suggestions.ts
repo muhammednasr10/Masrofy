@@ -10,8 +10,30 @@ export type HabitSuggestion = {
   note: string | null;
 };
 
+type HabitTransaction = Pick<Transaction, "id" | "type" | "amount" | "category_id" | "note"> & {
+  categories?: Pick<Category, "name" | "icon"> | null;
+};
+
 function roundAmount(amount: number) {
   return Math.round(amount);
+}
+
+export function categoriesFromHabitTransactions(transactions: HabitTransaction[]) {
+  const categories = new Map<string, Pick<Category, "id" | "name" | "icon">>();
+
+  for (const row of transactions) {
+    if (!row.category_id || !row.categories) {
+      continue;
+    }
+
+    categories.set(row.category_id, {
+      id: row.category_id,
+      name: row.categories.name,
+      icon: row.categories.icon ?? "📦",
+    });
+  }
+
+  return [...categories.values()];
 }
 
 /**
@@ -19,7 +41,7 @@ function roundAmount(amount: number) {
  * Groups by category + rounded amount so "أوبر 50" can surface quickly.
  */
 export function buildHabitSuggestions(
-  transactions: Array<Pick<Transaction, "id" | "type" | "amount" | "category_id" | "note">>,
+  transactions: HabitTransaction[],
   categories: Array<Pick<Category, "id" | "name" | "icon">>,
   limit = 3,
 ): HabitSuggestion[] {
@@ -70,4 +92,15 @@ export function buildHabitSuggestions(
         note: entry.note,
       };
     });
+}
+
+export function buildHabitSuggestionsFromMonthTransactions(
+  transactions: HabitTransaction[],
+  limit = 3,
+) {
+  return buildHabitSuggestions(
+    transactions,
+    categoriesFromHabitTransactions(transactions),
+    limit,
+  );
 }

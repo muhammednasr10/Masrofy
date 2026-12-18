@@ -8,6 +8,9 @@ import {
   retryFailedSyncItems,
 } from "@/lib/offline/sync-queue";
 import { SYNC_COMPLETE_EVENT } from "@/lib/offline/events";
+import { toInsertTransactionPayload } from "@/lib/offline/transaction-payload";
+import type { SyncQueueItem } from "@/lib/offline/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type SyncResult = {
   syncedCount: number;
@@ -16,6 +19,69 @@ export type SyncResult = {
 
 export function isBrowserOnline() {
   return typeof navigator === "undefined" ? true : navigator.onLine;
+}
+
+async function flushSyncQueueItem(
+  supabase: SupabaseClient,
+  userId: string,
+  item: SyncQueueItem,
+): Promise<"synced" | "failed"> {
+  if (item.type === "insert_transaction") {
+    const { error } = await supabase.from("transactions").insert({
+      user_id: userId,
+      ...toInsertTransactionPayload(item.payload),
+    });
+
+    if (error) {
+      await markSyncItemFailed(item.id, error.message);
+      return "failed";
+    }
+
+    await syncMonthStartFromCategoryTransaction(
+      supabase,
+      userId,
+      item.payload.category_id,
+      item.payload.transaction_date,
+    );
+    await removeSyncItem(item.id);
+    return "synced";
+  }
+
+  if (item.type === "update_transaction") {
+    const { error } = await supabase
+      .from("transactions")
+      .update(toInsertTransactionPayload(item.payload))
+      .eq("id", item.payload.transactionId)
+      .eq("user_id", userId);
+
+    if (error) {
+      await markSyncItemFailed(item.id, error.message);
+      return "failed";
+    }
+
+    await syncMonthStartFromCategoryTransaction(
+      supabase,
+      userId,
+      item.payload.category_id,
+      item.payload.transaction_date,
+    );
+    await removeSyncItem(item.id);
+    return "synced";
+  }
+
+  const { error } = await supabase
+    .from("transactions")
+    .delete()
+    .eq("id", item.payload.transactionId)
+    .eq("user_id", userId);
+
+  if (error) {
+    await markSyncItemFailed(item.id, error.message);
+    return "failed";
+  }
+
+  await removeSyncItem(item.id);
+  return "synced";
 }
 
 export async function flushOfflineSyncQueue(): Promise<SyncResult> {
@@ -32,80 +98,11 @@ export async function flushOfflineSyncQueue(): Promise<SyncResult> {
   let failedCount = 0;
 
   for (const item of pendingItems) {
-    if (item.type === "insert_transaction") {
-      const { error } = await supabase.from("transactions").insert({
-        user_id: user.id,
-        wallet_id: item.payload.wallet_id,
-        category_id: item.payload.category_id,
-        amount: item.payload.amount,
-        type: item.payload.type,
-        note: item.payload.note,
-        transaction_date: item.payload.transaction_date,
-      });
-
-      if (error) {
-        await markSyncItemFailed(item.id, error.message);
-        failedCount += 1;
-        continue;
-      }
-
-      await syncMonthStartFromCategoryTransaction(
-        supabase,
-        user.id,
-        item.payload.category_id,
-        item.payload.transaction_date,
-      );
-      await removeSyncItem(item.id);
+    const result = await flushSyncQueueItem(supabase, user.id, item);
+    if (result === "synced") {
       syncedCount += 1;
-      continue;
-    }
-
-    if (item.type === "update_transaction") {
-      const { error } = await supabase
-        .from("transactions")
-        .update({
-          wallet_id: item.payload.wallet_id,
-          category_id: item.payload.category_id,
-          amount: item.payload.amount,
-          type: item.payload.type,
-          note: item.payload.note,
-          transaction_date: item.payload.transaction_date,
-        })
-        .eq("id", item.payload.transactionId)
-        .eq("user_id", user.id);
-
-      if (error) {
-        await markSyncItemFailed(item.id, error.message);
-        failedCount += 1;
-        continue;
-      }
-
-      await syncMonthStartFromCategoryTransaction(
-        supabase,
-        user.id,
-        item.payload.category_id,
-        item.payload.transaction_date,
-      );
-      await removeSyncItem(item.id);
-      syncedCount += 1;
-      continue;
-    }
-
-    if (item.type === "delete_transaction") {
-      const { error } = await supabase
-        .from("transactions")
-        .delete()
-        .eq("id", item.payload.transactionId)
-        .eq("user_id", user.id);
-
-      if (error) {
-        await markSyncItemFailed(item.id, error.message);
-        failedCount += 1;
-        continue;
-      }
-
-      await removeSyncItem(item.id);
-      syncedCount += 1;
+    } else {
+      failedCount += 1;
     }
   }
 

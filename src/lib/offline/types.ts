@@ -37,6 +37,14 @@ export type DeleteTransactionPayload = {
   transactionId: string;
 };
 
+export type WalletTransferPayload = {
+  fromWalletId: string;
+  toWalletId: string;
+  amount: number;
+  note: string | null;
+  transactionDate: string;
+};
+
 type SyncQueueItemBase = {
   id: string;
   userId: string;
@@ -58,4 +66,8 @@ export type SyncQueueItem =
   | (SyncQueueItemBase & {
       type: "delete_transaction";
       payload: DeleteTransactionPayload;
+    })
+  | (SyncQueueItemBase & {
+      type: "wallet_transfer";
+      payload: WalletTransferPayload;
     });

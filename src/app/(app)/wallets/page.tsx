@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import CustodyModals from "@/components/custody/CustodyModals";
 import CustodySection from "@/components/custody/CustodySection";
 import DependentWalletsList from "@/components/friends/DependentWalletsList";
@@ -14,11 +15,26 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useWalletsPage } from "@/hooks/useWalletsPage";
 import { useWalletsView } from "@/hooks/useWalletsView";
 import { canRepayCredit } from "@/lib/wallets/credit-repay";
+import { useRouter, useSearchParams } from "@/lib/router/navigation";
 
 export default function WalletsPage() {
   const t = useTranslations();
   const page = useWalletsPage();
   const { view, changeView } = useWalletsView();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const openedInventoryRef = useRef(false);
+
+  useEffect(() => {
+    if (page.loading || openedInventoryRef.current) {
+      return;
+    }
+    if (searchParams.get("inventory") === "1") {
+      openedInventoryRef.current = true;
+      page.openInventoryModal();
+      router.replace("/wallets", { scroll: false });
+    }
+  }, [page.loading, page.openInventoryModal, router, searchParams]);
 
   if (page.loading) {
     return <p className="text-sm text-slate-500">{t("wallets.loading")}</p>;

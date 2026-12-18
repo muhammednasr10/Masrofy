@@ -1,8 +1,11 @@
 "use client";
 
 import DashboardHabitSuggestions from "@/components/dashboard/DashboardHabitSuggestions";
+import DashboardHouseholdPlan from "@/components/dashboard/DashboardHouseholdPlan";
 import DashboardHubCard from "@/components/dashboard/DashboardHubCard";
 import DashboardSpendLeft from "@/components/dashboard/DashboardSpendLeft";
+import DashboardSurplusSavings from "@/components/dashboard/DashboardSurplusSavings";
+import DashboardWeeklyDigest from "@/components/dashboard/DashboardWeeklyDigest";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useDashboardHubCards } from "@/hooks/useDashboardHubCards";
 import { useDashboardHubVisibility } from "@/hooks/useDashboardHubVisibility";
@@ -31,6 +34,9 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       </div>
 
       <DashboardSpendLeft data={data} />
+      <DashboardSurplusSavings data={data} />
+      <DashboardWeeklyDigest data={data} />
+      <DashboardHouseholdPlan />
       <DashboardHabitSuggestions data={data} />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
 import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
+import { useBudgetAlertNotifications } from "@/hooks/useBudgetAlertNotifications";
 import { useDueRecurringNotifications } from "@/hooks/useDueRecurringNotifications";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
 import { applyAdminRequestDigestAlerts } from "@/lib/alerts/apply-admin-request-digest";
@@ -58,6 +59,7 @@ export function useAlertsLoader() {
 
   useSyncCompleteListener(loadAlerts);
   useDueRecurringNotifications(dueRecurrings, locale);
+  useBudgetAlertNotifications(alerts, locale === "en" ? "en" : "ar", referenceDate);
 
   return {
     alerts,

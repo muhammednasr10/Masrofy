@@ -18,6 +18,7 @@ import type { Category } from "@/lib/types/database";
 export type AddTransactionSeed = {
   drafts: TransactionDraftLine[];
   transcript?: string | null;
+  receiptFile?: File | null;
 };
 
 export function useAddTransactionEntry(categories: Category[]) {
@@ -48,8 +49,10 @@ export function useAddTransactionEntry(categories: Category[]) {
     setSeed(null);
   }, []);
 
+  const [pendingReceiptFile, setPendingReceiptFile] = useState<File | null>(null);
+
   const beginCategoryResolution = useCallback(
-    (drafts: TransactionDraftLine[], transcript?: string | null) => {
+    (drafts: TransactionDraftLine[], transcript?: string | null, receiptFile?: File | null) => {
       const resolved = resolveDraftCategoryIds(drafts, categories);
       const names = collectUnresolvedCategoryNames(resolved);
 
@@ -57,12 +60,14 @@ export function useAddTransactionEntry(categories: Category[]) {
         openFormWithSeed({
           drafts: activeDrafts(resolved),
           transcript: transcript ?? null,
+          receiptFile: receiptFile ?? null,
         });
         return;
       }
 
       setPendingDrafts(resolved);
       setPendingTranscript(transcript ?? null);
+      setPendingReceiptFile(receiptFile ?? null);
       setUnresolvedNames(names);
     },
     [categories, openFormWithSeed],
@@ -119,19 +124,21 @@ export function useAddTransactionEntry(categories: Category[]) {
           return;
         }
 
-        openFormWithSeed({ drafts: active, transcript });
+        openFormWithSeed({ drafts: active, transcript, receiptFile: pendingReceiptFile });
+        setPendingReceiptFile(null);
         return;
       }
 
       setPendingDrafts(nextDrafts);
       setUnresolvedNames(remaining);
     },
-    [openFormWithSeed, pendingDrafts, pendingTranscript, unresolvedNames],
+    [openFormWithSeed, pendingDrafts, pendingReceiptFile, pendingTranscript, unresolvedNames],
   );
 
   const cancelCategoryResolution = useCallback(() => {
     setPendingDrafts(null);
     setPendingTranscript(null);
+    setPendingReceiptFile(null);
     setUnresolvedNames([]);
   }, []);
 

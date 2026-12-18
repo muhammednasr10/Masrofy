@@ -32,6 +32,7 @@ export type DashboardData = {
   portfolio: ReturnType<typeof summarizePortfolioWealth>;
   investmentSummary: ReturnType<typeof summarizeInvestments>;
   savingsSummary: ReturnType<typeof summarizeSavingsGoals>;
+  savingsGoals: SavingsGoal[];
   debtsSummary: ReturnType<typeof summarizeDebtHub>;
   planComparison: PlanComparison;
   acceptedFriends: number;
@@ -149,7 +150,8 @@ export async function loadDashboardData(
     categories,
   );
   const investmentSummary = summarizeInvestments((investments ?? []) as Investment[]);
-  const savingsSummary = summarizeSavingsGoals((savingsGoalRows ?? []) as SavingsGoal[]);
+  const savingsGoals = (savingsGoalRows ?? []) as SavingsGoal[];
+  const savingsSummary = summarizeSavingsGoals(savingsGoals);
   const debts = (debtRows ?? []) as Array<Pick<Debt, "id" | "direction" | "principal">>;
   const debtPayments = (debtPaymentRows ?? []) as Array<
     Pick<DebtPayment, "debt_id" | "amount" | "paid_on">
@@ -185,6 +187,7 @@ export async function loadDashboardData(
     portfolio,
     investmentSummary,
     savingsSummary,
+    savingsGoals,
     debtsSummary,
     planComparison,
     acceptedFriends: friendships?.length ?? 0,

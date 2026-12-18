@@ -105,9 +105,10 @@ export default function AddTransactionCaptureHost({
         }}
         onUseDrafts={(drafts) => {
           const transcript = image.transcript;
+          const receiptFile = image.file;
           image.resetState();
           entry.closeImage();
-          entry.beginCategoryResolution(drafts, transcript);
+          entry.beginCategoryResolution(drafts, transcript, receiptFile);
         }}
       />
 

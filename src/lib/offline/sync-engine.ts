@@ -10,6 +10,7 @@ import {
 import { SYNC_COMPLETE_EVENT } from "@/lib/offline/events";
 import { toInsertTransactionPayload } from "@/lib/offline/transaction-payload";
 import type { SyncQueueItem } from "@/lib/offline/types";
+import { executeWalletTransfer } from "@/lib/wallets/transfer-service";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type SyncResult = {
@@ -69,19 +70,39 @@ async function flushSyncQueueItem(
     return "synced";
   }
 
-  const { error } = await supabase
-    .from("transactions")
-    .delete()
-    .eq("id", item.payload.transactionId)
-    .eq("user_id", userId);
+  if (item.type === "delete_transaction") {
+    const { error } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("id", item.payload.transactionId)
+      .eq("user_id", userId);
 
-  if (error) {
-    await markSyncItemFailed(item.id, error.message);
-    return "failed";
+    if (error) {
+      await markSyncItemFailed(item.id, error.message);
+      return "failed";
+    }
+
+    await removeSyncItem(item.id);
+    return "synced";
   }
 
-  await removeSyncItem(item.id);
-  return "synced";
+  try {
+    await executeWalletTransfer(supabase, {
+      fromWalletId: item.payload.fromWalletId,
+      toWalletId: item.payload.toWalletId,
+      amount: String(item.payload.amount),
+      note: item.payload.note ?? "",
+      transactionDate: item.payload.transactionDate,
+    });
+    await removeSyncItem(item.id);
+    return "synced";
+  } catch (transferError) {
+    await markSyncItemFailed(
+      item.id,
+      transferError instanceof Error ? transferError.message : "تعذر مزامنة التحويل.",
+    );
+    return "failed";
+  }
 }
 
 export async function flushOfflineSyncQueue(): Promise<SyncResult> {

@@ -399,6 +399,18 @@
     "hubShowLess": "إخفاء الأدوات الإضافية",
     "habitsTitle": "عاداتك المتكررة",
     "habitsSubtitle": "اضغط عشان تسجّل بسرعة من آخر تكرار.",
+    "weeklyDigestTitle": "ملخص الأسبوع",
+    "weeklyDigestSubtitle": "من السبت لحد النهاردة مقابل دخلك ومصروفك.",
+    "weeklyDigestLine": "مصروف {expenses} · دخل {income} · {count} عملية",
+    "weeklyDigestTop": "أعلى فئة: {name} ({amount})",
+    "surplusSavingsTitle": "فاضل من الخطة {amount}",
+    "surplusSavingsSubtitle": "تقدر تحوّل الفائض لهدف ادّخار بدل ما يتساب.",
+    "surplusSavingsAction": "روح لأهداف الادّخار",
+    "householdTitle": "خطة الأسرة",
+    "householdSubtitle": "اختَر شريك من العلاقات عشان تشوف ملخص مشترك.",
+    "householdSelected": "شريك الأسرة متحدد — افتح العلاقات لمتابعة المجموع المشترك.",
+    "householdAction": "إدارة شريك الأسرة",
+
     "debtsDesc": "الإجمالي والمجدول وغير المجدول",
     "debtsEmpty": "مفيش ديون مسجّلة",
     "debtsSummaryLine": "عليك {owe} • ليك {owed}",
@@ -916,7 +928,8 @@
     "submitEdit": "حفظ التعديلات"
   },
   "plan": {
-    "loading": "جاري تحميل الخطة..."
+    "loading": "جاري تحميل الخطة...",
+    "showAdvanced": "عرض وضع الخطة والحسابات"
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -958,7 +971,9 @@
     "categoryPercentOfExpenses": "{percent}% من المصروفات"
   },
   "offline": {
-    "offlineMessage": "أنت غير متصل — يمكنك إضافة مصروفات محلياً وسيتم رفعها عند عودة الإنترنت.",
+    "offlineMessage": "أنت غير متصل — الحفظ المحلي شغال للمدعوم، وهيتزامن لما النت يرجع.",
+    "worksLabel": "يشتغل أوفلاين",
+    "notYetLabel": "محتاج نت",
     "syncing": "جاري رفع العمليات المحفوظة محلياً...",
     "pending": "{count} عملية في انتظار المزامنة..."
   },

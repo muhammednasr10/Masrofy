@@ -1,11 +1,14 @@
 "use client";
 
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
+import { OFFLINE_CAPABILITIES, OFFLINE_NOT_YET } from "@/lib/offline/capabilities";
 
 export default function OfflineBanner() {
   const { online, pendingCount, syncing } = useOfflineSync();
   const t = useTranslations();
+  const { locale } = useLocale();
+  const lang = locale === "en" ? "en" : "ar";
 
   if (online && pendingCount === 0 && !syncing) {
     return null;
@@ -20,7 +23,15 @@ export default function OfflineBanner() {
       }`}
     >
       {!online ? (
-        <p>{t("offline.offlineMessage")}</p>
+        <div className="mx-auto max-w-3xl space-y-1">
+          <p>{t("offline.offlineMessage")}</p>
+          <p className="text-xs opacity-90">
+            {t("offline.worksLabel")}: {OFFLINE_CAPABILITIES[lang].join(" · ")}
+          </p>
+          <p className="text-xs opacity-80">
+            {t("offline.notYetLabel")}: {OFFLINE_NOT_YET[lang].join(" · ")}
+          </p>
+        </div>
       ) : syncing ? (
         <p>{t("offline.syncing")}</p>
       ) : pendingCount > 0 ? (

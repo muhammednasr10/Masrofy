@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { AddTransactionMethod } from "@/components/expenses/AddTransactionMethodModal";
+import type { AddTransactionMethod } from "@/lib/expenses/add-method-prefs";
+import { rememberAddMethod } from "@/lib/expenses/add-method-prefs";
+import { rememberCategoryMapping } from "@/lib/expenses/category-memory";
 import {
   activeDrafts,
   applyCategoryConsentDecision,
@@ -68,6 +70,7 @@ export function useAddTransactionEntry(categories: Category[]) {
 
   const selectMethod = useCallback(
     (method: AddTransactionMethod) => {
+      rememberAddMethod(method);
       setChooserOpen(false);
 
       if (method === "manual") {
@@ -97,6 +100,9 @@ export function useAddTransactionEntry(categories: Category[]) {
       }
 
       const [current, ...rest] = unresolvedNames;
+      if (decision.action === "link" || decision.action === "create") {
+        rememberCategoryMapping(current, decision.categoryId);
+      }
       const nextDrafts = applyCategoryConsentDecision(pendingDrafts, current, decision);
       const remaining = collectUnresolvedCategoryNames(nextDrafts).filter((name) =>
         rest.some((pending) => normalizeCategoryLabel(pending) === normalizeCategoryLabel(name)),

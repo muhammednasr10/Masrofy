@@ -6,6 +6,7 @@ import {
   isLoanLinkedCategory,
 } from "@/lib/debts/loan-categories";
 import type { TransactionDraftLine } from "@/lib/expenses/batch-draft";
+import { rememberCategoryMapping } from "@/lib/expenses/category-memory";
 import type { Category } from "@/lib/types/database";
 
 function FlowArrow({ direction }: { direction: "up" | "down" }) {
@@ -140,7 +141,12 @@ export default function TransactionDraftLineRow({
           <CategorySearchSelect
             categories={selectableCategories}
             value={line.categoryId}
-            onChange={(categoryId) => onChange({ categoryId, categoryName: null })}
+            onChange={(categoryId) => {
+              if (categoryId && line.categoryName) {
+                rememberCategoryMapping(line.categoryName, categoryId);
+              }
+              onChange({ categoryId, categoryName: null });
+            }}
             onPicked={onPicked}
             autoFocus={autoFocus}
             allowEmpty

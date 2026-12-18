@@ -79,7 +79,11 @@ export function useAddonLockedPanel(addon: SubscriptionAddon) {
     };
   }, [addon.feature_key]);
 
-  async function submitRequest(input: { featureKey?: string; packKey?: string }) {
+  async function submitRequest(input: {
+    featureKey?: string;
+    packKey?: string;
+    note?: string | null;
+  }) {
     const key = input.packKey ? `pack:${input.packKey}` : `feature:${input.featureKey}`;
     setBusyKey(key);
     setError(null);
@@ -89,6 +93,7 @@ export function useAddonLockedPanel(addon: SubscriptionAddon) {
     const { request, error: requestError } = await requestAddonUnlock(supabase, {
       featureKey: input.featureKey ?? null,
       packKey: input.packKey ?? null,
+      note: input.note ?? null,
     });
 
     setBusyKey(null);

@@ -1,4 +1,5 @@
 import { matchAliasedCatalogCategory } from "@/lib/expenses/category-aliases";
+import { recallCategoryMapping } from "@/lib/expenses/category-memory";
 import { normalizeCategoryLabel } from "@/lib/expenses/normalize-category-label";
 
 export { normalizeCategoryLabel };
@@ -33,16 +34,22 @@ export function matchExtractedCategoryName(
   return exact?.id ?? null;
 }
 
-/** Exact catalog match first, then everyday aliases such as أكل → طعام. */
+/** Exact catalog match first, then remembered corrections, then everyday aliases. */
 export function matchCatalogCategoryName(
   categoryName: string | null | undefined,
   categories: CategoryMatchHint[],
 ): string | null {
-  return (
-    matchExtractedCategoryName(categoryName, categories) ??
-    matchAliasedCatalogCategory(categoryName, categories)?.id ??
-    null
-  );
+  const exact = matchExtractedCategoryName(categoryName, categories);
+  if (exact) {
+    return exact;
+  }
+
+  const rememberedId = recallCategoryMapping(categoryName);
+  if (rememberedId && categories.some((category) => category.id === rememberedId)) {
+    return rememberedId;
+  }
+
+  return matchAliasedCatalogCategory(categoryName, categories)?.id ?? null;
 }
 
 export function resolveDraftCategoryIds<T extends DraftCategorySource>(

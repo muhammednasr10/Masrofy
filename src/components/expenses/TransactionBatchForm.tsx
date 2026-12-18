@@ -10,6 +10,7 @@ import CreditRepayModal from "@/components/wallets/CreditRepayModal";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
+import { useExpenseCreditRepay } from "@/hooks/useExpenseCreditRepay";
 import { useExpenseCustodyOptions } from "@/hooks/useExpenseCustodyOptions";
 import { isCustodyLinkedCategory } from "@/lib/custody/custody-categories";
 import { validateCustodyFunding } from "@/lib/custody/funding";
@@ -23,20 +24,9 @@ import {
 } from "@/lib/expenses/batch-draft";
 import { createSaveGuard, endSave, tryBeginSave } from "@/lib/expenses/save-guard";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
-import { createClient } from "@/lib/supabase/client";
 import type { Category, Transaction, Wallet } from "@/lib/types/database";
-import {
-  canRepayCredit,
-  getCreditWallets,
-  prefillCreditRepayForm,
-  validateCreditRepayForm,
-} from "@/lib/wallets/credit-repay";
+import { canRepayCredit } from "@/lib/wallets/credit-repay";
 import { isCreditWallet } from "@/lib/wallets/balance";
-import {
-  executeWalletTransfer,
-  getWalletTransferErrorMessage,
-} from "@/lib/wallets/transfer-service";
-import type { WalletTransferFormState } from "@/lib/wallets/transfer";
 import { useFormat } from "@/hooks/useFormat";
 
 type WalletSnapshot = ReturnType<typeof getSelectedWalletSnapshot>;
@@ -105,16 +95,19 @@ export default function TransactionBatchForm({
     "amount" | "category" | "note" | "funding" | null
   >(null);
   const [custodyFundingOpen, setCustodyFundingOpen] = useState(false);
-  const [creditRepayOpen, setCreditRepayOpen] = useState(false);
-  const [creditRepayForm, setCreditRepayForm] = useState<WalletTransferFormState>(() =>
-    prefillCreditRepayForm(wallets, walletId),
-  );
-  const [creditRepaying, setCreditRepaying] = useState(false);
-  const [creditRepayError, setCreditRepayError] = useState<string | null>(null);
   const amountRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const seededKeyRef = useRef<string | null>(null);
   const saveGuardRef = useRef(createSaveGuard());
+  const creditRepay = useExpenseCreditRepay({
+    wallets,
+    walletId,
+    onSuccessMessage: setFormMessage,
+    onClearFormFeedback: () => {
+      setFormError(null);
+      setFormMessage(null);
+    },
+  });
   const categoryForm = useCategoryForm(categories, (category) => {
     onCategoryCreated?.(category);
     setLines((current) =>
@@ -159,14 +152,14 @@ export default function TransactionBatchForm({
 
     walletIdRef.current = walletId;
     setCustodyFundingOpen(false);
-    setCreditRepayOpen(false);
+    creditRepay.closeModal();
     setFormMessage(null);
     setLines((current) =>
       current.map((line) =>
         line.custodyFunding?.length ? { ...line, custodyFunding: [] } : line,
       ),
     );
-  }, [walletId]);
+  }, [creditRepay.closeModal, walletId]);
 
   const draftSummary = summarizeDraftTotals(lines);
   const readyCount = draftSummary.readyCount;
@@ -237,36 +230,6 @@ export default function TransactionBatchForm({
 
   function focusAmount(lineId: string) {
     window.requestAnimationFrame(() => amountRefs.current[lineId]?.focus());
-  }
-
-  function openCreditRepay() {
-    setFormError(null);
-    setFormMessage(null);
-    setCreditRepayError(null);
-    setCreditRepayForm(prefillCreditRepayForm(wallets, walletId, getCreditWallets(wallets)[0]?.id));
-    setCreditRepayOpen(true);
-  }
-
-  async function handleCreditRepaySubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCreditRepaying(true);
-    setCreditRepayError(null);
-
-    try {
-      const validationError = validateCreditRepayForm(creditRepayForm, wallets);
-      if (validationError) {
-        throw new Error(validationError);
-      }
-
-      const supabase = createClient();
-      await executeWalletTransfer(supabase, creditRepayForm);
-      setCreditRepayOpen(false);
-      setFormMessage(t("wallets.creditRepayDone"));
-    } catch (repayError) {
-      setCreditRepayError(getWalletTransferErrorMessage(repayError));
-    } finally {
-      setCreditRepaying(false);
-    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -364,7 +327,7 @@ export default function TransactionBatchForm({
           onCustodyFundingToggle={() => setCustodyFundingOpen((open) => !open)}
           creditRepayAvailable={creditRepayAvailable}
           creditRepayLabel={t("wallets.creditRepayTitle")}
-          onCreditRepay={openCreditRepay}
+          onCreditRepay={creditRepay.openModal}
         />
 
         {formMessage ? (
@@ -516,17 +479,17 @@ export default function TransactionBatchForm({
         />
       ) : null}
 
-      {creditRepayOpen ? (
+      {creditRepay.open ? (
         <CreditRepayModal
           wallets={wallets}
           transactions={creditRepayTransactions}
           currency={currency}
-          form={creditRepayForm}
-          submitting={creditRepaying}
-          error={creditRepayError}
-          onChange={setCreditRepayForm}
-          onSubmit={(event) => void handleCreditRepaySubmit(event)}
-          onClose={() => setCreditRepayOpen(false)}
+          form={creditRepay.form}
+          submitting={creditRepay.submitting}
+          error={creditRepay.error}
+          onChange={creditRepay.setForm}
+          onSubmit={(event) => void creditRepay.handleSubmit(event)}
+          onClose={creditRepay.closeModal}
           zIndexClassName="z-[100]"
         />
       ) : null}

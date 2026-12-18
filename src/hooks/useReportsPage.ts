@@ -9,8 +9,9 @@ import {
   getRecentMonthKeys,
   summarizeTransactionsByWallet,
 } from "@/lib/reports";
+import { loadReportsPageData } from "@/lib/reports/load-page-data";
 import { buildPlanComparison } from "@/lib/plan";
-import { getMonthStartFromPlanMonthKey, normalizeMonthStartDay } from "@/lib/calendar";
+import { normalizeMonthStartDay } from "@/lib/calendar";
 import { summarizeInvestments } from "@/lib/investments/utils";
 import { useMonthPeriod } from "@/hooks/useMonthPeriod";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
@@ -25,8 +26,6 @@ import type {
   WalletReconciliation,
 } from "@/lib/types/database";
 import { summarizeTransactions } from "@/lib/utils/summary";
-import { loadBalanceTransactions } from "@/lib/transactions/wallet-nets";
-import { TRANSACTION_LIST_HARD_LIMIT } from "@/lib/transactions/query-bounds";
 import {
   summarizePortfolioWealth,
   summarizeWalletBalances,
@@ -60,82 +59,29 @@ export function useReportsPage() {
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
-    const yearStart = `${planYear}-01-01`;
-    const yearEnd = `${planYear}-12-31`;
+    const bundle = await loadReportsPageData(createClient(), {
+      planYear,
+      planMonthKey,
+      monthStartDay,
+    });
 
-    const [
-      { data: profile },
-      { data: categoryRows },
-      { data: walletRows },
-      { data: investmentRows },
-      { data: profitEntryRows },
-      { data: yearTransactionRows },
-      balanceTransactionRows,
-      { data: reconciliationRows },
-      { data: planRow, error: planError },
-    ] = await Promise.all([
-      supabase.from("profiles").select("currency, month_start_day").maybeSingle(),
-      supabase.from("categories").select("*").order("sort_order", { ascending: true }),
-      supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
-      supabase.from("investments").select("*").order("sort_order", { ascending: true }),
-      supabase.from("investment_profit_entries").select("*").order("created_at", { ascending: false }),
-      supabase
-        .from("transactions")
-        .select("*, categories(name, icon, color), wallets(name, icon, color)")
-        .gte("transaction_date", yearStart)
-        .lte("transaction_date", yearEnd)
-        .order("transaction_date", { ascending: false })
-        .limit(TRANSACTION_LIST_HARD_LIMIT),
-      loadBalanceTransactions(supabase),
-      supabase
-        .from("wallet_reconciliations")
-        .select("*, wallets(name, icon, color)")
-        .order("reconciled_at", { ascending: false })
-        .limit(50),
-      supabase
-        .from("monthly_plans")
-        .select("*")
-        .eq("plan_month", getMonthStartFromPlanMonthKey(planMonthKey, monthStartDay))
-        .maybeSingle(),
-    ]);
-
-    if (planError) {
-      setError(planError.message);
+    if (bundle.planError) {
+      setError(bundle.planError);
     }
 
-    setCurrency(profile?.currency ?? "EGP");
-    setMonthStartDay(normalizeMonthStartDay(profile?.month_start_day));
-    setCategories((categoryRows ?? []) as Category[]);
-    setWallets((walletRows ?? []) as Wallet[]);
-    setInvestments((investmentRows ?? []) as Investment[]);
-    setProfitEntries((profitEntryRows ?? []) as InvestmentProfitEntry[]);
-    setYearTransactions((yearTransactionRows ?? []) as Transaction[]);
-    setAllTransactions(balanceTransactionRows as Transaction[]);
-    setReconciliations((reconciliationRows ?? []) as WalletReconciliation[]);
-
-    const typedPlan = (planRow as MonthlyPlan | null) ?? null;
-    setPlan(typedPlan);
-
-    if (typedPlan) {
-      const { data: planItemRows, error: planItemsError } = await supabase
-        .from("plan_items")
-        .select("*")
-        .eq("plan_id", typedPlan.id)
-        .order("sort_order", { ascending: true });
-
-      if (planItemsError) {
-        setError(planItemsError.message);
-        setPlanItems([]);
-      } else {
-        setPlanItems((planItemRows ?? []) as PlanItem[]);
-      }
-    } else {
-      setPlanItems([]);
-    }
-
+    setCurrency(bundle.currency);
+    setMonthStartDay(normalizeMonthStartDay(bundle.monthStartDay));
+    setCategories(bundle.categories);
+    setWallets(bundle.wallets);
+    setInvestments(bundle.investments);
+    setProfitEntries(bundle.profitEntries);
+    setYearTransactions(bundle.yearTransactions);
+    setAllTransactions(bundle.allTransactions);
+    setReconciliations(bundle.reconciliations);
+    setPlan(bundle.plan);
+    setPlanItems(bundle.planItems);
     setLoading(false);
-  }, [planMonthKey, planYear, monthStartDay]);
+  }, [planMonthKey, planYear, monthStartDay, setMonthStartDay]);
 
   useEffect(() => {
     loadData();

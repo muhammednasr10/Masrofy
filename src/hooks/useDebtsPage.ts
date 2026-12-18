@@ -2,58 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { debtRemaining, splitDebtPayments, summarizeDebts, type DebtDirection } from "@/lib/debts/balance";
+import { summarizeDebts } from "@/lib/debts/balance";
 import { deleteDebt, isDebtMessageKey, recordDebtPayment, saveDebt } from "@/lib/debts/commands";
+import {
+  buildDebtRows,
+  debtToForm,
+  emptyDebtForm,
+  todayKey,
+  type DebtFormState,
+  type DebtRow,
+} from "@/lib/debts/form";
+import { loadDebtsPageData } from "@/lib/debts/load-page-data";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, Debt, DebtPayment, Wallet } from "@/lib/types/database";
 
-export type DebtFormState = {
-  name: string;
-  direction: DebtDirection;
-  principal: string;
-  categoryId: string;
-  walletId: string;
-  openedOn: string;
-  notes: string;
-};
-
-export type DebtRow = Debt & {
-  paid: number;
-  scheduled: number;
-  remaining: number;
-  room: number;
-};
-
-function todayKey() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
-export function emptyDebtForm(): DebtFormState {
-  return {
-    name: "",
-    direction: "i_owe",
-    principal: "",
-    categoryId: "",
-    walletId: "",
-    openedOn: todayKey(),
-    notes: "",
-  };
-}
-
-export function debtToForm(debt: Debt): DebtFormState {
-  return {
-    name: debt.name,
-    direction: debt.direction,
-    principal: String(debt.principal),
-    categoryId: debt.category_id ?? "",
-    walletId: debt.wallet_id ?? "",
-    openedOn: debt.opened_on,
-    notes: debt.notes ?? "",
-  };
-}
+export type { DebtFormState, DebtRow };
 
 export function useDebtsPage() {
   const t = useTranslations();
@@ -71,6 +34,7 @@ export function useDebtsPage() {
     }
     return t(fallbackKey);
   }
+
   const [currency, setCurrency] = useState("EGP");
   const [debts, setDebts] = useState<Debt[]>([]);
   const [payments, setPayments] = useState<DebtPayment[]>([]);
@@ -81,34 +45,19 @@ export function useDebtsPage() {
   const [paymentDebt, setPaymentDebt] = useState<DebtRow | null>(null);
 
   const load = useCallback(async () => {
-    const supabase = createClient();
-    const [{ data: profile }, { data: debtRows, error: debtError }, { data: paymentRows }, { data: categoryRows }, { data: walletRows }] =
-      await Promise.all([
-        supabase.from("profiles").select("currency").maybeSingle(),
-        supabase.from("debts").select("*").order("created_at", { ascending: false }),
-        supabase.from("debt_payments").select("*"),
-        supabase.from("categories").select("*").order("sort_order", { ascending: true }),
-        supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
-      ]);
+    const bundle = await loadDebtsPageData(createClient());
 
-    if (debtError) {
-      setError(
-        debtError.code === "42P01" || debtError.message.includes("public.debts")
-          ? t("debts.errTableMissing")
-          : debtError.message,
-      );
+    if (bundle.debtError) {
+      setError(isDebtMessageKey(bundle.debtError) ? t(bundle.debtError) : bundle.debtError);
     } else {
       setError(null);
-      setDebts((debtRows ?? []) as Debt[]);
-      setPayments((paymentRows ?? []) as DebtPayment[]);
     }
 
-    if (profile?.currency) {
-      setCurrency(profile.currency);
-    }
-
-    setCategories((categoryRows ?? []) as Category[]);
-    setWallets((walletRows ?? []) as Wallet[]);
+    setCurrency(bundle.currency);
+    setDebts(bundle.debts);
+    setPayments(bundle.payments);
+    setCategories(bundle.categories);
+    setWallets(bundle.wallets);
     setLoading(false);
   }, [t]);
 
@@ -120,26 +69,17 @@ export function useDebtsPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const rows = useMemo<DebtRow[]>(() => {
-    const { settled, scheduled } = splitDebtPayments(payments, todayKey());
-
-    return debts.map((debt) => {
-      const paidAmount = settled.get(debt.id) ?? 0;
-      const scheduledAmount = scheduled.get(debt.id) ?? 0;
-      const principal = Number(debt.principal);
-
-      return {
-        ...debt,
-        paid: paidAmount,
-        scheduled: scheduledAmount,
-        remaining: debtRemaining(principal, paidAmount),
-        room: debtRemaining(principal, paidAmount + scheduledAmount),
-      };
-    });
-  }, [debts, payments]);
+  const rows = useMemo(() => buildDebtRows(debts, payments, todayKey()), [debts, payments]);
 
   const summary = useMemo(
-    () => summarizeDebts(rows.map((row) => ({ direction: row.direction, principal: Number(row.principal), paid: row.paid }))),
+    () =>
+      summarizeDebts(
+        rows.map((row) => ({
+          direction: row.direction,
+          principal: Number(row.principal),
+          paid: row.paid,
+        })),
+      ),
     [rows],
   );
 

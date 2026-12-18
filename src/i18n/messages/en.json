@@ -295,7 +295,9 @@
     "categorySuggestionBody": "A user added a new category in Masrofy.",
     "categorySuggestionParent": "under {parent}",
     "categorySuggestionRoot": "Top-level category",
-    "categorySuggestionReview": "Review it on the admin settings page"
+    "categorySuggestionReview": "Review it on the admin settings page",
+    "errSuggestionNameRequired": "Enter the category name.",
+    "errSuggestionParentRequired": "Pick the parent category."
   },
   "subscription": {
     "blockedEyebrow": "Subscription",
@@ -529,7 +531,23 @@
     "resetConfirmPassword": "Confirm password",
     "resetSavePassword": "Save password",
     "resetRequestNewLink": "Request a new link",
-    "completingLogin": "Completing sign-in..."
+    "completingLogin": "Completing sign-in...",
+    "errInvalidCredentials": "Incorrect email or password.",
+    "errEmailNotConfirmed": "Confirm your email before signing in.",
+    "errLoginRequired": "Please sign in first.",
+    "errConfigVercelHtml": "Supabase config error on Vercel: set NEXT_PUBLIC_SUPABASE_URL to https://xxx.supabase.co (without /rest/v1), not the site URL.",
+    "errConfigInvalidPath": "Supabase config error: set NEXT_PUBLIC_SUPABASE_URL to the project URL only (https://xxx.supabase.co) without /rest/v1.",
+    "errNetwork": "Couldn't reach Supabase. Check your internet, turn off VPN if needed, confirm the project isn't paused in the Supabase Dashboard, then restart with: npm run dev:clean",
+    "errUrlMissing": "NEXT_PUBLIC_SUPABASE_URL is not set on Vercel.",
+    "errUrlHasRestPath": "NEXT_PUBLIC_SUPABASE_URL includes /rest/v1 — use the project URL only, e.g. https://xxx.supabase.co",
+    "errUrlInvalid": "NEXT_PUBLIC_SUPABASE_URL is invalid.",
+    "errUrlNotSupabase": "NEXT_PUBLIC_SUPABASE_URL must be a Supabase URL (https://xxx.supabase.co), not a Vercel URL.",
+    "errSupabaseUnreachable": "Couldn't reach Supabase ({host}). Check internet, firewall, or VPN.",
+    "healthConnected": "Supabase is connected and Masrofy schema is ready.",
+    "healthMissingWallets": "Supabase connected, but wallets table is missing. Run supabase/migrations/002_wallets.sql first.",
+    "healthMissingFriendships": "Supabase connected, but friendships table is missing. Run supabase/migrations/003_friendships.sql first.",
+    "healthMissingTables": "Supabase connected, but tables are missing. Run supabase/migrations/001_init.sql first.",
+    "healthInvalidPath": "Invalid Supabase URL path. Set NEXT_PUBLIC_SUPABASE_URL to https://your-project.supabase.co without /rest/v1."
   },
   "account": {
     "pageTitle": "Settings",
@@ -642,7 +660,8 @@
     "deleting": "Deleting...",
     "errDeleteConfirmEmail": "Type your exact email to confirm deletion.",
     "deleteConfirmPrompt": "Are you sure? Your account and data will be permanently deleted and cannot be undone.",
-    "errDeleteFailed": "Could not delete the account."
+    "errDeleteFailed": "Could not delete the account.",
+    "errMonthStartCategoryRequired": "Pick a category to tie month start to."
   },
   "expenses": {
     "loading": "Loading transactions...",
@@ -947,7 +966,20 @@
     "errImageAnalyzeFailed": "Image analysis failed (status {status}). Check OPENAI_API_KEY and credits.",
     "errImageAnalyzeFailedDetail": "Image analysis failed: {detail}",
     "errImageInvalidJson": "Analysis response was not valid JSON.",
-    "errTranscriptInvalid": "Transcript is not valid for analysis."
+    "errTranscriptInvalid": "Transcript is not valid for analysis.",
+    "errReceiptType": "Attachment type not allowed. Use an image or PDF.",
+    "errReceiptTooLarge": "Attachment is larger than 5 MB.",
+    "errVoiceRecordUnsupported": "This browser doesn't support audio recording.",
+    "errVoiceRecordUnavailable": "Audio recording isn't available in this browser.",
+    "errVoiceRecordAlreadyStopped": "Recording already finished.",
+    "errVoiceRecordFailed": "Audio recording failed.",
+    "errBatchAmountReview": "Some amounts need review before saving.",
+    "errBatchAmountPositive": "Enter an amount greater than zero on every row.",
+    "errBatchCategoryRequired": "Pick a category for every expense.",
+    "errBatchLoanParty": "Pick or type the party for the loan category.",
+    "errBatchCustodyParty": "Pick or type the custody owner for the custody category.",
+    "errBatchFundingExceeds": "Custody funding total is greater than the transaction amount.",
+    "errBatchEmpty": "Add at least one transaction."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -1154,6 +1186,18 @@
     "reconLogOnly": "Log only",
     "reconLogOnlyDesc": "Logs the difference in reconciliation history without changing balances.",
     "selectParentRole": "Parent",
+    "errBalanceLockFailed": "Couldn't lock balance at {desired}. Computed after save: {verified}.",
+    "errInventoryKnownCategory": "Pick a category for the known difference.",
+    "errInventoryNoDiff": "There is no difference to record.",
+    "errInventoryAdjustmentNote": "Use a normal note, not an auto balance-update note.",
+    "errReceiptType": "Attachment type not allowed. Use an image or PDF.",
+    "errReceiptTooLarge": "Attachment is larger than 5 MB.",
+    "labelRecordedInvestment": "Recorded investment value",
+    "labelRecordedCredit": "Recorded amount owed",
+    "labelRecordedBalance": "Recorded balance",
+    "labelActualInvestment": "Actual investment value",
+    "labelActualCredit": "Actual amount owed",
+    "labelActualBalance": "Actual balance",
     "errTransferCashOverdraft": "The source wallet doesn't have enough balance for this transfer.",
     "errTransferPersonalAvailable": "Amount is greater than personal available after custody claims on the source wallet.",
     "errTransferCreditLimit": "Transfer would exceed the source credit card limit.",
@@ -1421,7 +1465,9 @@
     "historyEmpty": "No updates recorded yet.",
     "summaryCost": "Total invested",
     "summaryCurrent": "Current value",
-    "summaryProfit": "Profit / loss"
+    "summaryProfit": "Profit / loss",
+    "errGoldIncomplete": "Gold price response was incomplete.",
+    "profitUntil": "Until {date}"
   },
   "plan": {
     "loading": "Loading plan...",
@@ -1556,6 +1602,15 @@
     "errHorizonWalletMissing": "Wallet column is missing. Run 037_horizon_item_wallet.sql in the SQL editor, then save again.",
     "errHorizonEndRequired": "End date is still required in the database. Run 036_horizon_open_end.sql in the SQL editor, then save again.",
     "errSaveHorizonPlan": "Couldn't save plan mode.",
+    "errNoWallet": "No wallet available to record the amount.",
+    "errRecordDue": "Couldn't record the amount.",
+    "noteFromPlan": "From plan mode",
+    "incomeRowName": "Income",
+    "uncategorizedName": "Uncategorized",
+    "directOnCategory": "On the category itself",
+    "dueNotifyTitle": "Masrofy",
+    "dueNotifySingle": "{name} is due. Open alerts and confirm to count it this month.",
+    "dueNotifyMulti": "{count} plan items are due. Open alerts and confirm to count them this month.",
     "errWalletRequired": "No wallet available to record this amount.",
     "errNeedsOnline": "Recording a plan due needs an internet connection so debt and balance stay correct.",
     "dueNote": "From the plan"
@@ -2161,7 +2216,8 @@
     "inviteAccepted": "Connection request accepted.",
     "inviteDeclined": "Connection request declined.",
     "transferSent": "Transfer sent successfully.",
-    "relationshipUpdated": "Relationship updated."
+    "relationshipUpdated": "Relationship updated.",
+    "errDependentMigration031": "Dependent wallets need migration 031 applied."
   },
   "savings": {
     "loading": "Loading savings goals...",

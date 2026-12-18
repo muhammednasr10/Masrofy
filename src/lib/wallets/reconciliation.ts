@@ -21,20 +21,20 @@ import {
 import { getOperationalWallets, isInvestmentWallet } from "@/lib/wallets/investment-link";
 import { getWalletParentId, normalizeWallets } from "@/lib/wallets/normalize";
 
-export function getRecordedBalanceLabel(wallet: Wallet) {
+export function getRecordedBalanceLabelKey(wallet: Wallet) {
   if (isInvestmentWallet(wallet)) {
-    return "قيمة الاستثمار المسجّلة";
+    return "wallets.labelRecordedInvestment";
   }
 
-  return isCreditWallet(wallet) ? "المستحق المسجّل" : "الرصيد المسجّل";
+  return isCreditWallet(wallet) ? "wallets.labelRecordedCredit" : "wallets.labelRecordedBalance";
 }
 
-export function getActualBalanceLabel(wallet: Wallet) {
+export function getActualBalanceLabelKey(wallet: Wallet) {
   if (isInvestmentWallet(wallet)) {
-    return "قيمة الاستثمار الفعلية";
+    return "wallets.labelActualInvestment";
   }
 
-  return isCreditWallet(wallet) ? "المستحق الفعلي" : "الرصيد الفعلي";
+  return isCreditWallet(wallet) ? "wallets.labelActualCredit" : "wallets.labelActualBalance";
 }
 
 export function getReconcilableWallets(wallets: Wallet[]) {

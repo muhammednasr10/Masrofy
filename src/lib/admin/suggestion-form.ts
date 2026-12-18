@@ -54,11 +54,11 @@ export function formToReviewEdits(form: SuggestionReviewFormState): SuggestionRe
 
 export function validateSuggestionReviewForm(form: SuggestionReviewFormState): string | null {
   if (!form.name.trim()) {
-    return "أدخل اسم الفئة.";
+    return "admin.errSuggestionNameRequired";
   }
 
   if (form.isSub && !form.parentName?.trim()) {
-    return "اختر الفئة الرئيسية.";
+    return "admin.errSuggestionParentRequired";
   }
 
   return null;

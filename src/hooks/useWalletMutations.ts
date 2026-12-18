@@ -4,18 +4,19 @@ import { FormEvent, useCallback, useState, type Dispatch, type SetStateAction } 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
-import { sortWallets, type WalletFormState } from "@/lib/wallets";
+import type { WalletFormState } from "@/lib/wallets";
 import { translateMaybeWalletMessage } from "@/lib/wallets/message-keys";
 import {
   applySiblingOrderToWallets,
-  deleteWalletRecord,
-  insertWalletRecord,
+  deleteWalletAction,
+  editWalletAction,
   markDefaultWallet,
   moveWalletAmongSiblings,
-  persistWalletSiblingOrder,
-  setDefaultWalletRecord,
-  updateWalletRecordWithBalance,
-} from "@/lib/wallets/mutations";
+  persistSiblingOrderAction,
+  setDefaultWalletAction,
+  sortWallets,
+  submitAddWallet,
+} from "@/lib/wallets/mutation-actions";
 
 type WalletMutationFeedback = {
   setError: (message: string | null) => void;
@@ -72,8 +73,7 @@ export function useWalletMutations({
 
   const persistSiblingOrder = useCallback(
     async (siblings: Wallet[]) => {
-      const supabase = createClient();
-      const result = await persistWalletSiblingOrder(supabase, siblings);
+      const result = await persistSiblingOrderAction(createClient(), siblings);
 
       if (result.error) {
         reportError(result.error.message);
@@ -90,36 +90,19 @@ export function useWalletMutations({
 
   const handleAddSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
       setAdding(true);
       clearFeedback();
 
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const result = await submitAddWallet(event, createClient(), addForm, wallets);
 
-      if (!user) {
-        reportError("wallets.errLoginRequired");
+      if (!result.ok) {
+        reportError(result.error);
         setAdding(false);
         return;
       }
 
-      const { wallet, error: insertError } = await insertWalletRecord(
-        supabase,
-        user.id,
-        addForm,
-        wallets,
-      );
-
-      if (insertError || !wallet) {
-        reportError(insertError?.message ?? null);
-        setAdding(false);
-        return;
-      }
-
-      setWallets((current) => sortWallets([...current, wallet]));
-      reportMessage(addForm.parentWalletId ? "wallets.msgAddedSub" : "wallets.msgAdded");
+      setWallets((current) => sortWallets([...current, result.wallet]));
+      reportMessage(result.messageKey);
       closeAddModal();
       setAdding(false);
     },
@@ -137,8 +120,7 @@ export function useWalletMutations({
       setSavingEdit(true);
       clearFeedback();
 
-      const supabase = createClient();
-      const { error: updateError } = await updateWalletRecordWithBalance(supabase, {
+      const { error: updateError } = await editWalletAction(createClient(), {
         editingWalletId,
         editForm,
         wallets,
@@ -147,7 +129,7 @@ export function useWalletMutations({
       });
 
       if (updateError) {
-        reportError(updateError.message);
+        reportError(updateError);
         setSavingEdit(false);
         return;
       }
@@ -188,23 +170,14 @@ export function useWalletMutations({
 
   const handleSetDefault = useCallback(
     async (walletId: string) => {
-      if (!walletId || walletId === defaultWalletId) {
+      const result = await setDefaultWalletAction(createClient(), walletId, defaultWalletId);
+
+      if (result.skipped) {
         return;
       }
 
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        return;
-      }
-
-      const { error } = await setDefaultWalletRecord(supabase, user.id, walletId);
-
-      if (error) {
-        reportError(error.message);
+      if (result.error) {
+        reportError(result.error);
         return;
       }
 
@@ -216,8 +189,7 @@ export function useWalletMutations({
 
   const handleDelete = useCallback(
     async (id: string) => {
-      const supabase = createClient();
-      const { error, remainingSiblings } = await deleteWalletRecord(supabase, {
+      const { error, remainingSiblings } = await deleteWalletAction(createClient(), {
         id,
         wallets,
         transactions,

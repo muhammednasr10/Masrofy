@@ -3,6 +3,9 @@ import { applyPlanDueToDebt } from "@/lib/debts/commands";
 import { isBrowserOnline } from "@/lib/offline/sync-engine";
 import type { DuePlanLine } from "@/lib/plan/expected-day";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
+
+const noteT = translatorForLocale("ar");
 
 export async function recordPlanDueTransaction(supabase: SupabaseClient, line: DuePlanLine) {
   // Debt linkage and wallet side-effects are online-only; queueing a bare insert
@@ -28,7 +31,7 @@ export async function recordPlanDueTransaction(supabase: SupabaseClient, line: D
     wallets?.[0]?.id;
 
   if (!walletId) {
-    throw new Error("plan.errWalletRequired");
+    throw new Error("plan.errNoWallet");
   }
 
   const { data: existing, error: existingError } = await supabase
@@ -54,7 +57,7 @@ export async function recordPlanDueTransaction(supabase: SupabaseClient, line: D
     category_id: line.categoryId,
     amount: line.amount,
     type: line.flow,
-    note: "من وضع الخطة",
+    note: noteT("plan.noteFromPlan"),
     transaction_date: line.dueDate,
   };
 
@@ -71,7 +74,7 @@ export async function recordPlanDueTransaction(supabase: SupabaseClient, line: D
       .single();
 
     if (error || !inserted) {
-      throw new Error(error?.message ?? "plan.errRecordAmount");
+      throw new Error(error?.message ?? "plan.errRecordDue");
     }
 
     transactionId = inserted.id;

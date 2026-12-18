@@ -44,11 +44,11 @@ export async function uploadTransactionReceipt(
   file: File,
 ) {
   if (!RECEIPT_MIME_TYPES.has(file.type)) {
-    throw new Error("نوع المرفق غير مسموح. استخدم صورة أو PDF.");
+    throw new Error("expenses.errReceiptType");
   }
 
   if (file.size > MAX_RECEIPT_SIZE_BYTES) {
-    throw new Error("حجم المرفق أكبر من 5 ميجابايت.");
+    throw new Error("expenses.errReceiptTooLarge");
   }
 
   const storagePath = buildReceiptStoragePath(userId, transactionId, file.name);

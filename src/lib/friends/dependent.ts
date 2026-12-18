@@ -23,9 +23,7 @@ export async function loadDependentWallets(supabase: SupabaseClient) {
 
     return {
       wallets: [] as DependentWallet[],
-      error: missing
-        ? "ظهور محافظ الحساب التابع محتاج تطبيق ملف الهجرة 031."
-        : error.message,
+      error: missing ? "friends.errDependentMigration031" : error.message,
     };
   }
 

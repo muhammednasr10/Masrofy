@@ -16,6 +16,12 @@ export function translateMaybeWalletMessage(
       return mapped;
     }
 
+    if (key === "wallets.errBalanceLockFailed") {
+      mapped.desired = params[0] ?? "";
+      mapped.verified = params[1] ?? "";
+      return mapped;
+    }
+
     if (key === "wallets.errCreditRepayExceedsOwed") {
       mapped.owed = params[0] ?? "";
       return mapped;

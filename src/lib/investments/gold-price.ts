@@ -82,7 +82,7 @@ export async function fetchLiveGoldPrices(signal?: AbortSignal): Promise<GoldPri
   const quote = parseNahardaGoldResponse(payload);
 
   if (!quote) {
-    throw new Error("سعر الذهب وصل ناقص.");
+    throw new Error("investments.errGoldIncomplete");
   }
 
   return quote;

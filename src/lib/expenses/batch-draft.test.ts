@@ -33,7 +33,7 @@ describe("parseTransactionDrafts", () => {
 
   it("asks for a category on every expense line", () => {
     const parsed = parseTransactionDrafts([line({ id: "missing-cat", categoryId: "", amount: "15" })]);
-    expect(parsed.error).toBe("اختَر فئة لكل مصروف.");
+    expect(parsed.error).toBe("expenses.errBatchCategoryRequired");
     expect(parsed.errorLineId).toBe("missing-cat");
     expect(parsed.errorField).toBe("category");
   });
@@ -43,7 +43,7 @@ describe("parseTransactionDrafts", () => {
       line({ id: "ok", amount: "20" }),
       line({ id: "empty-amount", amount: "", note: "دواء" }),
     ]);
-    expect(parsed.error).toBe("اكتب مبلغ أكبر من صفر في كل سطر.");
+    expect(parsed.error).toBe("expenses.errBatchAmountPositive");
     expect(parsed.errorLineId).toBe("empty-amount");
     expect(parsed.errorField).toBe("amount");
   });
@@ -53,7 +53,7 @@ describe("parseTransactionDrafts", () => {
       parseTransactionDrafts([line({ categoryId: "loan-1", amount: "100", note: "" })], [
         { id: "loan-1", name: "سلفة", special_key: "loan" },
       ]).error,
-    ).toBe("اختَر أو اكتب الجهة لفئة السلفة.");
+    ).toBe("expenses.errBatchLoanParty");
   });
 
   it("blocks saving rows marked for amount review", () => {
@@ -62,7 +62,7 @@ describe("parseTransactionDrafts", () => {
         line({ id: "ok", amount: "40" }),
         line({ id: "bad", amount: "", amountNeedsReview: true, categoryName: "طعام" }),
       ]).error,
-    ).toBe("في مبالغ محتاجة مراجعة قبل الحفظ.");
+    ).toBe("expenses.errBatchAmountReview");
   });
 
   it("skips excluded rows", () => {

@@ -95,13 +95,13 @@ export async function saveAccountProfile(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: "يجب تسجيل الدخول أولاً." };
+    return { error: "account.errLoginRequired" };
   }
 
   const mode = normalizeMonthStartMode(params.monthStartMode);
 
   if (mode === "category" && !params.monthStartCategoryId) {
-    return { error: "اختَر فئة لربط بداية الشهر بيها." };
+    return { error: "account.errMonthStartCategoryRequired" };
   }
 
   const { error: updateError } = await supabase
@@ -136,5 +136,5 @@ export async function saveAccountProfile(
     return { error: authUpdateError.message };
   }
 
-  return { message: "تم حفظ بيانات الحساب بنجاح." };
+  return { message: "account.msgSaved" };
 }

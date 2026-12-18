@@ -101,7 +101,7 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
             ) : latestProfitEntry ? (
               <p className="text-xs text-slate-500">
                 {t("investments.latestEntry", {
-                  period: formatProfitPeriod(latestProfitEntry),
+                  period: formatProfitPeriod(latestProfitEntry, t),
                 })}
               </p>
             ) : null}
@@ -138,7 +138,7 @@ const InvestmentTableRow = memo(function InvestmentTableRow({
         ) : latestProfitEntry ? (
           <div>
             <p className="text-xs text-slate-500">{t("investments.latestPeriod")}</p>
-            <p className="font-medium text-slate-900">{formatProfitPeriod(latestProfitEntry)}</p>
+            <p className="font-medium text-slate-900">{formatProfitPeriod(latestProfitEntry, t)}</p>
           </div>
         ) : (
           <span className="text-slate-400">—</span>

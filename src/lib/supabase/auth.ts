@@ -2,7 +2,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 export async function requireAuthenticatedUser(
   supabase: SupabaseClient,
-  message = "يجب تسجيل الدخول أولاً.",
+  message = "auth.errLoginRequired",
 ): Promise<User> {
   const {
     data: { user },

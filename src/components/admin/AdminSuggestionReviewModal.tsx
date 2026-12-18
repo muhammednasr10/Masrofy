@@ -46,7 +46,7 @@ export default function AdminSuggestionReviewModal({
     const validationError = validateSuggestionReviewForm(form);
 
     if (validationError) {
-      setError(validationError);
+      setError(validationError.startsWith("admin.") ? t(validationError) : validationError);
       return;
     }
 

@@ -146,7 +146,7 @@ export default function InvestmentProfitModal({
                         {formatCurrency(amount, currency)}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {formatProfitPeriod(entry)}
+                        {formatProfitPeriod(entry, t)}
                         {entry.note ? ` • ${entry.note}` : ""}
                       </p>
                       <p className="text-xs text-slate-400">

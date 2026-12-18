@@ -51,10 +51,15 @@ export function validateInvestmentProfitForm(form: InvestmentProfitFormState) {
   return null;
 }
 
-export function formatProfitPeriod(entry: InvestmentProfitEntry) {
+export function formatProfitPeriod(
+  entry: InvestmentProfitEntry,
+  t?: (key: string, params?: Record<string, string | number>) => string,
+) {
   if (entry.period_start) {
     return `${entry.period_start} → ${entry.period_end}`;
   }
 
-  return `حتى ${entry.period_end}`;
+  return t
+    ? t("investments.profitUntil", { date: entry.period_end })
+    : `investments.profitUntil|${entry.period_end}`;
 }

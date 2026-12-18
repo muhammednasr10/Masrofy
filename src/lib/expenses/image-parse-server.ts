@@ -1,4 +1,4 @@
-import { matchExtractedCategoryName } from "@/lib/expenses/draft-category-resolution";
+import { resolveParsedCategory } from "@/lib/expenses/voice-parse-match";
 import type {
   ImageCategoryHint,
   ImageParseResult,
@@ -73,6 +73,16 @@ function normalizeDate(value: string | null | undefined) {
     return trimmed;
   }
 
+  const ymd = trimmed.match(/^(20\d{2})[/.](\d{1,2})[/.](\d{1,2})$/);
+  if (ymd) {
+    return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
+  }
+
+  const dmy = trimmed.match(/^(\d{1,2})[/.](\d{1,2})[/.](20\d{2})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  }
+
   return null;
 }
 
@@ -93,12 +103,14 @@ function mapLlmRow(row: LlmRow, hints: ImageCategoryHint[]): ParsedImageTransact
     return null;
   }
 
+  const matched = resolveParsedCategory(categoryName, note, hints);
+
   return {
     type,
     amount,
     amountNeedsReview,
-    categoryId: matchExtractedCategoryName(categoryName, hints),
-    categoryName,
+    categoryId: matched.categoryId,
+    categoryName: matched.categoryName,
     note: note || (row.isTotalOrHeader ? "إجمالي الفاتورة" : null),
     transactionDate,
     walletName,
@@ -190,8 +202,9 @@ export async function extractTransactionsFromImage(input: {
             "If line items are missing/unclear, return ONE expense for the final amount paid/total (grand total / الإجمالي / المدفوع) and put a short note like إجمالي الفاتورة. " +
             "Do not return intermediate subtotals, tax-only rows, change/balance rows, or headers unless that is the only usable amount. " +
             "If an amount is unclear or illegible, set amount to null and amountUnclear true — never invent amounts. " +
-            "Prefer categoryName from the provided catalog when possible. Amounts are Egyptian pounds. " +
-            "If nothing financial, return {\"transactions\":[],\"warnings\":[]}.",
+            "Prefer categoryName from the provided catalog when possible, including everyday aliases like أكل for طعام. " +
+            "Read Arabic-Indic digits and Egyptian dates such as 16/12/2026. Put the merchant or item name in note. " +
+            "Amounts are Egyptian pounds. If nothing financial, return {\"transactions\":[],\"warnings\":[]}.",
         },
         {
           role: "user",

@@ -1,4 +1,5 @@
-import { matchCategoryId } from "@/lib/expenses/voice-parse-match";
+import { detectSpokenOrPrintedDate } from "@/lib/expenses/spoken-date";
+import { matchCategoryId, resolveParsedCategory } from "@/lib/expenses/voice-parse-match";
 import type {
   ParsedVoiceTransaction,
   VoiceCategoryHint,
@@ -21,6 +22,7 @@ type LlmRow = {
   amount?: number | string;
   categoryName?: string | null;
   note?: string | null;
+  date?: string | null;
 };
 
 function normalizeLlmRows(raw: unknown): LlmRow[] {
@@ -49,13 +51,19 @@ function toParsedTransactions(rows: LlmRow[], hints: VoiceCategoryHint[]): Parse
     const type = row.type === "income" ? "income" : "expense";
     const categoryName = typeof row.categoryName === "string" ? row.categoryName.trim() : null;
     const note = typeof row.note === "string" ? row.note.trim() || null : null;
+    const rawDate = typeof row.date === "string" ? row.date.trim() : "";
+    const transactionDate =
+      (/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null) ??
+      detectSpokenOrPrintedDate(`${rawDate} ${note ?? ""} ${categoryName ?? ""}`);
+    const matched = resolveParsedCategory(categoryName, note, hints);
 
     parsed.push({
       type,
       amount: Math.round(amount * 100) / 100,
-      categoryId: matchCategoryId(categoryName, hints),
-      categoryName,
+      categoryId: matched.categoryId,
+      categoryName: matched.categoryName,
       note,
+      transactionDate,
     });
   }
 
@@ -127,14 +135,16 @@ export async function extractTransactionsFromTranscript(
           role: "system",
           content:
             "Extract Egyptian Arabic money transactions from the user transcript. " +
-            'Return JSON: {"transactions":[{"type":"expense"|"income","amount":number,"categoryName":string|null,"note":string|null}]}. ' +
-            "Use categoryName only from the provided catalog when possible. " +
+            'Return JSON: {"transactions":[{"type":"expense"|"income","amount":number,"categoryName":string|null,"note":string|null,"date":"YYYY-MM-DD"|null}]}. ' +
+            "Understand colloquial Egyptian speech and spoken numbers such as مية وعشرين = 120, خمسين = 50, ألفين = 2000. " +
+            "Use categoryName from the provided catalog when possible, including everyday aliases like أكل/فطار for طعام and أوبر/تاكسي for مواصلات. " +
             "For loans (سلفة / رد السلفة), put the person/party name in note. " +
-            "Amounts are in Egyptian pounds. Ignore greetings. If nothing financial, return {\"transactions\":[]}.",
+            "If the user says النهارده/اليوم use today's date; if امبارح/أمس use yesterday. " +
+            "Never invent amounts. Amounts are in Egyptian pounds. Ignore greetings. If nothing financial, return {\"transactions\":[]}.",
         },
         {
           role: "user",
-          content: `Catalog:\n${categoryList || "(empty)"}\n\nTranscript:\n${transcript}`,
+          content: `Today: ${new Date().toISOString().slice(0, 10)}\nCatalog:\n${categoryList || "(empty)"}\n\nTranscript:\n${transcript}`,
         },
       ],
     }),

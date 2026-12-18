@@ -1,3 +1,5 @@
+import { detectSpokenOrPrintedDate } from "@/lib/expenses/spoken-date";
+import { replaceSpokenArabicNumbers } from "@/lib/expenses/voice-number-words";
 import { findBestCategoryInText } from "@/lib/expenses/voice-parse-match";
 import type {
   ParsedVoiceTransaction,
@@ -81,7 +83,7 @@ const NOISE_WORDS = [
 ];
 
 const AMOUNT_PATTERN =
-  "(?:بـ\\s*|ب\\s*|بمبلغ\\s*|مبلغ\\s*|قيمة\\s*)?(\\d+(?:[.,]\\d{1,2})?)\\s*(?:جنيهات|جنيه|جني|ج\\.?\\s*م\\.?|جم|ج|egp)?";
+  "(?:(?:^|[\\s])(?:بـ|بمبلغ|مبلغ|قيمة|ب)\\s*)?(\\d+(?:[.,]\\d{1,2})?)\\s*(?:جنيهات|جنيه|جني|ج\\.?\\s*م\\.?|جم|ج|egp)?";
 
 function createAmountRegex() {
   return new RegExp(AMOUNT_PATTERN, "gi");
@@ -98,10 +100,12 @@ function normalizeDigits(text: string) {
 }
 
 function normalizeTranscript(text: string) {
-  return normalizeDigits(text)
-    .replace(/[ـ]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return replaceSpokenArabicNumbers(
+    normalizeDigits(text)
+      .replace(/[ـ]/g, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
 }
 
 function includesAny(text: string, words: string[]) {
@@ -184,6 +188,7 @@ function parseSegment(
     categoryId: category?.id ?? null,
     categoryName: category?.name ?? null,
     note: cleanNote(withoutAmount, category?.name ?? null),
+    transactionDate: detectSpokenOrPrintedDate(text),
   };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseVoiceTranscriptLocally } from "@/lib/expenses/voice-parse";
+import { parseVoiceTranscriptSmart } from "@/lib/expenses/voice-parse-client";
 import {
   isSpeechRecognitionSupported,
   startVoiceSpeech,
@@ -78,7 +78,7 @@ export function useVoiceExpenseCapture(categories: Category[]) {
       const spoken = await session.stop();
       sessionRef.current = null;
 
-      const result = parseVoiceTranscriptLocally({
+      const result = await parseVoiceTranscriptSmart({
         transcript: spoken,
         categories,
       });

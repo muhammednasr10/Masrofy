@@ -1,4 +1,5 @@
 import { parseExpenseImageLocally } from "@/lib/expenses/image-ocr-local";
+import { getBrowserAccessToken } from "@/lib/supabase/access-token";
 import type {
   ImageCategoryHint,
   ImageParseResult,
@@ -33,18 +34,29 @@ async function parseExpenseImageViaApi(input: {
   form.append("image", file);
   form.append("categories", JSON.stringify(input.categories));
 
+  const token = await getBrowserAccessToken();
+  if (!token) {
+    return null;
+  }
+
   let response: Response;
   try {
     response = await fetch("/api/expenses/parse-image", {
       method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
       body: form,
     });
   } catch {
     return null;
   }
 
-  // No key / billing / temporary outage → fall back to free local OCR.
-  if (response.status === 503 || response.status === 402 || response.status === 429) {
+  // No key / auth / billing / temporary outage → fall back to free local OCR.
+  if (
+    response.status === 401 ||
+    response.status === 503 ||
+    response.status === 402 ||
+    response.status === 429
+  ) {
     return null;
   }
 

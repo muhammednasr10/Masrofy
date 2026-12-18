@@ -12,6 +12,7 @@ export type ParsedVoiceTransaction = {
   categoryId: string | null;
   categoryName: string | null;
   note: string | null;
+  transactionDate?: string | null;
 };
 
 export type VoiceParseResult = {

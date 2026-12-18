@@ -13,6 +13,11 @@ describe("matchCategoryId", () => {
     expect(matchCategoryId("سلفة", hints)).toBe("2");
   });
 
+  it("maps everyday aliases onto the registered catalog name", () => {
+    expect(matchCategoryId("أكل", hints)).toBe("1");
+    expect(matchCategoryId("أوبر", hints)).toBe("3");
+  });
+
   it("returns null when nothing matches", () => {
     expect(matchCategoryId("عقارات فضائية", hints)).toBeNull();
     expect(matchCategoryId("", hints)).toBeNull();

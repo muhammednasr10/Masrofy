@@ -1,4 +1,7 @@
-import { normalizeSearchText } from "@/lib/categories/search";
+import { matchAliasedCatalogCategory } from "@/lib/expenses/category-aliases";
+import { normalizeCategoryLabel } from "@/lib/expenses/normalize-category-label";
+
+export { normalizeCategoryLabel };
 
 export type CategoryMatchHint = {
   id: string;
@@ -11,17 +14,6 @@ export type DraftCategorySource = {
   categoryName?: string | null;
   excluded?: boolean;
 };
-
-/** Collapse Arabic spelling variants and spacing for strong matching only. */
-export function normalizeCategoryLabel(value: string) {
-  return normalizeSearchText(value)
-    .replace(/[\u064B-\u0652]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /**
  * Match an extracted category name to the user's catalog.
@@ -41,6 +33,18 @@ export function matchExtractedCategoryName(
   return exact?.id ?? null;
 }
 
+/** Exact catalog match first, then everyday aliases such as أكل → طعام. */
+export function matchCatalogCategoryName(
+  categoryName: string | null | undefined,
+  categories: CategoryMatchHint[],
+): string | null {
+  return (
+    matchExtractedCategoryName(categoryName, categories) ??
+    matchAliasedCatalogCategory(categoryName, categories)?.id ??
+    null
+  );
+}
+
 export function resolveDraftCategoryIds<T extends DraftCategorySource>(
   drafts: T[],
   categories: CategoryMatchHint[],
@@ -50,12 +54,17 @@ export function resolveDraftCategoryIds<T extends DraftCategorySource>(
       return draft;
     }
 
-    const matchedId = matchExtractedCategoryName(draft.categoryName, categories);
+    const matchedId = matchCatalogCategoryName(draft.categoryName, categories);
     if (!matchedId) {
       return draft;
     }
 
-    return { ...draft, categoryId: matchedId };
+    const matched = categories.find((category) => category.id === matchedId);
+    return {
+      ...draft,
+      categoryId: matchedId,
+      categoryName: matched?.name ?? draft.categoryName,
+    };
   });
 }
 

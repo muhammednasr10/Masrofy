@@ -22,6 +22,7 @@ export function voiceTransactionsToDrafts(
     categoryName: transaction.categoryName,
     amount: String(transaction.amount),
     note: transaction.note ?? "",
+    transactionDate: transaction.transactionDate ?? undefined,
   }));
 }
 

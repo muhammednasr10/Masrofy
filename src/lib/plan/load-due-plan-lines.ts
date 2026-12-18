@@ -9,7 +9,11 @@ import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, HorizonPlanItem } from "@/lib/types/database";
 
-const NOTIFIED_KEY = "masrofy-plan-due-notified";
+const LEGACY_NOTIFIED_KEY = "masrofy-plan-due-notified";
+
+function notifiedStorageKey(userId: string) {
+  return `${LEGACY_NOTIFIED_KEY}:${userId}`;
+}
 
 export async function loadDuePlanLines(): Promise<DuePlanLine[]> {
   const supabase = createClient();
@@ -44,7 +48,12 @@ export async function loadDuePlanLines(): Promise<DuePlanLine[]> {
     items as HorizonPlanItem[],
     formatDateKey(today),
   );
-  let due = collectDuePlanLines(typedCategories, lines, today, readPlanDueAnswers());
+  let due = collectDuePlanLines(
+    typedCategories,
+    lines,
+    today,
+    readPlanDueAnswers(user.id),
+  );
 
   if (due.length === 0) {
     return [];
@@ -75,21 +84,36 @@ export async function loadDuePlanLines(): Promise<DuePlanLine[]> {
       return true;
     }
 
-    writePlanDueAnswer(line.answerId, "yes");
+    writePlanDueAnswer(line.answerId, "yes", user.id);
     return false;
   });
 
   return due;
 }
 
-export async function notifyDuePlanLines(lines: DuePlanLine[], isArabic: boolean) {
+export async function notifyDuePlanLines(
+  lines: DuePlanLine[],
+  isArabic: boolean,
+  userId?: string | null,
+) {
   if (lines.length === 0 || !("Notification" in window) || Notification.permission !== "granted") {
     return;
   }
 
   const today = formatDateKey(new Date());
+  const key = userId ? notifiedStorageKey(userId) : LEGACY_NOTIFIED_KEY;
 
-  if (localStorage.getItem(NOTIFIED_KEY) === today) {
+  if (localStorage.getItem(key) === today) {
+    return;
+  }
+
+  if (
+    userId &&
+    !localStorage.getItem(key) &&
+    localStorage.getItem(LEGACY_NOTIFIED_KEY) === today
+  ) {
+    localStorage.setItem(key, today);
+    localStorage.removeItem(LEGACY_NOTIFIED_KEY);
     return;
   }
 
@@ -116,5 +140,8 @@ export async function notifyDuePlanLines(lines: DuePlanLine[], isArabic: boolean
     new Notification(title, options);
   }
 
-  localStorage.setItem(NOTIFIED_KEY, today);
+  localStorage.setItem(key, today);
+  if (userId) {
+    localStorage.removeItem(LEGACY_NOTIFIED_KEY);
+  }
 }

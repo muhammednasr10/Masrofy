@@ -1153,7 +1153,16 @@
     "reconUnknownTxDesc": "يسجّل الفرق تلقائياً كإيراد غير معروف أو مصروف غير معروف.",
     "reconLogOnly": "تسجيل فقط",
     "reconLogOnlyDesc": "يسجّل الفرق في سجل الجرد بدون تعديل الأرصدة.",
-    "selectParentRole": "رئيسية"
+    "selectParentRole": "رئيسية",
+    "errTransferCashOverdraft": "الرصيد في المحفظة المصدر مش كافي للتحويل.",
+    "errTransferPersonalAvailable": "المبلغ أكبر من المتاح الشخصي بعد خصم الأمانات على المحفظة المصدر.",
+    "errTransferCreditLimit": "التحويل هيتجاوز حد الكريدت للمحفظة المصدر.",
+    "errTransferCreditRepayExceeds": "مبلغ السداد أكبر من المستحق على بطاقة الكريدت.",
+    "errCreditRepayExceedsOwed": "مبلغ السداد أكبر من المستحق ({owed}).",
+    "errInventoryKnownMismatch": "بعد تسجيل فرق معروف الرصيد لسه مش مطابق ({verified} بدل {desired}).",
+    "errInventoryCategoryRequired": "اختَر فئة للفرق المعروف.",
+    "errInventoryNoDifference": "لا يوجد فرق لتسجيله.",
+    "errInventoryGhostNote": "استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي."
   },
   "custody": {
     "sectionTitle": "الأمانات",

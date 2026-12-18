@@ -1153,7 +1153,16 @@
     "reconUnknownTxDesc": "Records the difference automatically as unknown income or expense.",
     "reconLogOnly": "Log only",
     "reconLogOnlyDesc": "Logs the difference in reconciliation history without changing balances.",
-    "selectParentRole": "Parent"
+    "selectParentRole": "Parent",
+    "errTransferCashOverdraft": "The source wallet doesn't have enough balance for this transfer.",
+    "errTransferPersonalAvailable": "Amount is greater than personal available after custody claims on the source wallet.",
+    "errTransferCreditLimit": "Transfer would exceed the source credit card limit.",
+    "errTransferCreditRepayExceeds": "Repayment is greater than the amount owed on the credit card.",
+    "errCreditRepayExceedsOwed": "Repayment is greater than the amount owed ({owed}).",
+    "errInventoryKnownMismatch": "After recording the known difference, balance is still {verified} instead of {desired}.",
+    "errInventoryCategoryRequired": "Pick a category for the known difference.",
+    "errInventoryNoDifference": "There is no difference to record.",
+    "errInventoryGhostNote": "Use a normal note, not an automatic balance-update note."
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",

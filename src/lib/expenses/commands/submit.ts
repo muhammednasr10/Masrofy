@@ -172,13 +172,15 @@ export async function submitExpenseTransaction(
         }
       }
 
-      if (resolvedFunding.length > 0 && updatedTransaction.type === "expense") {
+      if (updatedTransaction.type === "expense") {
         try {
+          // Always replace so clearing funding restores prior custody claims.
           await spendCustodyTowardExpense(supabase, {
             expenseTransactionId: updatedTransaction.id,
             walletId: updatedTransaction.wallet_id ?? context.walletId,
             movementDate: updatedTransaction.transaction_date,
             lines: resolvedFunding,
+            replaceExisting: true,
           });
         } catch (fundingError) {
           throw fundingError instanceof Error

@@ -12,16 +12,9 @@ export function getCustodyCategoryKind(
     return null;
   }
 
+  // Runtime detection is special_key-only so renamed Arabic labels don't false-positive.
   if (category.special_key === "custody" || category.special_key === "custody_return") {
     return category.special_key;
-  }
-
-  const name = category.name.trim();
-  if (name === CUSTODY_CATEGORY_NAME) {
-    return "custody";
-  }
-  if (name === CUSTODY_RETURN_CATEGORY_NAME) {
-    return "custody_return";
   }
 
   return null;

@@ -91,7 +91,7 @@ export function useWalletTransfers({
 
     try {
       if (transferModalKind === "creditRepay") {
-        const repayError = validateCreditRepayForm(transferForm, wallets);
+        const repayError = validateCreditRepayForm(transferForm, wallets, transactions);
         if (repayError) {
           throw new Error(repayError);
         }

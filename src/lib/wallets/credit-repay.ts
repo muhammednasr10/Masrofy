@@ -58,6 +58,9 @@ export function prefillCreditRepayForm(
 export function validateCreditRepayForm(
   form: WalletTransferFormState,
   wallets: Wallet[],
+  transactions: Array<
+    Pick<Transaction, "id" | "wallet_id" | "amount" | "type" | "transfer_role" | "transaction_date">
+  > = [],
 ) {
   if (!form.fromWalletId || !form.toWalletId) {
     return "wallets.errCreditRepayPickWallets";
@@ -86,6 +89,11 @@ export function validateCreditRepayForm(
 
   if (!form.transactionDate) {
     return "wallets.errCreditRepayDate";
+  }
+
+  const owed = getCreditOwedForWallet(toWallet, transactions);
+  if (amount - owed > 0.001) {
+    return `wallets.errCreditRepayExceedsOwed|${owed}`;
   }
 
   return null;

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { formatLocalDate } from "@/lib/calendar/dates";
 import type { Transaction, Wallet } from "@/lib/types/database";
 import { roundMoney } from "@/lib/utils/money";
 import {
@@ -144,17 +145,17 @@ export async function applyWalletInventoryBalance(
 
   if (options.classification === "known") {
     if (!options.categoryId) {
-      throw new Error("اختَر فئة للفرق المعروف.");
+      throw new Error("wallets.errInventoryCategoryRequired");
     }
 
     const kind = getBalanceDifferenceKind(difference, isCreditWallet(wallet));
     if (!kind) {
-      throw new Error("لا يوجد فرق لتسجيله.");
+      throw new Error("wallets.errInventoryNoDifference");
     }
 
     const note = options.note?.trim() || null;
     if (note && isBalanceAdjustmentTransaction({ note })) {
-      throw new Error("استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي.");
+      throw new Error("wallets.errInventoryGhostNote");
     }
 
     const { error: insertError } = await supabase.from("transactions").insert({
@@ -164,7 +165,7 @@ export async function applyWalletInventoryBalance(
       amount: Math.abs(difference),
       type: kind,
       note,
-      transaction_date: new Date().toISOString().slice(0, 10),
+      transaction_date: formatLocalDate(new Date()),
     });
 
     if (insertError) {
@@ -172,6 +173,17 @@ export async function applyWalletInventoryBalance(
     }
 
     ledger = await fetchWalletLedger(supabase, wallet.id);
+    const verified = calculateWalletBalance({ ...wallet } as Wallet, ledger);
+
+    // Known gaps must be closed by the categorized tx alone — never rewrite opening.
+    if (Math.abs(verified - nextBalance) >= 0.02) {
+      throw new Error(`wallets.errInventoryKnownMismatch|${verified}|${nextBalance}`);
+    }
+
+    return {
+      openingBalance: Number(wallet.opening_balance),
+      verifiedBalance: verified,
+    };
   }
 
   const openingBalance = openingBalanceFromCurrentBalance(nextBalance, wallet, ledger);
@@ -191,7 +203,7 @@ export async function applyWalletInventoryBalance(
 
   if (Math.abs(verified - nextBalance) >= 0.02) {
     throw new Error(
-      `تعذر تثبيت الرصيد على ${nextBalance}. المحسوب بعد الحفظ: ${verified}.`,
+      `wallets.errInventoryKnownMismatch|${verified}|${nextBalance}`,
     );
   }
 

@@ -69,7 +69,7 @@ export function useExpenseCreditRepay({
       setError(null);
 
       try {
-        const validationError = validateCreditRepayForm(form, wallets);
+        const validationError = validateCreditRepayForm(form, wallets, transactions);
         if (validationError) {
           throw new Error(validationError);
         }

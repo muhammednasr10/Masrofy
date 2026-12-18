@@ -213,11 +213,11 @@ export function validateInvestmentForm(form: {
   }
 
   if (!form.fixedReturnPercent.trim() || Number(form.fixedReturnPercent) < 0) {
-    return "أدخل نسبة ربح ثابتة صحيحة.";
+    return "investments.errFixedPercent";
   }
 
   if (!form.collectionDate.trim()) {
-    return "اختر ميعاد القبض.";
+    return "investments.errCollectionDate";
   }
 
   return null;

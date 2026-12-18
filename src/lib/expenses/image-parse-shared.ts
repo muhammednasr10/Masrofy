@@ -7,15 +7,15 @@ export function isAllowedImageType(mime: string) {
 
 export function validateImageUpload(input: { type: string; size: number }) {
   if (!isAllowedImageType(input.type || "")) {
-    return "نوع الصورة غير مدعوم. استخدم JPEG أو PNG أو WebP.";
+    return "expenses.errImageType";
   }
 
   if (!(input.size > 0)) {
-    return "ملف الصورة فاضي.";
+    return "expenses.errImageEmpty";
   }
 
   if (input.size > IMAGE_PARSE_MAX_BYTES) {
-    return "الصورة كبيرة أوي (الحد 4 ميجا).";
+    return "expenses.errImageTooLarge";
   }
 
   return null;

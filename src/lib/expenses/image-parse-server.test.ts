@@ -13,8 +13,10 @@ describe("validateImageUpload", () => {
   });
 
   it("rejects bad types and oversized files", () => {
-    expect(validateImageUpload({ type: "image/gif", size: 1000 })).toMatch(/غير مدعوم/);
-    expect(validateImageUpload({ type: "image/png", size: 5 * 1024 * 1024 })).toMatch(/4 ميجا/);
+    expect(validateImageUpload({ type: "image/gif", size: 1000 })).toBe("expenses.errImageType");
+    expect(validateImageUpload({ type: "image/png", size: 5 * 1024 * 1024 })).toBe(
+      "expenses.errImageTooLarge",
+    );
   });
 });
 

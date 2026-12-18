@@ -76,9 +76,61 @@ export type SpendCustodyTowardExpenseInput = {
   lines: Array<{ custodyId: string; amount: number }>;
 };
 
+function isMissingDecrementRpc(error: { code?: string; message?: string } | null) {
+  if (!error) {
+    return false;
+  }
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    error.code === "PGRST202" ||
+    message.includes("decrement_custody_wallet_balance") ||
+    message.includes("could not find the function")
+  );
+}
+
+async function decrementCustodyAllocation(
+  supabase: SupabaseClient,
+  userId: string,
+  custodyId: string,
+  walletId: string,
+  amount: number,
+) {
+  const { error } = await supabase.rpc("decrement_custody_wallet_balance", {
+    p_custody_id: custodyId,
+    p_wallet_id: walletId,
+    p_amount: amount,
+  });
+
+  if (!error) {
+    return;
+  }
+
+  if (error.message?.includes("custody_decrement_exceeds_remaining")) {
+    throw new Error("custody.errFundingExceedsRemaining");
+  }
+
+  if (!isMissingDecrementRpc(error)) {
+    throw new Error(error.message);
+  }
+
+  // Pre-058 fallback: read-check-write (not race-safe).
+  const remaining = getCustodyWalletRemaining(
+    custodyId,
+    walletId,
+    await loadCustodyAllocations(supabase, custodyId),
+  );
+
+  if (amount > remaining + 0.001) {
+    throw new Error("custody.errFundingExceedsRemaining");
+  }
+
+  await upsertCustodyAllocation(supabase, userId, custodyId, walletId, remaining - amount);
+}
+
 /**
  * Reduce custody claims after a normal expense removed the cash from the wallet.
  * Does NOT insert another cash transaction — the expense already did that.
+ * Prefers atomic RPC from migration 058 when available.
  */
 export async function spendCustodyTowardExpense(
   supabase: SupabaseClient,
@@ -97,22 +149,12 @@ export async function spendCustodyTowardExpense(
       throw new Error("custody.errFundingPositive");
     }
 
-    const remaining = getCustodyWalletRemaining(
-      line.custodyId,
-      input.walletId,
-      await loadCustodyAllocations(supabase, line.custodyId),
-    );
-
-    if (amount > remaining + 0.001) {
-      throw new Error("custody.errFundingExceedsRemaining");
-    }
-
-    await upsertCustodyAllocation(
+    await decrementCustodyAllocation(
       supabase,
       user.id,
       line.custodyId,
       input.walletId,
-      remaining - amount,
+      amount,
     );
 
     await insertCustodyMovement(supabase, {

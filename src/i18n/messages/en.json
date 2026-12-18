@@ -798,7 +798,18 @@
     "msgDeletedOffline": "Deleted locally — it will sync when you’re back online.",
     "msgDeletedOfflineBatch": "Deleted {count} transactions locally — they’ll sync when you’re back online.",
     "msgImportSuccess": "Imported {count} transactions.",
-    "msgPartialSave": "Saved {saved}. Failed {failed}."
+    "msgPartialSave": "Saved {saved}. Failed {failed}.",
+    "errVoiceEmpty": "No clear speech. Try again and say the amount and category.",
+    "errVoiceNoTx": "Couldn't hear transactions. Say the amount and category clearly, e.g. food 120.",
+    "errVoiceParse": "Couldn't parse the recording.",
+    "errVoiceUnsupported": "This browser doesn't support speech recognition. Try Chrome or Edge.",
+    "errVoiceMicDenied": "Microphone access was denied.",
+    "errImageType": "Unsupported image type. Use JPEG, PNG, or WebP.",
+    "errImageEmpty": "The image file is empty.",
+    "errImageTooLarge": "Image is too large (4 MB max).",
+    "errImageNoTx": "No clear transactions in the image. Edit manually or try a clearer photo.",
+    "errImageParse": "Couldn't analyze the image.",
+    "errImageInvalid": "Invalid image file."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -933,7 +944,9 @@
     "msgAdded": "Wallet added.",
     "msgAddedSub": "Sub-wallet added.",
     "msgUpdated": "Wallet updated.",
-    "msgDefaultSet": "Default wallet set."
+    "msgDefaultSet": "Default wallet set.",
+    "errInventoryCategory": "Choose a category for the difference on “{name}”.",
+    "errInventoryUpdateFailed": "Could not update balances."
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",
@@ -1056,7 +1069,21 @@
     "saving": "Saving...",
     "submitAdd": "Add investment",
     "submitEdit": "Save changes",
-    "empty": "Add your first investment to get started."
+    "empty": "Add your first investment to get started.",
+    "errLoginRequired": "Sign in first.",
+    "errFixedPercent": "Enter a valid fixed return rate.",
+    "errCollectionDate": "Choose a collection date.",
+    "errProfitAmount": "Enter a profit or loss amount.",
+    "errProfitPeriodEnd": "Choose the period end date.",
+    "errProfitPeriodOrder": "Period start must be before period end.",
+    "errMigration012": "Period profit logging needs migration 012. Run supabase/migrations/012_investment_profit_entries.sql in Supabase.",
+    "errCurrentValue": "Enter a valid current value.",
+    "msgAdded": "Investment added.",
+    "msgUpdated": "Investment updated.",
+    "msgProfitLogged": "Profit/loss recorded.",
+    "msgEntryDeleted": "Entry deleted.",
+    "msgValueUpdated": "Current value updated.",
+    "msgDeleted": "Investment deleted."
   },
   "plan": {
     "loading": "Loading plan...",
@@ -1694,7 +1721,16 @@
     "depositTitle": "Deposit to {name}",
     "depositDesc": "Record an amount you saved toward this goal.",
     "amount": "Amount",
-    "recordDeposit": "Record deposit"
+    "recordDeposit": "Record deposit",
+    "errInvalidGoal": "Enter a goal name and a valid target amount.",
+    "errAddFailed": "Could not add the goal.",
+    "errLoginRequired": "Sign in first.",
+    "errInvalidAmount": "Enter a valid amount.",
+    "msgAdded": "Goal added.",
+    "msgUpdated": "Goal updated.",
+    "msgCompleted": "Congrats! Goal completed.",
+    "msgDeposit": "Deposit recorded.",
+    "msgDeleted": "Goal deleted."
   },
   "recurring": {
     "close": "Close",
@@ -1717,7 +1753,16 @@
     "endsOn": " • ends {date}",
     "weekly": "Weekly",
     "monthly": "Monthly",
-    "yearly": "Yearly"
+    "yearly": "Yearly",
+    "errWalletRequired": "Choose a wallet.",
+    "errCategoryRequired": "Choose a category for the recurring expense.",
+    "errLoginRequired": "Sign in first.",
+    "errAlreadyRegistered": "This installment was already registered.",
+    "msgAdded": "Recurring transaction added.",
+    "msgUpdated": "Recurring transaction updated.",
+    "msgRegistered": "Registered “{title}” successfully.",
+    "msgSkipped": "Skipped “{title}” to the next due date.",
+    "msgDeleted": "Recurring transaction deleted."
   },
   "onboarding": {
     "welcome": "Welcome to Masrofy",

@@ -798,7 +798,18 @@
     "msgDeletedOffline": "اتحذف محلياً — هيتزامن عند عودة الإنترنت.",
     "msgDeletedOfflineBatch": "اتحذف {count} عمليات محلياً — هيتزامنوا عند عودة الإنترنت.",
     "msgImportSuccess": "تم استيراد {count} عملية بنجاح.",
-    "msgPartialSave": "اتحفظ {saved}. فشل {failed}."
+    "msgPartialSave": "اتحفظ {saved}. فشل {failed}.",
+    "errVoiceEmpty": "مفيش كلام واضح. جرّب تاني وقول المبلغ والفئة.",
+    "errVoiceNoTx": "مفهمتش معاملات من الكلام. حاول تقول المبلغ والفئة بوضوح، مثلًا: أكل 120.",
+    "errVoiceParse": "تعذر تحليل التسجيل.",
+    "errVoiceUnsupported": "المتصفح مش بيدعم التعرف على الصوت. جرّب Chrome أو Edge.",
+    "errVoiceMicDenied": "المتصفح رفض الوصول للمايكروفون.",
+    "errImageType": "نوع الصورة غير مدعوم. استخدم JPEG أو PNG أو WebP.",
+    "errImageEmpty": "ملف الصورة فاضي.",
+    "errImageTooLarge": "الصورة كبيرة أوي (الحد 4 ميجا).",
+    "errImageNoTx": "مفيش معاملات واضحة في الصورة. عدّل يدويًا أو جرّب صورة أوضح.",
+    "errImageParse": "تعذر تحليل الصورة.",
+    "errImageInvalid": "ملف الصورة غير صالح."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -933,7 +944,9 @@
     "msgAdded": "تمت إضافة المحفظة بنجاح.",
     "msgAddedSub": "تمت إضافة المحفظة الفرعية.",
     "msgUpdated": "تم تحديث المحفظة بنجاح.",
-    "msgDefaultSet": "تم تعيين المحفظة الافتراضية."
+    "msgDefaultSet": "تم تعيين المحفظة الافتراضية.",
+    "errInventoryCategory": "اختَر فئة للفرق في «{name}».",
+    "errInventoryUpdateFailed": "تعذر تحديث الأرصدة."
   },
   "custody": {
     "sectionTitle": "الأمانات",
@@ -1056,7 +1069,21 @@
     "saving": "جاري الحفظ...",
     "submitAdd": "إضافة الاستثمار",
     "submitEdit": "حفظ التعديلات",
-    "empty": "ابدأ بإضافة أول استثمار."
+    "empty": "ابدأ بإضافة أول استثمار.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "errFixedPercent": "أدخل نسبة ربح ثابتة صحيحة.",
+    "errCollectionDate": "اختر ميعاد القبض.",
+    "errProfitAmount": "أدخل مبلغ الربح أو الخسارة.",
+    "errProfitPeriodEnd": "اختر نهاية الفترة.",
+    "errProfitPeriodOrder": "بداية الفترة يجب أن تكون قبل نهايتها.",
+    "errMigration012": "ميزة تسجيل الربح بالفترة تحتاج migration 012. نفّذ supabase/migrations/012_investment_profit_entries.sql في Supabase.",
+    "errCurrentValue": "أدخل قيمة حالية صحيحة.",
+    "msgAdded": "تمت إضافة الاستثمار بنجاح.",
+    "msgUpdated": "تم تحديث الاستثمار بنجاح.",
+    "msgProfitLogged": "تم تسجيل الربح/الخسارة بنجاح.",
+    "msgEntryDeleted": "تم حذف القيد.",
+    "msgValueUpdated": "تم تحديث القيمة الحالية.",
+    "msgDeleted": "تم حذف الاستثمار."
   },
   "plan": {
     "loading": "جاري تحميل الخطة...",
@@ -1694,7 +1721,16 @@
     "depositTitle": "إيداع في {name}",
     "depositDesc": "سجّل مبلغاً وفّرته نحو هذا الهدف.",
     "amount": "المبلغ",
-    "recordDeposit": "تسجيل الإيداع"
+    "recordDeposit": "تسجيل الإيداع",
+    "errInvalidGoal": "أدخل اسم الهدف ومبلغاً مستهدفاً صحيحاً.",
+    "errAddFailed": "تعذر إضافة الهدف.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "errInvalidAmount": "أدخل مبلغاً صحيحاً.",
+    "msgAdded": "تم إضافة الهدف.",
+    "msgUpdated": "تم تحديث الهدف.",
+    "msgCompleted": "مبروك! اكتمل الهدف.",
+    "msgDeposit": "تم تسجيل الإيداع.",
+    "msgDeleted": "تم حذف الهدف."
   },
   "recurring": {
     "close": "إغلاق",
@@ -1717,7 +1753,16 @@
     "endsOn": " • ينتهي {date}",
     "weekly": "أسبوعي",
     "monthly": "شهري",
-    "yearly": "سنوي"
+    "yearly": "سنوي",
+    "errWalletRequired": "يجب اختيار محفظة.",
+    "errCategoryRequired": "يجب اختيار فئة للمصروف المتكرر.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "errAlreadyRegistered": "تم تسجيل هذه الدفعة مسبقًا.",
+    "msgAdded": "تمت إضافة العملية المتكررة.",
+    "msgUpdated": "تم حفظ تعديلات العملية المتكررة.",
+    "msgRegistered": "تم تسجيل «{title}» بنجاح.",
+    "msgSkipped": "تم تأجيل «{title}» للموعد التالي.",
+    "msgDeleted": "تم حذف العملية المتكررة."
   },
   "onboarding": {
     "welcome": "مرحباً بك في مصروفي",

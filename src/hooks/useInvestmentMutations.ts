@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useState, type Dispatch, type SetStateAction } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import { isMissingSupabaseTableError } from "@/lib/supabase/errors";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/components/investments/InvestmentFormFields";
 import type { InvestmentProfitFormState } from "@/components/investments/InvestmentProfitModal";
 import type { InvestmentValueFormState } from "@/components/investments/InvestmentValueModal";
+import { translateMaybeInvestmentMessage } from "@/lib/investments/message-keys";
 import type { Investment, InvestmentProfitEntry, InvestmentUpdate } from "@/lib/types/database";
 import {
   getVariableInvestmentValue,
@@ -73,6 +75,19 @@ export function useInvestmentMutations({
   setMessage,
   clearFeedback,
 }: UseInvestmentMutationsOptions) {
+  const t = useTranslations();
+  const reportError = useCallback(
+    (message: string | null) => {
+      setError(message ? translateMaybeInvestmentMessage(message, t) : null);
+    },
+    [setError, t],
+  );
+  const reportMessage = useCallback(
+    (message: string | null) => {
+      setMessage(message ? translateMaybeInvestmentMessage(message, t) : null);
+    },
+    [setMessage, t],
+  );
   const [adding, setAdding] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [savingProfit, setSavingProfit] = useState(false);
@@ -93,7 +108,7 @@ export function useInvestmentMutations({
       const failed = results.find((result) => result.error);
 
       if (failed?.error) {
-        setError(failed.error.message);
+        reportError(failed.error.message);
         await loadData();
         return;
       }
@@ -102,7 +117,7 @@ export function useInvestmentMutations({
         nextInvestments.map((investment, index) => ({ ...investment, sort_order: index + 1 })),
       );
     },
-    [loadData, setError, setInvestments],
+    [loadData, reportError, setInvestments],
   );
 
   async function handleAddSubmit(event: FormEvent<HTMLFormElement>) {
@@ -116,7 +131,7 @@ export function useInvestmentMutations({
     } = await supabase.auth.getUser();
 
     if (!user) {
-      setError("يجب تسجيل الدخول أولاً.");
+      reportError("investments.errLoginRequired");
       setAdding(false);
       return;
     }
@@ -124,7 +139,7 @@ export function useInvestmentMutations({
     const validationError = validateInvestmentForm(addForm);
 
     if (validationError) {
-      setError(validationError);
+      reportError(validationError);
       setAdding(false);
       return;
     }
@@ -145,13 +160,13 @@ export function useInvestmentMutations({
       .single();
 
     if (insertError) {
-      setError(insertError.message);
+      reportError(insertError.message);
       setAdding(false);
       return;
     }
 
     setInvestments((current) => sortInvestments([...current, data as Investment]));
-    setMessage("تمت إضافة الاستثمار بنجاح.");
+    reportMessage("investments.msgAdded");
     closeAddModal();
     setAdding(false);
   }
@@ -169,7 +184,7 @@ export function useInvestmentMutations({
     const validationError = validateInvestmentForm(editForm);
 
     if (validationError) {
-      setError(validationError);
+      reportError(validationError);
       setSavingEdit(false);
       return;
     }
@@ -187,7 +202,7 @@ export function useInvestmentMutations({
       .single();
 
     if (updateError) {
-      setError(updateError.message);
+      reportError(updateError.message);
       setSavingEdit(false);
       return;
     }
@@ -199,7 +214,7 @@ export function useInvestmentMutations({
         ),
       ),
     );
-    setMessage("تم تحديث الاستثمار بنجاح.");
+    reportMessage("investments.msgUpdated");
     closeEditModal();
     setSavingEdit(false);
   }
@@ -215,7 +230,7 @@ export function useInvestmentMutations({
     const validationError = validateInvestmentProfitForm(profitForm);
 
     if (validationError) {
-      setError(validationError);
+      reportError(validationError);
       setSavingProfit(false);
       return;
     }
@@ -226,7 +241,7 @@ export function useInvestmentMutations({
     } = await supabase.auth.getUser();
 
     if (!user) {
-      setError("يجب تسجيل الدخول أولاً.");
+      reportError("investments.errLoginRequired");
       setSavingProfit(false);
       return;
     }
@@ -246,11 +261,9 @@ export function useInvestmentMutations({
 
     if (insertError) {
       if (isMissingSupabaseTableError(insertError, "investment_profit_entries")) {
-        setError(
-          "ميزة تسجيل الربح بالفترة تحتاج migration 012. نفّذ supabase/migrations/012_investment_profit_entries.sql في Supabase.",
-        );
+        reportError("investments.errMigration012");
       } else {
-        setError(insertError.message);
+        reportError(insertError.message);
       }
       setSavingProfit(false);
       return;
@@ -271,7 +284,7 @@ export function useInvestmentMutations({
       .single();
 
     if (updateError) {
-      setError(updateError.message);
+      reportError(updateError.message);
       setSavingProfit(false);
       return;
     }
@@ -284,7 +297,7 @@ export function useInvestmentMutations({
       ),
     );
     resetProfitForm();
-    setMessage("تم تسجيل الربح/الخسارة بنجاح.");
+    reportMessage("investments.msgProfitLogged");
     setSavingProfit(false);
   }
 
@@ -301,7 +314,7 @@ export function useInvestmentMutations({
       .eq("id", entryId);
 
     if (deleteError) {
-      setError(deleteError.message);
+      reportError(deleteError.message);
       return;
     }
 
@@ -320,7 +333,7 @@ export function useInvestmentMutations({
       .single();
 
     if (updateError) {
-      setError(updateError.message);
+      reportError(updateError.message);
       return;
     }
 
@@ -331,7 +344,7 @@ export function useInvestmentMutations({
         ),
       ),
     );
-    setMessage("تم حذف القيد.");
+    reportMessage("investments.msgEntryDeleted");
   }
 
   async function handleValueSubmit() {
@@ -342,7 +355,7 @@ export function useInvestmentMutations({
     const nextValue = Number(valueForm.currentValue);
 
     if (Number.isNaN(nextValue) || nextValue < 0) {
-      setError("أدخل قيمة حالية صحيحة.");
+      reportError("investments.errCurrentValue");
       return;
     }
 
@@ -360,7 +373,7 @@ export function useInvestmentMutations({
       .single();
 
     if (updateError) {
-      setError(updateError.message);
+      reportError(updateError.message);
       setSavingValue(false);
       return;
     }
@@ -393,7 +406,7 @@ export function useInvestmentMutations({
         ),
       ),
     );
-    setMessage("تم تحديث القيمة الحالية.");
+    reportMessage("investments.msgValueUpdated");
     closeValueModal();
     setSavingValue(false);
   }
@@ -428,7 +441,7 @@ export function useInvestmentMutations({
     const { error: deleteError } = await supabase.from("investments").delete().eq("id", id);
 
     if (deleteError) {
-      setError(deleteError.message);
+      reportError(deleteError.message);
       return;
     }
 
@@ -452,7 +465,7 @@ export function useInvestmentMutations({
       return next;
     });
     await persistOrder(remaining);
-    setMessage("تم حذف الاستثمار.");
+    reportMessage("investments.msgDeleted");
   }
 
   return {

@@ -187,6 +187,36 @@ export default function TransactionForm({
           />
         </div>
 
+        <div
+          data-tour="expense-type"
+          className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1"
+          role="group"
+          aria-label={t("expenses.formType")}
+        >
+          <button
+            type="button"
+            onClick={() => onTypeChange("expense")}
+            className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              type === "expense"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            {t("expenses.typeExpense")}
+          </button>
+          <button
+            type="button"
+            onClick={() => onTypeChange("income")}
+            className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              type === "income"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            {t("expenses.typeIncome")}
+          </button>
+        </div>
+
         {partyKind ? (
           <label className="block space-y-2">
             <span className="text-sm font-medium text-slate-700">
@@ -218,18 +248,6 @@ export default function TransactionForm({
 
         {detailsOpen ? (
           <div className="space-y-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 sm:p-4">
-            <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">{t("expenses.formType")}</span>
-              <select
-                value={type}
-                onChange={(event) => onTypeChange(event.target.value as TransactionType)}
-                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-emerald-500"
-              >
-                <option value="expense">{t("expenses.typeExpense")}</option>
-                <option value="income">{t("expenses.typeIncome")}</option>
-              </select>
-            </label>
-
             <label className="block space-y-2">
               <span className="text-sm font-medium text-slate-700">{t("expenses.formDate")}</span>
               <input

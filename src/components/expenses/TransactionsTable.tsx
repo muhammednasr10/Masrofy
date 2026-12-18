@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import IconActionButton from "@/components/ui/IconActionButton";
@@ -17,6 +17,10 @@ import { getTransactionCategoryColumns } from "@/lib/expenses/transaction-displa
 import { resolveCustodyLabelForGroup } from "@/lib/custody/transaction-labels";
 import type { OfflineTransaction } from "@/lib/offline/types";
 import type { Category, Wallet } from "@/lib/types/database";
+import { getVirtualWindow } from "@/lib/ui/virtual-window";
+
+const VIRTUALIZE_AFTER = 60;
+const VIRTUAL_ROW_HEIGHT = 56;
 
 function getWalletLabel(
   wallets: Wallet[],
@@ -178,6 +182,9 @@ export default function TransactionsTable({
   const t = useTranslations();
   const { formatCurrency, formatDate } = useFormat();
   const [showFilters, setShowFilters] = useState(() => readExpensesShowFilters());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(480);
   const categoryMessages = {
     typeIncome: t("expenses.typeIncome"),
     typeTransfer: t("wallets.transferTransaction"),
@@ -188,6 +195,45 @@ export default function TransactionsTable({
     () => groupIdenticalTransactions(transactions),
     [transactions],
   );
+  const shouldVirtualize = groupedTransactions.length > VIRTUALIZE_AFTER;
+  const virtualWindow = useMemo(
+    () =>
+      shouldVirtualize
+        ? getVirtualWindow({
+            scrollTop,
+            viewportHeight,
+            itemCount: groupedTransactions.length,
+            itemHeight: VIRTUAL_ROW_HEIGHT,
+            overscan: 8,
+          })
+        : {
+            start: 0,
+            end: groupedTransactions.length,
+            offsetTop: 0,
+            totalHeight: groupedTransactions.length * VIRTUAL_ROW_HEIGHT,
+          },
+    [groupedTransactions.length, scrollTop, shouldVirtualize, viewportHeight],
+  );
+  const visibleTransactions = shouldVirtualize
+    ? groupedTransactions.slice(virtualWindow.start, virtualWindow.end)
+    : groupedTransactions;
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node || !shouldVirtualize) {
+      return;
+    }
+
+    function measure() {
+      if (!scrollRef.current) return;
+      setViewportHeight(scrollRef.current.clientHeight);
+    }
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldVirtualize]);
 
   function resetFilters() {
     onFiltersChange({
@@ -303,7 +349,17 @@ export default function TransactionsTable({
       </div>
       ) : null}
 
-      <div className="rounded-2xl border border-slate-100 md:overflow-x-auto">
+      <div
+        ref={scrollRef}
+        onScroll={
+          shouldVirtualize
+            ? (event) => setScrollTop(event.currentTarget.scrollTop)
+            : undefined
+        }
+        className={`rounded-2xl border border-slate-100 md:overflow-x-auto ${
+          shouldVirtualize ? "max-h-[70vh] overflow-y-auto" : ""
+        }`}
+      >
         <table className="stack-table w-full border-collapse text-sm md:table-fixed">
           <colgroup className="hidden md:table-column-group">
             <col className="w-[15%]" />
@@ -313,7 +369,7 @@ export default function TransactionsTable({
             <col className="w-[14%]" />
             <col className="w-[20%]" />
           </colgroup>
-          <thead className="bg-slate-50 text-slate-600">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600">
             <tr>
               <th className="px-1.5 py-2 text-start align-top font-medium">
                 {t("expenses.tableDate")}
@@ -408,7 +464,16 @@ export default function TransactionsTable({
                 </td>
               </tr>
             ) : (
-              groupedTransactions.map((transaction) => {
+              <>
+              {shouldVirtualize && virtualWindow.offsetTop > 0 ? (
+                <tr aria-hidden className="pointer-events-none">
+                  <td
+                    colSpan={6}
+                    style={{ height: virtualWindow.offsetTop, padding: 0, border: 0 }}
+                  />
+                </tr>
+              ) : null}
+              {visibleTransactions.map((transaction) => {
                 const walletLabel = getWalletLabel(
                   wallets,
                   transaction,
@@ -468,6 +533,11 @@ export default function TransactionsTable({
                   <tr
                     key={transaction.groupIds.join("-")}
                     className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80 md:border-0"
+                    style={
+                      shouldVirtualize
+                        ? { contentVisibility: "auto", containIntrinsicSize: `${VIRTUAL_ROW_HEIGHT}px` }
+                        : undefined
+                    }
                   >
                     <td
                       data-span
@@ -588,7 +658,25 @@ export default function TransactionsTable({
                     </td>
                   </tr>
                 );
-              })
+              })}
+              {shouldVirtualize ? (
+                <tr aria-hidden className="pointer-events-none">
+                  <td
+                    colSpan={6}
+                    style={{
+                      height: Math.max(
+                        0,
+                        virtualWindow.totalHeight -
+                          virtualWindow.offsetTop -
+                          visibleTransactions.length * VIRTUAL_ROW_HEIGHT,
+                      ),
+                      padding: 0,
+                      border: 0,
+                    }}
+                  />
+                </tr>
+              ) : null}
+              </>
             )}
           </tbody>
         </table>

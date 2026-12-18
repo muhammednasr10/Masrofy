@@ -4,6 +4,7 @@ import {
   compareWithTrailingNamesLast,
 } from "@/lib/categories/display-order";
 import { getCategoryDescendantIds, getParentCategories } from "@/lib/categories/hierarchy";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { buildComparisonChildren } from "@/lib/plan/comparison-children";
 import type {
   Category,
@@ -41,6 +42,7 @@ export function buildPlanComparison({
   monthStartDay?: number;
   locale?: Locale;
 }): PlanComparison {
+  const t = translatorForLocale(locale);
   const month = getMonthRange(referenceDate, locale, monthStartDay);
   const monthTransactions = transactions.filter((transaction) =>
     isDateInMonthRange(transaction.transaction_date, month),
@@ -114,7 +116,13 @@ export function buildPlanComparison({
         actual,
         difference: actual - planned,
         progressPercent: planned > 0 ? (actual / planned) * 100 : null,
-        children: buildComparisonChildren(category, categories, plannedByCategory, actualByCategory),
+        children: buildComparisonChildren(
+          category,
+          categories,
+          plannedByCategory,
+          actualByCategory,
+          locale,
+        ),
       };
     });
 
@@ -154,14 +162,19 @@ export function buildPlanComparison({
     incomeRows: [
       {
         categoryId: "income",
-        name: "الدخل",
+        name: t("plan.incomeRowName"),
         icon: "💰",
         color: "#059669",
         planned: plannedIncome,
         actual: actualIncome,
         difference: actualIncome - plannedIncome,
         progressPercent: plannedIncome > 0 ? (actualIncome / plannedIncome) * 100 : null,
-        children: buildIncomeSourceRows(categories, incomeActualByCategory, uncategorizedIncome),
+        children: buildIncomeSourceRows(
+          categories,
+          incomeActualByCategory,
+          uncategorizedIncome,
+          locale,
+        ),
       },
     ],
     uncategorizedExpenses,
@@ -204,7 +217,9 @@ function buildIncomeSourceRows(
   categories: Category[],
   incomeActualByCategory: Map<string, number>,
   uncategorizedIncome: number,
+  locale: Locale = "ar",
 ) {
+  const t = translatorForLocale(locale);
   const sources = getParentCategories(categories)
     .map((category) => {
       const categoryIds = [category.id, ...getCategoryDescendantIds(category.id, categories)];
@@ -226,7 +241,7 @@ function buildIncomeSourceRows(
   if (uncategorizedIncome > 0) {
     sources.push({
       categoryId: "income:uncategorized",
-      name: "بدون فئة",
+      name: t("plan.uncategorizedName"),
       icon: "💰",
       planned: 0,
       actual: uncategorizedIncome,

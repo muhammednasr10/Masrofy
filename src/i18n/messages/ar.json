@@ -295,7 +295,9 @@
     "categorySuggestionBody": "مستخدم أضاف فئة جديدة في مصروفي.",
     "categorySuggestionParent": "تحت {parent}",
     "categorySuggestionRoot": "فئة رئيسية",
-    "categorySuggestionReview": "راجعها من صفحة الإدارة: إعدادات البرنامج"
+    "categorySuggestionReview": "راجعها من صفحة الإدارة: إعدادات البرنامج",
+    "errSuggestionNameRequired": "أدخل اسم الفئة.",
+    "errSuggestionParentRequired": "اختر الفئة الرئيسية."
   },
   "subscription": {
     "blockedEyebrow": "الاشتراك",
@@ -529,7 +531,23 @@
     "resetConfirmPassword": "تأكيد كلمة المرور",
     "resetSavePassword": "حفظ كلمة المرور",
     "resetRequestNewLink": "طلب رابط جديد",
-    "completingLogin": "جاري إكمال تسجيل الدخول..."
+    "completingLogin": "جاري إكمال تسجيل الدخول...",
+    "errInvalidCredentials": "البريد أو كلمة المرور غير صحيحة.",
+    "errEmailNotConfirmed": "يجب تأكيد البريد الإلكتروني قبل تسجيل الدخول.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "errConfigVercelHtml": "خطأ في إعدادات Supabase على Vercel: تأكد أن NEXT_PUBLIC_SUPABASE_URL = https://xxx.supabase.co (بدون /rest/v1) وليس رابط الموقع.",
+    "errConfigInvalidPath": "خطأ في إعدادات Supabase: تأكد أن NEXT_PUBLIC_SUPABASE_URL هو رابط المشروع فقط (https://xxx.supabase.co) بدون /rest/v1.",
+    "errNetwork": "تعذّر الاتصال بخادم Supabase. تحقق من الإنترنت، وأغلق VPN إن وُجد، وتأكد أن المشروع غير موقوف في Supabase Dashboard، ثم أعد تشغيل السيرفر: npm run dev:clean",
+    "errUrlMissing": "NEXT_PUBLIC_SUPABASE_URL غير مُعدّ على Vercel.",
+    "errUrlHasRestPath": "NEXT_PUBLIC_SUPABASE_URL يحتوي على /rest/v1 — استخدم رابط المشروع فقط مثل https://xxx.supabase.co",
+    "errUrlInvalid": "NEXT_PUBLIC_SUPABASE_URL غير صالح.",
+    "errUrlNotSupabase": "NEXT_PUBLIC_SUPABASE_URL يجب أن يكون رابط Supabase (https://xxx.supabase.co) وليس رابط Vercel.",
+    "errSupabaseUnreachable": "تعذّر الوصول إلى Supabase ({host}). تحقق من الإنترنت أو جدار الحماية أو VPN.",
+    "healthConnected": "Supabase متصل ومخطط مصروفي جاهز.",
+    "healthMissingWallets": "Supabase متصل، لكن جدول المحافظ ناقص. نفّذ supabase/migrations/002_wallets.sql أولاً.",
+    "healthMissingFriendships": "Supabase متصل، لكن جدول العلاقات ناقص. نفّذ supabase/migrations/003_friendships.sql أولاً.",
+    "healthMissingTables": "Supabase متصل، لكن الجداول ناقصة. نفّذ supabase/migrations/001_init.sql أولاً.",
+    "healthInvalidPath": "مسار رابط Supabase غير صالح. اضبط NEXT_PUBLIC_SUPABASE_URL على https://your-project.supabase.co بدون /rest/v1."
   },
   "account": {
     "pageTitle": "الإعدادات",
@@ -947,7 +965,9 @@
     "errImageAnalyzeFailed": "تحليل الصورة فشل (رمز {status}). تأكد من OPENAI_API_KEY والرصيد.",
     "errImageAnalyzeFailedDetail": "تحليل الصورة فشل: {detail}",
     "errImageInvalidJson": "رد التحليل مش JSON صالح.",
-    "errTranscriptInvalid": "النص غير صالح للتحليل."
+    "errTranscriptInvalid": "النص غير صالح للتحليل.",
+    "errReceiptType": "نوع المرفق غير مسموح. استخدم صورة أو PDF.",
+    "errReceiptTooLarge": "حجم المرفق أكبر من 5 ميجابايت."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -1153,7 +1173,13 @@
     "reconUnknownTxDesc": "يسجّل الفرق تلقائياً كإيراد غير معروف أو مصروف غير معروف.",
     "reconLogOnly": "تسجيل فقط",
     "reconLogOnlyDesc": "يسجّل الفرق في سجل الجرد بدون تعديل الأرصدة.",
-    "selectParentRole": "رئيسية"
+    "selectParentRole": "رئيسية",
+    "errBalanceLockFailed": "تعذر تثبيت الرصيد على {desired}. المحسوب بعد الحفظ: {verified}.",
+    "errInventoryKnownCategory": "اختَر فئة للفرق المعروف.",
+    "errInventoryNoDiff": "لا يوجد فرق لتسجيله.",
+    "errInventoryAdjustmentNote": "استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي.",
+    "errReceiptType": "نوع المرفق غير مسموح. استخدم صورة أو PDF.",
+    "errReceiptTooLarge": "حجم المرفق أكبر من 5 ميجابايت."
   },
   "custody": {
     "sectionTitle": "الأمانات",
@@ -1412,7 +1438,9 @@
     "historyEmpty": "لا توجد تحديثات مسجّلة بعد.",
     "summaryCost": "إجمالي المستثمر",
     "summaryCurrent": "القيمة الحالية",
-    "summaryProfit": "الربح / الخسارة"
+    "summaryProfit": "الربح / الخسارة",
+    "errGoldIncomplete": "سعر الذهب وصل ناقص.",
+    "profitUntil": "حتى {date}"
   },
   "plan": {
     "loading": "جاري تحميل الخطة...",
@@ -1546,7 +1574,16 @@
     "errHorizonExpectedDayMissing": "عمود اليوم المتوقع لسه مش موجود. نفّذ ملف 035_plan_expected_day.sql في محرر SQL ثم احفظ تاني.",
     "errHorizonWalletMissing": "عمود المحفظة لسه مش موجود. نفّذ ملف 037_horizon_item_wallet.sql في محرر SQL ثم احفظ تاني.",
     "errHorizonEndRequired": "النهاية لسه إجبارية في قاعدة البيانات. نفّذ ملف 036_horizon_open_end.sql في محرر SQL ثم احفظ تاني.",
-    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة."
+    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة.",
+    "errNoWallet": "مفيش محفظة نسجل عليها المبلغ.",
+    "errRecordDue": "تعذر تسجيل المبلغ.",
+    "noteFromPlan": "من وضع الخطة",
+    "incomeRowName": "الدخل",
+    "uncategorizedName": "بدون فئة",
+    "directOnCategory": "على الفئة نفسها",
+    "dueNotifyTitle": "مصروفي",
+    "dueNotifySingle": "ميعاد {name} جه. افتح التنبيهات وقول آه عشان يتحسب في الشهر.",
+    "dueNotifyMulti": "ميعاد {count} بنود من الخطة جه. افتح التنبيهات وقول آه عشان تتحسب في الشهر."
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -2148,7 +2185,8 @@
     "inviteAccepted": "تم قبول طلب الاتصال.",
     "inviteDeclined": "تم رفض طلب الاتصال.",
     "transferSent": "تم إرسال التحويل بنجاح.",
-    "relationshipUpdated": "تم تحديث العلاقة."
+    "relationshipUpdated": "تم تحديث العلاقة.",
+    "errDependentMigration031": "ظهور محافظ الحساب التابع محتاج تطبيق ملف الهجرة 031."
   },
   "savings": {
     "loading": "جاري تحميل أهداف الادّخار...",

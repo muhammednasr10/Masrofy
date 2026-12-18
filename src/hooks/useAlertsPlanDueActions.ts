@@ -4,6 +4,7 @@ import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { DuePlanLine } from "@/lib/plan/expected-day";
 import { writePlanDueAnswer } from "@/lib/plan/expected-day";
+import { translateMaybePlanMessage } from "@/lib/plan/message-keys";
 import { recordPlanDueTransaction } from "@/lib/plan/record-plan-due";
 import { useRouter } from "@/lib/router/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -33,7 +34,14 @@ export function useAlertsPlanDueActions({
         setDuePlanLines((current) => current.filter((item) => item.answerId !== line.answerId));
         router.refresh();
       } catch (caught) {
-        setActionError(caught instanceof Error ? caught.message : t("alerts.errRecordAmount"));
+        const raw = caught instanceof Error ? caught.message : "alerts.errRecordAmount";
+        if (raw.startsWith("plan.")) {
+          setActionError(translateMaybePlanMessage(raw, t));
+        } else if (raw.startsWith("auth.") || raw.startsWith("alerts.")) {
+          setActionError(t(raw));
+        } else {
+          setActionError(raw);
+        }
       } finally {
         setActingId(null);
       }

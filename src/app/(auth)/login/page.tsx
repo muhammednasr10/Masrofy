@@ -11,8 +11,24 @@ import AuthShell, {
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
-import { getSupabaseConfigHint, translateAuthError } from "@/lib/supabase/auth-errors";
+import { getSupabaseConfigHint, resolveAuthFeedback } from "@/lib/supabase/auth-errors";
 import { checkSupabaseHealth } from "@/lib/supabase/health";
+
+function resolveAuthMessage(
+  message: string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+) {
+  if (message.startsWith("auth.errSupabaseUnreachable|")) {
+    const host = message.split("|")[1] ?? "unknown";
+    return t("auth.errSupabaseUnreachable", { host });
+  }
+
+  if (message.startsWith("auth.")) {
+    return t(message);
+  }
+
+  return resolveAuthFeedback(message, t);
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,10 +38,11 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const configHint = getSupabaseConfigHint();
+  const configHintKey = getSupabaseConfigHint();
+  const configHint = configHintKey ? resolveAuthMessage(configHintKey, t) : null;
 
   useEffect(() => {
-    if (configHint) {
+    if (configHintKey) {
       return;
     }
 
@@ -34,7 +51,7 @@ export default function LoginPage() {
     void checkSupabaseHealth(createClient())
       .then((data) => {
         if (!cancelled && !data.connected) {
-          setConnectionWarning(data.message || t("auth.connectionFailed"));
+          setConnectionWarning(resolveAuthMessage(data.message || "auth.connectionFailed", t));
         }
       })
       .catch(() => {
@@ -46,7 +63,7 @@ export default function LoginPage() {
     return () => {
       cancelled = true;
     };
-  }, [configHint, t]);
+  }, [configHintKey, t]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,7 +78,7 @@ export default function LoginPage() {
       });
 
       if (signInError) {
-        setError(translateAuthError(signInError.message));
+        setError(resolveAuthMessage(signInError.message, t));
         setLoading(false);
         return;
       }
@@ -71,7 +88,7 @@ export default function LoginPage() {
     } catch (submitError) {
       const message =
         submitError instanceof Error ? submitError.message : String(submitError);
-      setError(translateAuthError(message));
+      setError(resolveAuthMessage(message, t));
       setLoading(false);
     }
   }

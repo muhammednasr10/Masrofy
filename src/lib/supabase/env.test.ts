@@ -29,14 +29,16 @@ describe("isMisconfiguredSupabaseUrl", () => {
 
 describe("getSupabaseUrlValidationError", () => {
   it("rejects vercel app URLs", () => {
-    expect(getSupabaseUrlValidationError("https://masrofy-sigma.vercel.app")).toMatch(
-      /supabase/i,
+    expect(getSupabaseUrlValidationError("https://masrofy-sigma.vercel.app")).toBe(
+      "auth.errUrlNotSupabase",
     );
   });
 
   it("accepts valid supabase project URLs", () => {
     expect(getSupabaseUrlValidationError("https://abc.supabase.co")).toBeNull();
-    expect(getSupabaseUrlValidationError("https://abc.supabase.co/rest/v1")).toMatch(/rest\/v1/i);
+    expect(getSupabaseUrlValidationError("https://abc.supabase.co/rest/v1")).toBe(
+      "auth.errUrlHasRestPath",
+    );
   });
 });
 

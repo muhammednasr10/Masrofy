@@ -14,10 +14,13 @@ import {
   deleteInvestmentFlow,
   deleteInvestmentProfitFlow,
   editInvestmentFlow,
-  removeInvestmentFromList,
   replaceInvestmentInList,
   updateInvestmentValueFlow,
 } from "@/lib/investments/mutation-flows";
+import {
+  closeInvestmentModalsForDeletedId,
+  dropInvestmentLocalState,
+} from "@/lib/investments/mutation-side-effects";
 import {
   appendSortedInvestment,
   mergeSortedInvestment,
@@ -277,25 +280,22 @@ export function useInvestmentMutations({
       return;
     }
 
-    if (editingInvestmentId === id) {
-      closeEditModal();
-    }
-
-    if (profitInvestmentId === id) {
-      closeProfitModal();
-    }
-
-    if (valueInvestmentId === id) {
-      closeValueModal();
-    }
-
-    const remaining = removeInvestmentFromList(investments, id);
-    setInvestments(remaining);
-    setProfitEntriesByInvestment((current) => {
-      const next = { ...current };
-      delete next[id];
-      return next;
+    closeInvestmentModalsForDeletedId({
+      id,
+      editingInvestmentId,
+      profitInvestmentId,
+      valueInvestmentId,
+      closeEditModal,
+      closeProfitModal,
+      closeValueModal,
     });
+
+    const remaining = dropInvestmentLocalState(
+      id,
+      investments,
+      setInvestments,
+      setProfitEntriesByInvestment,
+    );
     await persistOrder(remaining);
     reportMessage("investments.msgDeleted");
   }

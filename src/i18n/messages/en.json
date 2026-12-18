@@ -295,7 +295,9 @@
     "categorySuggestionBody": "A user added a new category in Masrofy.",
     "categorySuggestionParent": "under {parent}",
     "categorySuggestionRoot": "Top-level category",
-    "categorySuggestionReview": "Review it on the admin settings page"
+    "categorySuggestionReview": "Review it on the admin settings page",
+    "errSuggestionNameRequired": "Enter the category name.",
+    "errSuggestionParentRequired": "Pick the parent category."
   },
   "subscription": {
     "blockedEyebrow": "Subscription",
@@ -529,7 +531,23 @@
     "resetConfirmPassword": "Confirm password",
     "resetSavePassword": "Save password",
     "resetRequestNewLink": "Request a new link",
-    "completingLogin": "Completing sign-in..."
+    "completingLogin": "Completing sign-in...",
+    "errInvalidCredentials": "Incorrect email or password.",
+    "errEmailNotConfirmed": "Confirm your email before signing in.",
+    "errLoginRequired": "Please sign in first.",
+    "errConfigVercelHtml": "Supabase config error on Vercel: set NEXT_PUBLIC_SUPABASE_URL to https://xxx.supabase.co (without /rest/v1), not the site URL.",
+    "errConfigInvalidPath": "Supabase config error: set NEXT_PUBLIC_SUPABASE_URL to the project URL only (https://xxx.supabase.co) without /rest/v1.",
+    "errNetwork": "Couldn't reach Supabase. Check your internet, turn off VPN if needed, confirm the project isn't paused in the Supabase Dashboard, then restart with: npm run dev:clean",
+    "errUrlMissing": "NEXT_PUBLIC_SUPABASE_URL is not set on Vercel.",
+    "errUrlHasRestPath": "NEXT_PUBLIC_SUPABASE_URL includes /rest/v1 — use the project URL only, e.g. https://xxx.supabase.co",
+    "errUrlInvalid": "NEXT_PUBLIC_SUPABASE_URL is invalid.",
+    "errUrlNotSupabase": "NEXT_PUBLIC_SUPABASE_URL must be a Supabase URL (https://xxx.supabase.co), not a Vercel URL.",
+    "errSupabaseUnreachable": "Couldn't reach Supabase ({host}). Check internet, firewall, or VPN.",
+    "healthConnected": "Supabase is connected and Masrofy schema is ready.",
+    "healthMissingWallets": "Supabase connected, but wallets table is missing. Run supabase/migrations/002_wallets.sql first.",
+    "healthMissingFriendships": "Supabase connected, but friendships table is missing. Run supabase/migrations/003_friendships.sql first.",
+    "healthMissingTables": "Supabase connected, but tables are missing. Run supabase/migrations/001_init.sql first.",
+    "healthInvalidPath": "Invalid Supabase URL path. Set NEXT_PUBLIC_SUPABASE_URL to https://your-project.supabase.co without /rest/v1."
   },
   "account": {
     "pageTitle": "Settings",
@@ -947,7 +965,9 @@
     "errImageAnalyzeFailed": "Image analysis failed (status {status}). Check OPENAI_API_KEY and credits.",
     "errImageAnalyzeFailedDetail": "Image analysis failed: {detail}",
     "errImageInvalidJson": "Analysis response was not valid JSON.",
-    "errTranscriptInvalid": "Transcript is not valid for analysis."
+    "errTranscriptInvalid": "Transcript is not valid for analysis.",
+    "errReceiptType": "Attachment type not allowed. Use an image or PDF.",
+    "errReceiptTooLarge": "Attachment is larger than 5 MB."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -1153,7 +1173,13 @@
     "reconUnknownTxDesc": "Records the difference automatically as unknown income or expense.",
     "reconLogOnly": "Log only",
     "reconLogOnlyDesc": "Logs the difference in reconciliation history without changing balances.",
-    "selectParentRole": "Parent"
+    "selectParentRole": "Parent",
+    "errBalanceLockFailed": "Couldn't lock balance at {desired}. Computed after save: {verified}.",
+    "errInventoryKnownCategory": "Pick a category for the known difference.",
+    "errInventoryNoDiff": "There is no difference to record.",
+    "errInventoryAdjustmentNote": "Use a normal note, not an auto balance-update note.",
+    "errReceiptType": "Attachment type not allowed. Use an image or PDF.",
+    "errReceiptTooLarge": "Attachment is larger than 5 MB."
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",
@@ -1412,7 +1438,9 @@
     "historyEmpty": "No updates recorded yet.",
     "summaryCost": "Total invested",
     "summaryCurrent": "Current value",
-    "summaryProfit": "Profit / loss"
+    "summaryProfit": "Profit / loss",
+    "errGoldIncomplete": "Gold price response was incomplete.",
+    "profitUntil": "Until {date}"
   },
   "plan": {
     "loading": "Loading plan...",
@@ -1546,7 +1574,16 @@
     "errHorizonExpectedDayMissing": "Expected-day column is missing. Run 035_plan_expected_day.sql in the SQL editor, then save again.",
     "errHorizonWalletMissing": "Wallet column is missing. Run 037_horizon_item_wallet.sql in the SQL editor, then save again.",
     "errHorizonEndRequired": "End date is still required in the database. Run 036_horizon_open_end.sql in the SQL editor, then save again.",
-    "errSaveHorizonPlan": "Couldn't save plan mode."
+    "errSaveHorizonPlan": "Couldn't save plan mode.",
+    "errNoWallet": "No wallet available to record the amount.",
+    "errRecordDue": "Couldn't record the amount.",
+    "noteFromPlan": "From plan mode",
+    "incomeRowName": "Income",
+    "uncategorizedName": "Uncategorized",
+    "directOnCategory": "On the category itself",
+    "dueNotifyTitle": "Masrofy",
+    "dueNotifySingle": "{name} is due. Open alerts and confirm to count it this month.",
+    "dueNotifyMulti": "{count} plan items are due. Open alerts and confirm to count them this month."
   },
   "reports": {
     "loading": "Loading reports...",
@@ -2148,7 +2185,8 @@
     "inviteAccepted": "Connection request accepted.",
     "inviteDeclined": "Connection request declined.",
     "transferSent": "Transfer sent successfully.",
-    "relationshipUpdated": "Relationship updated."
+    "relationshipUpdated": "Relationship updated.",
+    "errDependentMigration031": "Dependent wallets need migration 031 applied."
   },
   "savings": {
     "loading": "Loading savings goals...",

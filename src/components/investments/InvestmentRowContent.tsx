@@ -89,7 +89,7 @@ export default function InvestmentRowContent({
         ) : latestProfitEntry ? (
           <p className="text-xs text-slate-500">
             {t("investments.latestEntry", {
-              period: formatProfitPeriod(latestProfitEntry),
+              period: formatProfitPeriod(latestProfitEntry, t),
             })}
           </p>
         ) : null}

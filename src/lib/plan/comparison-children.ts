@@ -1,8 +1,10 @@
+import type { Locale } from "@/i18n/config";
 import { compareWithTrailingNamesLast } from "@/lib/categories/display-order";
 import {
   getCategoryDescendantIds,
   getDirectChildCategories,
 } from "@/lib/categories/hierarchy";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import type { Category, PlanComparisonChildRow } from "@/lib/types/database";
 
 function sumCategoryAmounts(categoryIds: string[], amounts: Map<string, number>) {
@@ -14,7 +16,9 @@ export function buildComparisonChildren(
   categories: Category[],
   plannedByCategory: Map<string, number>,
   actualByCategory: Map<string, number>,
+  locale: Locale = "ar",
 ): PlanComparisonChildRow[] {
+  const t = translatorForLocale(locale);
   const children = getDirectChildCategories(parent.id, categories)
     .map((category) => {
       const categoryIds = [category.id, ...getCategoryDescendantIds(category.id, categories)];
@@ -46,7 +50,7 @@ export function buildComparisonChildren(
   if (directActual > 0 && children.length > 0) {
     children.unshift({
       categoryId: `${parent.id}:direct`,
-      name: "على الفئة نفسها",
+      name: t("plan.directOnCategory"),
       icon: parent.icon,
       planned: 0,
       actual: directActual,

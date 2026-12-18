@@ -104,9 +104,7 @@ export async function setWalletCurrentBalance(
   );
 
   if (Math.abs(verified - nextBalance) >= 0.02) {
-    throw new Error(
-      `تعذر تثبيت الرصيد على ${nextBalance}. المحسوب بعد الحفظ: ${verified}.`,
-    );
+    throw new Error(`wallets.errBalanceLockFailed|${nextBalance}|${verified}`);
   }
 
   return {
@@ -144,17 +142,17 @@ export async function applyWalletInventoryBalance(
 
   if (options.classification === "known") {
     if (!options.categoryId) {
-      throw new Error("اختَر فئة للفرق المعروف.");
+      throw new Error("wallets.errInventoryKnownCategory");
     }
 
     const kind = getBalanceDifferenceKind(difference, isCreditWallet(wallet));
     if (!kind) {
-      throw new Error("لا يوجد فرق لتسجيله.");
+      throw new Error("wallets.errInventoryNoDiff");
     }
 
     const note = options.note?.trim() || null;
     if (note && isBalanceAdjustmentTransaction({ note })) {
-      throw new Error("استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي.");
+      throw new Error("wallets.errInventoryAdjustmentNote");
     }
 
     const { error: insertError } = await supabase.from("transactions").insert({
@@ -190,9 +188,7 @@ export async function applyWalletInventoryBalance(
   );
 
   if (Math.abs(verified - nextBalance) >= 0.02) {
-    throw new Error(
-      `تعذر تثبيت الرصيد على ${nextBalance}. المحسوب بعد الحفظ: ${verified}.`,
-    );
+    throw new Error(`wallets.errBalanceLockFailed|${nextBalance}|${verified}`);
   }
 
   return {

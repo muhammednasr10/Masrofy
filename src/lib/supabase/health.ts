@@ -37,16 +37,15 @@ export async function checkSupabaseHealth(supabase: SupabaseClient): Promise<Sup
     const checks: Array<{ table: "wallets" | "friendships" | "categories"; missing: string }> = [
       {
         table: "wallets",
-        missing: "Supabase connected, but wallets table is missing. Run supabase/migrations/002_wallets.sql first.",
+        missing: "auth.healthMissingWallets",
       },
       {
         table: "friendships",
-        missing:
-          "Supabase connected, but friendships table is missing. Run supabase/migrations/003_friendships.sql first.",
+        missing: "auth.healthMissingFriendships",
       },
       {
         table: "categories",
-        missing: "Supabase connected, but tables are missing. Run supabase/migrations/001_init.sql first.",
+        missing: "auth.healthMissingTables",
       },
     ];
 
@@ -59,7 +58,7 @@ export async function checkSupabaseHealth(supabase: SupabaseClient): Promise<Sup
           configuredHost,
           message:
             error.code === "PGRST125"
-              ? "Invalid Supabase URL path. Set NEXT_PUBLIC_SUPABASE_URL to https://your-project.supabase.co without /rest/v1."
+              ? "auth.healthInvalidPath"
               : error.code === "PGRST205"
                 ? check.missing
                 : error.message,
@@ -70,7 +69,7 @@ export async function checkSupabaseHealth(supabase: SupabaseClient): Promise<Sup
     return {
       connected: true,
       configuredHost,
-      message: "Supabase is connected and Masrofy schema is ready.",
+      message: "auth.healthConnected",
     };
   } catch (connectionError) {
     const message =
@@ -80,7 +79,7 @@ export async function checkSupabaseHealth(supabase: SupabaseClient): Promise<Sup
       connected: false,
       configuredHost,
       message: /fetch failed|failed to fetch|enotfound|econnrefused|etimedout/i.test(message)
-        ? `تعذّر الوصول إلى Supabase (${configuredHost ?? "unknown"}). تحقق من الإنترنت أو جدار الحماية أو VPN.`
+        ? `auth.errSupabaseUnreachable|${configuredHost ?? "unknown"}`
         : message,
     };
   }

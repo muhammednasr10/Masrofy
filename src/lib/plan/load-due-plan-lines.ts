@@ -6,6 +6,7 @@ import {
   type DuePlanLine,
 } from "@/lib/plan/expected-day";
 import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, HorizonPlanItem } from "@/lib/types/database";
 
@@ -80,6 +81,17 @@ export async function loadDuePlanLines(): Promise<DuePlanLine[]> {
   return due;
 }
 
+export function buildPlanDueNotificationCopy(lines: DuePlanLine[], isArabic: boolean) {
+  const t = translatorForLocale(isArabic ? "ar" : "en");
+  return {
+    title: t("plan.dueNotifyTitle"),
+    body:
+      lines.length === 1
+        ? t("plan.dueNotifySingle", { name: lines[0]!.name })
+        : t("plan.dueNotifyMulti", { count: String(lines.length) }),
+  };
+}
+
 export async function notifyDuePlanLines(lines: DuePlanLine[], isArabic: boolean) {
   if (lines.length === 0 || !("Notification" in window) || Notification.permission !== "granted") {
     return;
@@ -91,16 +103,9 @@ export async function notifyDuePlanLines(lines: DuePlanLine[], isArabic: boolean
     return;
   }
 
-  const title = "مصروفي";
-  const body = isArabic
-    ? lines.length === 1
-      ? `ميعاد ${lines[0].name} جه. افتح التنبيهات وقول آه عشان يتحسب في الشهر.`
-      : `ميعاد ${lines.length} بنود من الخطة جه. افتح التنبيهات وقول آه عشان تتحسب في الشهر.`
-    : lines.length === 1
-      ? `${lines[0].name} is due. Open alerts and confirm to count it this month.`
-      : `${lines.length} plan items are due. Open alerts and confirm to count them this month.`;
+  const copy = buildPlanDueNotificationCopy(lines, isArabic);
   const options: NotificationOptions = {
-    body,
+    body: copy.body,
     tag: `plan-due:${today}`,
     icon: "/icons/icon-192.png",
     data: { url: "/dashboard" },
@@ -109,9 +114,9 @@ export async function notifyDuePlanLines(lines: DuePlanLine[], isArabic: boolean
     "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
 
   if (registration) {
-    await registration.showNotification(title, options);
+    await registration.showNotification(copy.title, options);
   } else {
-    new Notification(title, options);
+    new Notification(copy.title, options);
   }
 
   localStorage.setItem(NOTIFIED_KEY, today);

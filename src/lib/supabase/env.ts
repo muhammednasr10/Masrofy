@@ -44,11 +44,11 @@ export function getSupabaseUrlValidationError(rawUrl: string | undefined) {
   const normalized = normalizeSupabaseUrl(rawUrl);
 
   if (!normalized) {
-    return "NEXT_PUBLIC_SUPABASE_URL غير مُعدّ على Vercel.";
+    return "auth.errUrlMissing";
   }
 
   if (isMisconfiguredSupabaseUrl(rawUrl)) {
-    return "NEXT_PUBLIC_SUPABASE_URL يحتوي على /rest/v1 — استخدم رابط المشروع فقط مثل https://xxx.supabase.co";
+    return "auth.errUrlHasRestPath";
   }
 
   let hostname = "";
@@ -56,11 +56,11 @@ export function getSupabaseUrlValidationError(rawUrl: string | undefined) {
   try {
     hostname = new URL(normalized).hostname.toLowerCase();
   } catch {
-    return "NEXT_PUBLIC_SUPABASE_URL غير صالح.";
+    return "auth.errUrlInvalid";
   }
 
   if (!hostname.endsWith(".supabase.co")) {
-    return "NEXT_PUBLIC_SUPABASE_URL يجب أن يكون رابط Supabase (https://xxx.supabase.co) وليس رابط Vercel.";
+    return "auth.errUrlNotSupabase";
   }
 
   return null;

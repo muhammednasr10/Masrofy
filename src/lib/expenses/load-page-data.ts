@@ -7,6 +7,11 @@ import type { ExpensesPageSnapshot } from "@/lib/expenses/append-transaction";
 import { normalizeWallets } from "@/lib/wallets/normalize";
 import { deleteBalanceAdjustmentTransactions } from "@/lib/wallets/set-current-balance";
 import { sortTransactionsNewestFirst } from "@/lib/expenses/sort-transactions";
+import {
+  BALANCE_TRANSACTION_COLUMNS,
+  TRANSACTION_LIST_HARD_LIMIT,
+  transactionListLowerBound,
+} from "@/lib/transactions/query-bounds";
 
 function sliceExpensesSnapshot(
   snapshot: ExpensesPageSnapshot,
@@ -56,6 +61,8 @@ export async function loadExpensesPageData(
       // Non-fatal — page still loads.
     }
 
+    const listFrom = transactionListLowerBound(monthStart);
+
     const [
       { data: profile },
       { data: categoryRows },
@@ -69,9 +76,12 @@ export async function loadExpensesPageData(
       supabase
         .from("transactions")
         .select("*, categories(name, icon, color), wallets(name, icon, color)")
+        .gte("transaction_date", listFrom)
         .order("transaction_date", { ascending: false })
-        .order("created_at", { ascending: false }),
-      supabase.from("transactions").select("id, wallet_id, amount, type, transfer_role, transaction_date"),
+        .order("created_at", { ascending: false })
+        .limit(TRANSACTION_LIST_HARD_LIMIT),
+      // Full lean history kept for accurate balances + local append/delete.
+      supabase.from("transactions").select(BALANCE_TRANSACTION_COLUMNS),
     ]);
 
     const monthStartDay = normalizeMonthStartDay(profile?.month_start_day);

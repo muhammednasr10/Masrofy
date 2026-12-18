@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import ModalShell from "@/components/ui/ModalShell";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { getPreferredAddMethod, orderedAddMethods } from "@/lib/expenses/add-method-prefs";
@@ -71,12 +71,21 @@ export default function AddTransactionMethodModal({
   onSelect,
 }: AddTransactionMethodModalProps) {
   const t = useTranslations();
-  const preferred = useMemo(() => (open ? getPreferredAddMethod() : null), [open]);
-  const ordered = useMemo(() => orderedAddMethods(preferred), [preferred]);
+  const [preferred, setPreferred] = useState<AddTransactionMethod | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setPreferred(null);
+      return;
+    }
+    setPreferred(getPreferredAddMethod());
+  }, [open]);
 
   if (!open) {
     return null;
   }
+
+  const ordered = orderedAddMethods(preferred);
 
   const methodCopy: Record<AddTransactionMethod, { title: string; subtitle: string }> = {
     manual: {

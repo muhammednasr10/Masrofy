@@ -103,6 +103,7 @@ export default function ReportsPage() {
           id="categories"
           title={t("reports.categoriesTitle")}
           description={t("reports.categoriesDesc")}
+          summaryFirst
         >
           <CategoryBreakdownReport summary={monthSummary} currency={currency} />
         </ReportSection>
@@ -111,6 +112,7 @@ export default function ReportsPage() {
           id="wallets-activity"
           title={t("reports.walletsTitle")}
           description={t("reports.walletsDesc")}
+          summaryFirst
         >
           <WalletActivityReport rows={walletActivity} currency={currency} />
         </ReportSection>
@@ -119,6 +121,7 @@ export default function ReportsPage() {
           id="plan"
           title={t("reports.planTitle")}
           description={t("reports.planDesc")}
+          summaryFirst
         >
           <div className="space-y-6">
             <PlanOverviewCards comparison={planComparison} currency={currency} />
@@ -144,6 +147,7 @@ export default function ReportsPage() {
               id="trend"
               title={t("reports.trendTitle")}
               description={t("reports.trendDesc")}
+              summaryFirst
             >
               <MonthlyTrendReport rows={recentTrend} currency={currency} />
             </ReportSection>
@@ -152,6 +156,7 @@ export default function ReportsPage() {
               id="year"
               title={t("reports.yearTitle", { year: String(planYear) })}
               description={t("reports.yearDesc")}
+              summaryFirst
             >
               <YearlyOverviewReport overview={yearlyOverview} currency={currency} />
             </ReportSection>
@@ -160,6 +165,7 @@ export default function ReportsPage() {
               id="wealth"
               title={t("reports.wealthTitle")}
               description={t("reports.wealthDesc")}
+              summaryFirst
             >
               <div className="space-y-6">
                 <WalletsSummaryCard summary={portfolioSummary} currency={currency} />
@@ -171,6 +177,7 @@ export default function ReportsPage() {
               id="investments"
               title={t("reports.investmentsTitle")}
               description={t("reports.investmentsDesc")}
+              summaryFirst
             >
               <div className="space-y-6">
                 <InvestmentsSummaryCard
@@ -192,6 +199,7 @@ export default function ReportsPage() {
               id="reconciliation"
               title={t("reports.reconciliationTitle")}
               description={t("reports.reconciliationDesc")}
+              summaryFirst
             >
               <WalletReconciliationHistory reconciliations={reconciliations} currency={currency} />
             </ReportSection>

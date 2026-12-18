@@ -743,7 +743,16 @@
     "showTools": "Tools",
     "hideTools": "Hide tools",
     "showFilters": "Filters",
-    "hideFilters": "Hide filters"
+    "hideFilters": "Hide filters",
+    "walletDue": "Owed: {amount}",
+    "walletAvailable": "Available: {amount}",
+    "walletBalance": "Balance: {amount}",
+    "walletCustody": "Custody: {amount}",
+    "walletPersonal": "Personal available: {amount}",
+    "custodyFundingDefault": "Fund from custody",
+    "creditRepayDefault": "Credit repayment",
+    "creditHintExpense": "Spending on credit increases the amount owed.",
+    "creditHintIncome": "Income on credit counts as repayment and lowers the amount owed."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -921,7 +930,15 @@
     "attachNoExpenses": "No recent expenses on this wallet.",
     "adjustTitle": "Reduce custody claim",
     "adjustDesc": "Lower remaining without a cash move — when the money was already spent from custody.",
-    "inventoryCustodyWarn": "Actual cash ({actual}) is below custody claims ({custody}) by {shortfall}."
+    "inventoryCustodyWarn": "Actual cash ({actual}) is below custody claims ({custody}) by {shortfall}.",
+    "intentTitle": "What do you need?",
+    "receiveCardTitle": "Receive new custody",
+    "receiveCardBody": "Someone gives you money to hold. Actual wallet balance increases.",
+    "allocateCardTitle": "Allocate from existing balance",
+    "allocateCardBody": "Mark money already in the wallet as someone else’s. Balance stays; personal available drops.",
+    "showProtections": "Protection settings",
+    "hideProtections": "Hide protection settings",
+    "listTitle": "Current custody holds"
   },
   "investments": {
     "loading": "Loading investments...",
@@ -1010,7 +1027,9 @@
     "pnlColumn": "Profit/Loss",
     "walletsEmpty": "No wallets yet.",
     "creditOwed": "Owed: {amount}",
-    "creditAvailable": "Available: {amount}"
+    "creditAvailable": "Available: {amount}",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details"
   },
   "offline": {
     "offlineMessage": "You are offline — supported local saves will sync when you are back online.",
@@ -1435,7 +1454,26 @@
     "date": "Date",
     "recording": "Recording...",
     "recordPayment": "Record payment",
-    "delete": "Delete"
+    "delete": "Delete",
+    "errNameRequired": "Enter the person or organization name.",
+    "errPrincipalPositive": "Principal must be greater than zero.",
+    "errPrincipalBelowPaid": "Principal is less than the amount already paid.",
+    "errCategoryLinked": "That category is already linked to another debt.",
+    "errTableMissing": "Debts table is missing. Apply migration 038_debts.sql.",
+    "errPaymentAmount": "Enter the payment amount.",
+    "errPaymentTooLarge": "Payment is larger than the remaining balance.",
+    "errPaymentWallet": "No wallet is available to record this payment.",
+    "errPaymentFailed": "Could not record the payment.",
+    "notePayIOwe": "Debt payment: {name}",
+    "notePayOwed": "Debt collection: {name}",
+    "saved": "Debt added.",
+    "updated": "Debt updated.",
+    "deleted": "Debt deleted.",
+    "deleteConfirm": "Delete this debt? Wallet payments already recorded will remain.",
+    "errSave": "Could not save the debt.",
+    "errDelete": "Could not delete the debt.",
+    "paymentScheduled": "Payment recorded for its date. Remaining won’t drop until that day arrives.",
+    "paymentRecorded": "Payment recorded and remaining balance updated."
   },
   "friends": {
     "loading": "Loading relationships...",
@@ -1495,7 +1533,19 @@
     "relSpouse": "Spouse",
     "relChild": "Child",
     "relParent": "Parent",
-    "relSibling": "Sibling"
+    "relSibling": "Sibling",
+    "shareOpened": "Your summary sharing is on.",
+    "shareClosed": "Your summary sharing is off.",
+    "inviteSentFallback": "Connection request sent.",
+    "transferSentFallback": "Transfer sent.",
+    "inviteSentTo": "Connection request sent to {name}.",
+    "inviteRateLimited": "Search rate limit exceeded. Try again in an hour.",
+    "inviteLookupFailed": "Could not look up that user right now.",
+    "inviteNotFound": "No user was found with that email.",
+    "inviteAccepted": "Connection request accepted.",
+    "inviteDeclined": "Connection request declined.",
+    "transferSent": "Transfer sent successfully.",
+    "relationshipUpdated": "Relationship updated."
   },
   "savings": {
     "loading": "Loading savings goals...",
@@ -1529,5 +1579,28 @@
     "depositDesc": "Record an amount you saved toward this goal.",
     "amount": "Amount",
     "recordDeposit": "Record deposit"
+  },
+  "recurring": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "name": "Name",
+    "namePlaceholder": "e.g. rent, Netflix, salary",
+    "type": "Type",
+    "expense": "Expense",
+    "income": "Income",
+    "amount": "Amount",
+    "wallet": "Wallet",
+    "category": "Category",
+    "categoryOptional": "Category (optional)",
+    "frequency": "Frequency",
+    "endDateOptional": "End date (optional)",
+    "note": "Note",
+    "noteOptional": "Optional",
+    "empty": "No recurring transactions yet.",
+    "nextDue": "Next due: {date}",
+    "endsOn": " • ends {date}",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "yearly": "Yearly"
   }
 }

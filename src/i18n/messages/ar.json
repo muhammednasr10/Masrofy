@@ -743,7 +743,16 @@
     "showTools": "أدوات",
     "hideTools": "إخفاء الأدوات",
     "showFilters": "فلاتر",
-    "hideFilters": "إخفاء الفلاتر"
+    "hideFilters": "إخفاء الفلاتر",
+    "walletDue": "مستحق: {amount}",
+    "walletAvailable": "متاح: {amount}",
+    "walletBalance": "الرصيد: {amount}",
+    "walletCustody": "أمانة: {amount}",
+    "walletPersonal": "متاح شخصي: {amount}",
+    "custodyFundingDefault": "تمويل من أمانة",
+    "creditRepayDefault": "سداد كريديت",
+    "creditHintExpense": "المصروف على الكريديت يزيد المبلغ المستحق.",
+    "creditHintIncome": "الدخل على الكريديت يُعتبر سدادًا ويقلّل المستحق."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -921,7 +930,15 @@
     "attachNoExpenses": "مفيش مصروفات حديثة على المحفظة دي.",
     "adjustTitle": "تخفيض مطالبة أمانة",
     "adjustDesc": "قلّل المتبقي من غير حركة كاش — لما تكون الفلوس اتصرّفت فعلًا من الأمانة.",
-    "inventoryCustodyWarn": "الكاش الفعلي ({actual}) أقل من مطالبات الأمانة ({custody}) بعجز {shortfall}."
+    "inventoryCustodyWarn": "الكاش الفعلي ({actual}) أقل من مطالبات الأمانة ({custody}) بعجز {shortfall}.",
+    "intentTitle": "إيه اللي محتاجه؟",
+    "receiveCardTitle": "استلام أمانة جديدة",
+    "receiveCardBody": "فلوس جتلك عشان تسيبها عندك. الرصيد الفعلي يزيد.",
+    "allocateCardTitle": "تخصيص من رصيد موجود",
+    "allocateCardBody": "جزء من فلوس المحفظة فعلاً مش بتاعك. الرصيد ثابت والمتاح الشخصي يقل.",
+    "showProtections": "إعدادات الحماية",
+    "hideProtections": "إخفاء إعدادات الحماية",
+    "listTitle": "الأمانات الحالية"
   },
   "investments": {
     "loading": "جاري تحميل الاستثمارات...",
@@ -1010,7 +1027,9 @@
     "pnlColumn": "الربح/الخسارة",
     "walletsEmpty": "لا توجد محافظ بعد.",
     "creditOwed": "مستحق: {amount}",
-    "creditAvailable": "متاح: {amount}"
+    "creditAvailable": "متاح: {amount}",
+    "showDetails": "عرض التفاصيل",
+    "hideDetails": "إخفاء التفاصيل"
   },
   "offline": {
     "offlineMessage": "أنت غير متصل — الحفظ المحلي شغال للمدعوم، وهيتزامن لما النت يرجع.",
@@ -1435,7 +1454,26 @@
     "date": "التاريخ",
     "recording": "جاري التسجيل...",
     "recordPayment": "تسجيل الدفعة",
-    "delete": "حذف"
+    "delete": "حذف",
+    "errNameRequired": "اكتب اسم الجهة أو الشخص.",
+    "errPrincipalPositive": "أصل الدين لازم يكون أكبر من صفر.",
+    "errPrincipalBelowPaid": "أصل الدين أقل من المبلغ المدفوع.",
+    "errCategoryLinked": "الفئة دي مربوطة بدين تاني.",
+    "errTableMissing": "جدول الديون لسه مش موجود. نفّذ ملف 038_debts.sql في محرر SQL.",
+    "errPaymentAmount": "اكتب مبلغ الدفعة.",
+    "errPaymentTooLarge": "الدفعة أكبر من الباقي.",
+    "errPaymentWallet": "مفيش محفظة نسجل عليها الدفعة.",
+    "errPaymentFailed": "تعذر تسجيل الدفعة.",
+    "notePayIOwe": "سداد دين: {name}",
+    "notePayOwed": "تحصيل دين: {name}",
+    "saved": "تمت إضافة الدين.",
+    "updated": "تم تعديل الدين.",
+    "deleted": "تم حذف الدين.",
+    "deleteConfirm": "حذف الدين؟ الدفعات المسجلة على المحفظة هتفضل موجودة.",
+    "errSave": "تعذر حفظ الدين.",
+    "errDelete": "تعذر حذف الدين.",
+    "paymentScheduled": "اتسجلت الدفعة لميعادها. الباقي مش هينقص غير لما اليوم ييجي.",
+    "paymentRecorded": "اتسجلت الدفعة ونقص الباقي."
   },
   "friends": {
     "loading": "جاري تحميل العلاقات...",
@@ -1495,7 +1533,19 @@
     "relSpouse": "زوج / زوجة",
     "relChild": "ابن / ابنة",
     "relParent": "أب / أم",
-    "relSibling": "أخ / أخت"
+    "relSibling": "أخ / أخت",
+    "shareOpened": "اتفتحت مشاركة ملخصك.",
+    "shareClosed": "اتوقفت مشاركة ملخصك.",
+    "inviteSentFallback": "تم إرسال طلب الاتصال.",
+    "transferSentFallback": "تم إرسال التحويل.",
+    "inviteSentTo": "تم إرسال طلب اتصال إلى {name}.",
+    "inviteRateLimited": "تم تجاوز حد محاولات البحث. حاول مرة أخرى بعد ساعة.",
+    "inviteLookupFailed": "تعذّر البحث عن المستخدم الآن.",
+    "inviteNotFound": "لم يتم العثور على مستخدم بهذا البريد.",
+    "inviteAccepted": "تم قبول طلب الاتصال.",
+    "inviteDeclined": "تم رفض طلب الاتصال.",
+    "transferSent": "تم إرسال التحويل بنجاح.",
+    "relationshipUpdated": "تم تحديث العلاقة."
   },
   "savings": {
     "loading": "جاري تحميل أهداف الادّخار...",
@@ -1529,5 +1579,28 @@
     "depositDesc": "سجّل مبلغاً وفّرته نحو هذا الهدف.",
     "amount": "المبلغ",
     "recordDeposit": "تسجيل الإيداع"
+  },
+  "recurring": {
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "name": "الاسم",
+    "namePlaceholder": "مثال: إيجار، Netflix، راتب",
+    "type": "النوع",
+    "expense": "مصروف",
+    "income": "دخل",
+    "amount": "المبلغ",
+    "wallet": "المحفظة",
+    "category": "الفئة",
+    "categoryOptional": "الفئة (اختياري)",
+    "frequency": "التكرار",
+    "endDateOptional": "تاريخ الانتهاء (اختياري)",
+    "note": "ملاحظة",
+    "noteOptional": "اختياري",
+    "empty": "لا توجد عمليات متكررة بعد.",
+    "nextDue": "الموعد القادم: {date}",
+    "endsOn": " • ينتهي {date}",
+    "weekly": "أسبوعي",
+    "monthly": "شهري",
+    "yearly": "سنوي"
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 import {
@@ -12,10 +13,12 @@ import {
   sendFriendTransfer,
   updateFriendshipLink,
 } from "@/lib/friends";
+import { resolveFriendsActionFeedback } from "@/lib/friends/action-messages";
 import type { FriendActivity, Friendship, RelationshipType, Wallet, WalletTransfer } from "@/lib/types/database";
 import type { FriendWallet } from "@/lib/friends/types";
 
 export function useFriendsPage() {
+  const t = useTranslations();
   const { error, message, setError, setMessage, clearFeedback } = usePageFeedback();
 
   const [currentUserId, setCurrentUserId] = useState("");
@@ -43,6 +46,19 @@ export function useFriendsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  const applyActionResult = useCallback(
+    (result: Parameters<typeof resolveFriendsActionFeedback>[0], fallbackMessageKey?: string) => {
+      const feedback = resolveFriendsActionFeedback(result, t);
+      if (feedback.error) {
+        setError(feedback.error);
+        return false;
+      }
+      setMessage(feedback.message ?? (fallbackMessageKey ? t(fallbackMessageKey) : ""));
+      return true;
+    },
+    [setError, setMessage, t],
+  );
+
   const loadData = useCallback(async () => {
     const supabase = createClient();
     const data = await loadFriendsPageData(supabase);
@@ -68,9 +84,7 @@ export function useFriendsPage() {
   const tableFriendships = useMemo(
     () =>
       friendships.filter(
-        (friendship) =>
-          friendship.status === "accepted" ||
-          friendship.status === "pending",
+        (friendship) => friendship.status === "accepted" || friendship.status === "pending",
       ),
     [friendships],
   );
@@ -99,8 +113,7 @@ export function useFriendsPage() {
       shareMyActivity,
     });
 
-    if (result.error) {
-      setError(result.error);
+    if (!applyActionResult(result, "friends.inviteSentFallback")) {
       setSubmitting(false);
       return;
     }
@@ -108,7 +121,6 @@ export function useFriendsPage() {
     setInviteEmail("");
     setShareMyActivity(false);
     setInviteOpen(false);
-    setMessage(result.message ?? "تم إرسال طلب الاتصال.");
     setSubmitting(false);
     await loadData();
   }
@@ -122,8 +134,7 @@ export function useFriendsPage() {
     const supabase = createClient();
     const result = await respondToFriendRequest(supabase, friendshipId, status, shareBack);
 
-    if (result.error) {
-      setError(result.error);
+    if (!applyActionResult(result)) {
       return;
     }
 
@@ -132,7 +143,6 @@ export function useFriendsPage() {
       delete next[friendshipId];
       return next;
     });
-    setMessage(result.message ?? "");
     await loadData();
   }
 
@@ -143,12 +153,10 @@ export function useFriendsPage() {
       relationshipType: nextType,
     });
 
-    if (result.error) {
-      setError(result.error);
+    if (!applyActionResult(result)) {
       return;
     }
 
-    setMessage(result.message ?? "");
     await loadData();
   }
 
@@ -162,12 +170,12 @@ export function useFriendsPage() {
       addresseeId: friendship.addressee_id,
     });
 
-    if (result.error) {
-      setError(result.error);
+    if (result.error || result.errorKey) {
+      applyActionResult(result);
       return;
     }
 
-    setMessage(share ? "اتفتحت مشاركة ملخصك." : "اتوقفت مشاركة ملخصك.");
+    setMessage(share ? t("friends.shareOpened") : t("friends.shareClosed"));
     await loadData();
   }
 
@@ -185,8 +193,8 @@ export function useFriendsPage() {
     const supabase = createClient();
     const result = await loadFriendWallets(supabase, friendId);
 
-    if (result.error) {
-      setError(result.error);
+    if (result.error || result.errorKey) {
+      applyActionResult(result);
       return;
     }
 
@@ -201,8 +209,8 @@ export function useFriendsPage() {
     const supabase = createClient();
     const result = await loadFriendActivity(supabase, friendId);
 
-    if (result.error) {
-      setError(result.error);
+    if (result.error || result.errorKey) {
+      applyActionResult(result);
       return;
     }
 
@@ -223,7 +231,7 @@ export function useFriendsPage() {
       const amount = Number(row.amount) || 0;
       if (row.type === "expense") {
         expenses += amount;
-      } else if (row.type === "income") {
+      } else {
         income += amount;
       }
     }
@@ -244,15 +252,13 @@ export function useFriendsPage() {
       note: transferNote.trim() || null,
     });
 
-    if (result.error) {
-      setError(result.error);
+    if (!applyActionResult(result, "friends.transferSentFallback")) {
       setSubmitting(false);
       return;
     }
 
     setTransferAmount("");
     setTransferNote("");
-    setMessage(result.message ?? "تم إرسال التحويل.");
     setSubmitting(false);
     await loadData();
   }

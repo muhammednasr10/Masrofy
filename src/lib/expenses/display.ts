@@ -72,6 +72,11 @@ export function getSelectedWalletSnapshot(
   };
 }
 
+export function getCreditTransactionHintKey(type: Transaction["type"]) {
+  return type === "expense" ? "expenses.creditHintExpense" : "expenses.creditHintIncome";
+}
+
+/** @deprecated Prefer getCreditTransactionHintKey + t() */
 export function getCreditTransactionHint(type: Transaction["type"]) {
   if (type === "expense") {
     return "المصروف على الكريديت يزيد المبلغ المستحق.";

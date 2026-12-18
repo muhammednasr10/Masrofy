@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { debtRemaining, splitDebtPayments, summarizeDebts, type DebtDirection } from "@/lib/debts/balance";
-import { deleteDebt, recordDebtPayment, saveDebt } from "@/lib/debts/commands";
+import { deleteDebt, isDebtMessageKey, recordDebtPayment, saveDebt } from "@/lib/debts/commands";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, Debt, DebtPayment, Wallet } from "@/lib/types/database";
 
@@ -55,10 +56,21 @@ export function debtToForm(debt: Debt): DebtFormState {
 }
 
 export function useDebtsPage() {
+  const t = useTranslations();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  function translateCaught(caught: unknown, fallbackKey: string) {
+    if (caught instanceof Error && isDebtMessageKey(caught.message)) {
+      return t(caught.message);
+    }
+    if (caught instanceof Error) {
+      return caught.message;
+    }
+    return t(fallbackKey);
+  }
   const [currency, setCurrency] = useState("EGP");
   const [debts, setDebts] = useState<Debt[]>([]);
   const [payments, setPayments] = useState<DebtPayment[]>([]);
@@ -82,7 +94,7 @@ export function useDebtsPage() {
     if (debtError) {
       setError(
         debtError.code === "42P01" || debtError.message.includes("public.debts")
-          ? "جدول الديون لسه مش موجود. نفّذ ملف 038_debts.sql في محرر SQL."
+          ? t("debts.errTableMissing")
           : debtError.message,
       );
     } else {
@@ -98,7 +110,7 @@ export function useDebtsPage() {
     setCategories((categoryRows ?? []) as Category[]);
     setWallets((walletRows ?? []) as Wallet[]);
     setLoading(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -156,17 +168,17 @@ export function useDebtsPage() {
       );
       setForm(null);
       setEditingId(null);
-      setMessage(editingId ? "تم تعديل الدين." : "تمت إضافة الدين.");
+      setMessage(editingId ? t("debts.updated") : t("debts.saved"));
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "تعذر حفظ الدين.");
+      setError(translateCaught(caught, "debts.errSave"));
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleDelete(debtId: string) {
-    if (!window.confirm("حذف الدين؟ الدفعات المسجلة على المحفظة هتفضل موجودة.")) {
+    if (!window.confirm(t("debts.deleteConfirm"))) {
       return;
     }
 
@@ -174,10 +186,10 @@ export function useDebtsPage() {
 
     try {
       await deleteDebt(createClient(), debtId);
-      setMessage("تم حذف الدين.");
+      setMessage(t("debts.deleted"));
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "تعذر حذف الدين.");
+      setError(translateCaught(caught, "debts.errDelete"));
     }
   }
 
@@ -190,16 +202,22 @@ export function useDebtsPage() {
     setError(null);
 
     try {
-      await recordDebtPayment(createClient(), paymentDebt, { amount: Number(amount), paidOn });
+      await recordDebtPayment(
+        createClient(),
+        paymentDebt,
+        { amount: Number(amount), paidOn },
+        {
+          payIOwe: t("debts.notePayIOwe", { name: paymentDebt.name }),
+          payOwed: t("debts.notePayOwed", { name: paymentDebt.name }),
+        },
+      );
       setPaymentDebt(null);
       setMessage(
-        paidOn > todayKey()
-          ? "اتسجلت الدفعة لميعادها. الباقي مش هينقص غير لما اليوم ييجي."
-          : "اتسجلت الدفعة ونقص الباقي.",
+        paidOn > todayKey() ? t("debts.paymentScheduled") : t("debts.paymentRecorded"),
       );
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "تعذر تسجيل الدفعة.");
+      setError(translateCaught(caught, "debts.errPaymentFailed"));
     } finally {
       setSubmitting(false);
     }

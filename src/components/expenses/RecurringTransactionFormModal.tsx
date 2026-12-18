@@ -49,25 +49,25 @@ export default function RecurringTransactionFormModal({
           onClick={onClose}
           className="rounded-full px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100"
         >
-          إغلاق
+          {t("recurring.close")}
         </button>
       </div>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">الاسم</span>
+          <span className="text-sm font-medium text-slate-700">{t("recurring.name")}</span>
           <input
             type="text"
             required
             value={form.title}
             onChange={(event) => onChange({ ...form, title: event.target.value })}
-            placeholder="مثال: إيجار، Netflix، راتب"
+            placeholder={t("recurring.namePlaceholder")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">النوع</span>
+          <span className="text-sm font-medium text-slate-700">{t("recurring.type")}</span>
           <select
             value={form.type}
             onChange={(event) =>
@@ -75,13 +75,13 @@ export default function RecurringTransactionFormModal({
             }
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           >
-            <option value="expense">مصروف</option>
-            <option value="income">دخل</option>
+            <option value="expense">{t("recurring.expense")}</option>
+            <option value="income">{t("recurring.income")}</option>
           </select>
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">المبلغ</span>
+          <span className="text-sm font-medium text-slate-700">{t("recurring.amount")}</span>
           <input
             type="number"
             min="0.01"
@@ -94,7 +94,7 @@ export default function RecurringTransactionFormModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">المحفظة</span>
+          <span className="text-sm font-medium text-slate-700">{t("recurring.wallet")}</span>
           <WalletSelect
             wallets={wallets}
             value={form.walletId}
@@ -106,7 +106,7 @@ export default function RecurringTransactionFormModal({
 
         <label className="block space-y-2">
           <span className="text-sm font-medium text-slate-700">
-            الفئة{form.type === "income" ? " (اختياري)" : ""}
+            {form.type === "income" ? t("recurring.categoryOptional") : t("recurring.category")}
           </span>
           <CategorySearchSelect
             categories={categories}
@@ -119,7 +119,7 @@ export default function RecurringTransactionFormModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">التكرار</span>
+          <span className="text-sm font-medium text-slate-700">{t("recurring.frequency")}</span>
           <select
             value={form.frequency}
             onChange={(event) =>
@@ -132,7 +132,7 @@ export default function RecurringTransactionFormModal({
           >
             {recurringFrequencyOptions.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -153,7 +153,7 @@ export default function RecurringTransactionFormModal({
           </label>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">تاريخ الانتهاء (اختياري)</span>
+            <span className="text-sm font-medium text-slate-700">{t("recurring.endDateOptional")}</span>
             <input
               type="date"
               value={form.endDate}
@@ -164,12 +164,12 @@ export default function RecurringTransactionFormModal({
         </div>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">ملاحظة</span>
+          <span className="text-sm font-medium text-slate-700">{t("recurring.note")}</span>
           <input
             type="text"
             value={form.note}
             onChange={(event) => onChange({ ...form, note: event.target.value })}
-            placeholder="اختياري"
+            placeholder={t("recurring.noteOptional")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
@@ -191,7 +191,7 @@ export default function RecurringTransactionFormModal({
             onClick={onClose}
             className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
           >
-            إلغاء
+            {t("recurring.cancel")}
           </button>
         </div>
       </form>

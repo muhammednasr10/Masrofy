@@ -10,8 +10,11 @@ export default function DashboardWeeklyDigest({ data }: { data: DashboardData })
   const t = useTranslations();
   const { formatCurrency } = useFormat();
   const digest = useMemo(
-    () => buildWeeklyDigest(data.monthTransactions ?? []),
-    [data.monthTransactions],
+    () =>
+      buildWeeklyDigest(data.monthTransactions ?? [], new Date(), {
+        uncategorizedLabel: t("common.uncategorized"),
+      }),
+    [data.monthTransactions, t],
   );
 
   if (digest.transactionCount === 0) {

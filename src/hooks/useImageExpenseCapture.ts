@@ -118,12 +118,12 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
       if (result.transactions.length === 0) {
         setPhase("error");
         reportError("expenses.errImageNoTx");
-        setWarnings(result.warnings);
+        setWarnings(result.warnings.map((warning) => translateExpenseFeedback(warning, t)));
         return;
       }
 
-      setDrafts(prepareImageDrafts(result.transactions, categories, wallets));
-      setWarnings(result.warnings);
+      setDrafts(prepareImageDrafts(result.transactions, categories, wallets, t));
+      setWarnings(result.warnings.map((warning) => translateExpenseFeedback(warning, t)));
       setPhase("done");
     } catch (analyzeError) {
       setPhase("error");
@@ -133,7 +133,7 @@ export function useImageExpenseCapture(categories: Category[], wallets: Wallet[]
     } finally {
       setProgressPercent(null);
     }
-  }, [categories, file, reportError, wallets]);
+  }, [categories, file, reportError, t, wallets]);
 
   const updateDraft = useCallback((id: string, patch: Partial<Pick<TransactionDraftLine, "amount" | "note">>) => {
     setDrafts((current) => {

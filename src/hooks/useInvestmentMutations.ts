@@ -3,25 +3,27 @@
 import { FormEvent, useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
-import { isMissingSupabaseTableError } from "@/lib/supabase/errors";
 import type { InvestmentFormState } from "@/components/investments/InvestmentFormFields";
 import type { InvestmentProfitFormState } from "@/components/investments/InvestmentProfitModal";
 import type { InvestmentValueFormState } from "@/components/investments/InvestmentValueModal";
 import { translateMaybeInvestmentMessage } from "@/lib/investments/message-keys";
 import type { Investment, InvestmentProfitEntry, InvestmentUpdate } from "@/lib/types/database";
 import {
-  getVariableInvestmentValue,
-  sortInvestments,
-  validateInvestmentForm,
-  validateInvestmentProfitForm,
-} from "@/lib/investments";
+  addInvestmentFlow,
+  addInvestmentProfitFlow,
+  deleteInvestmentFlow,
+  deleteInvestmentProfitFlow,
+  editInvestmentFlow,
+  removeInvestmentFromList,
+  replaceInvestmentInList,
+  updateInvestmentValueFlow,
+} from "@/lib/investments/mutation-flows";
 import {
   appendSortedInvestment,
-  insertInvestment,
   mergeSortedInvestment,
-  persistInvestmentOrder,
-  updateInvestmentRecord,
+  moveInvestmentInList,
 } from "@/lib/investments/mutations";
+import { persistInvestmentOrder } from "@/lib/investments/order";
 
 type InvestmentMutationFeedback = {
   setError: (message: string | null) => void;
@@ -101,15 +103,14 @@ export function useInvestmentMutations({
   const persistOrder = useCallback(
     async (nextInvestments: Investment[]) => {
       const supabase = createClient();
-      const result = await persistInvestmentOrder(supabase, nextInvestments);
 
-      if (result.error) {
-        reportError(result.error.message);
+      try {
+        const ordered = await persistInvestmentOrder(supabase, nextInvestments);
+        setInvestments(ordered);
+      } catch (caught) {
+        reportError(caught instanceof Error ? caught.message : String(caught));
         await loadData();
-        return;
       }
-
-      setInvestments(result.investments ?? nextInvestments);
     },
     [loadData, reportError, setInvestments],
   );
@@ -119,39 +120,15 @@ export function useInvestmentMutations({
     setAdding(true);
     clearFeedback();
 
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const result = await addInvestmentFlow(createClient(), addForm, investments);
 
-    if (!user) {
-      reportError("investments.errLoginRequired");
+    if (!result.ok) {
+      reportError(result.error);
       setAdding(false);
       return;
     }
 
-    const validationError = validateInvestmentForm(addForm);
-
-    if (validationError) {
-      reportError(validationError);
-      setAdding(false);
-      return;
-    }
-
-    const { investment, error: insertError } = await insertInvestment(
-      supabase,
-      user.id,
-      addForm,
-      investments,
-    );
-
-    if (insertError || !investment) {
-      reportError(insertError?.message ?? null);
-      setAdding(false);
-      return;
-    }
-
-    setInvestments((current) => appendSortedInvestment(current, investment));
+    setInvestments((current) => appendSortedInvestment(current, result.investment));
     reportMessage("investments.msgAdded");
     closeAddModal();
     setAdding(false);
@@ -167,29 +144,16 @@ export function useInvestmentMutations({
     setSavingEdit(true);
     clearFeedback();
 
-    const validationError = validateInvestmentForm(editForm);
+    const result = await editInvestmentFlow(createClient(), editingInvestmentId, editForm);
 
-    if (validationError) {
-      reportError(validationError);
-      setSavingEdit(false);
-      return;
-    }
-
-    const supabase = createClient();
-    const { investment, error: updateError } = await updateInvestmentRecord(
-      supabase,
-      editingInvestmentId,
-      editForm,
-    );
-
-    if (updateError || !investment) {
-      reportError(updateError?.message ?? null);
+    if (!result.ok) {
+      reportError(result.error);
       setSavingEdit(false);
       return;
     }
 
     setInvestments((current) =>
-      mergeSortedInvestment(current, investment, editingInvestmentId),
+      mergeSortedInvestment(current, result.investment, editingInvestmentId),
     );
     reportMessage("investments.msgUpdated");
     closeEditModal();
@@ -204,74 +168,25 @@ export function useInvestmentMutations({
     setSavingProfit(true);
     clearFeedback();
 
-    const validationError = validateInvestmentProfitForm(profitForm);
+    const result = await addInvestmentProfitFlow(
+      createClient(),
+      profitInvestment,
+      profitForm,
+      profitEntries,
+    );
 
-    if (validationError) {
-      reportError(validationError);
+    if (!result.ok) {
+      reportError(result.error);
       setSavingProfit(false);
       return;
     }
 
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      reportError("investments.errLoginRequired");
-      setSavingProfit(false);
-      return;
-    }
-
-    const { data, error: insertError } = await supabase
-      .from("investment_profit_entries")
-      .insert({
-        user_id: user.id,
-        investment_id: profitInvestmentId,
-        profit_amount: Number(profitForm.profitAmount),
-        period_start: profitForm.periodStart.trim() || null,
-        period_end: profitForm.periodEnd,
-        note: profitForm.note.trim() || null,
-      })
-      .select("*")
-      .single();
-
-    if (insertError) {
-      if (isMissingSupabaseTableError(insertError, "investment_profit_entries")) {
-        reportError("investments.errMigration012");
-      } else {
-        reportError(insertError.message);
-      }
-      setSavingProfit(false);
-      return;
-    }
-
-    const nextEntries = [data as InvestmentProfitEntry, ...profitEntries];
     setProfitEntriesByInvestment((current) => ({
       ...current,
-      [profitInvestmentId]: nextEntries,
+      [profitInvestmentId]: result.entries,
     }));
-
-    const nextValue = getVariableInvestmentValue(profitInvestment, nextEntries);
-    const { data: updatedInvestment, error: updateError } = await supabase
-      .from("investments")
-      .update({ current_value: nextValue })
-      .eq("id", profitInvestmentId)
-      .select("*")
-      .single();
-
-    if (updateError) {
-      reportError(updateError.message);
-      setSavingProfit(false);
-      return;
-    }
-
     setInvestments((current) =>
-      sortInvestments(
-        current.map((investment) =>
-          investment.id === profitInvestmentId ? (updatedInvestment as Investment) : investment,
-        ),
-      ),
+      replaceInvestmentInList(current, profitInvestmentId, result.investment),
     );
     resetProfitForm();
     reportMessage("investments.msgProfitLogged");
@@ -284,42 +199,24 @@ export function useInvestmentMutations({
     }
 
     clearFeedback();
-    const supabase = createClient();
-    const { error: deleteError } = await supabase
-      .from("investment_profit_entries")
-      .delete()
-      .eq("id", entryId);
+    const result = await deleteInvestmentProfitFlow(
+      createClient(),
+      profitInvestment,
+      entryId,
+      profitEntries,
+    );
 
-    if (deleteError) {
-      reportError(deleteError.message);
+    if (!result.ok) {
+      reportError(result.error);
       return;
     }
 
-    const nextEntries = profitEntries.filter((entry) => entry.id !== entryId);
     setProfitEntriesByInvestment((current) => ({
       ...current,
-      [profitInvestmentId]: nextEntries,
+      [profitInvestmentId]: result.entries,
     }));
-
-    const nextValue = getVariableInvestmentValue(profitInvestment, nextEntries);
-    const { data: updatedInvestment, error: updateError } = await supabase
-      .from("investments")
-      .update({ current_value: nextValue })
-      .eq("id", profitInvestmentId)
-      .select("*")
-      .single();
-
-    if (updateError) {
-      reportError(updateError.message);
-      return;
-    }
-
     setInvestments((current) =>
-      sortInvestments(
-        current.map((investment) =>
-          investment.id === profitInvestmentId ? (updatedInvestment as Investment) : investment,
-        ),
-      ),
+      replaceInvestmentInList(current, profitInvestmentId, result.investment),
     );
     reportMessage("investments.msgEntryDeleted");
   }
@@ -329,59 +226,31 @@ export function useInvestmentMutations({
       return;
     }
 
-    const nextValue = Number(valueForm.currentValue);
-
-    if (Number.isNaN(nextValue) || nextValue < 0) {
-      reportError("investments.errCurrentValue");
-      return;
-    }
-
     setSavingValue(true);
     clearFeedback();
 
-    const supabase = createClient();
-    const previousValue = Number(valueInvestment.current_value);
+    const result = await updateInvestmentValueFlow(
+      createClient(),
+      valueInvestment,
+      valueForm.currentValue,
+      valueForm.note.trim() || null,
+    );
 
-    const { data, error: updateError } = await supabase
-      .from("investments")
-      .update({ current_value: nextValue })
-      .eq("id", valueInvestmentId)
-      .select("*")
-      .single();
-
-    if (updateError) {
-      reportError(updateError.message);
+    if (!result.ok) {
+      reportError(result.error);
       setSavingValue(false);
       return;
     }
 
-    if (previousValue !== nextValue) {
-      const { data: updateRow } = await supabase
-        .from("investment_updates")
-        .insert({
-          user_id: valueInvestment.user_id,
-          investment_id: valueInvestmentId,
-          previous_value: previousValue,
-          new_value: nextValue,
-          note: valueForm.note.trim() || null,
-        })
-        .select("*")
-        .single();
-
-      if (updateRow) {
-        setValueUpdatesByInvestment((current) => ({
-          ...current,
-          [valueInvestmentId]: [updateRow as InvestmentUpdate, ...(current[valueInvestmentId] ?? [])],
-        }));
-      }
+    if (result.updateRow) {
+      setValueUpdatesByInvestment((current) => ({
+        ...current,
+        [valueInvestmentId]: [result.updateRow!, ...(current[valueInvestmentId] ?? [])],
+      }));
     }
 
     setInvestments((current) =>
-      sortInvestments(
-        current.map((investment) =>
-          investment.id === valueInvestmentId ? (data as Investment) : investment,
-        ),
-      ),
+      replaceInvestmentInList(current, valueInvestmentId, result.investment),
     );
     reportMessage("investments.msgValueUpdated");
     closeValueModal();
@@ -389,36 +258,22 @@ export function useInvestmentMutations({
   }
 
   async function handleMoveInvestment(investmentId: string, direction: "up" | "down") {
-    const ordered = sortInvestments(investments);
-    const index = ordered.findIndex((investment) => investment.id === investmentId);
+    const nextInvestments = moveInvestmentInList(investments, investmentId, direction);
 
-    if (index === -1) {
-      return;
-    }
-
-    const targetIndex = direction === "up" ? index - 1 : index + 1;
-
-    if (targetIndex < 0 || targetIndex >= ordered.length) {
+    if (!nextInvestments) {
       return;
     }
 
     setReorderingId(investmentId);
-    const nextInvestments = [...ordered];
-    [nextInvestments[index], nextInvestments[targetIndex]] = [
-      nextInvestments[targetIndex],
-      nextInvestments[index],
-    ];
-
     await persistOrder(nextInvestments);
     setReorderingId(null);
   }
 
   async function handleDelete(id: string) {
-    const supabase = createClient();
-    const { error: deleteError } = await supabase.from("investments").delete().eq("id", id);
+    const result = await deleteInvestmentFlow(createClient(), id);
 
-    if (deleteError) {
-      reportError(deleteError.message);
+    if (!result.ok) {
+      reportError(result.error);
       return;
     }
 
@@ -434,7 +289,7 @@ export function useInvestmentMutations({
       closeValueModal();
     }
 
-    const remaining = sortInvestments(investments.filter((investment) => investment.id !== id));
+    const remaining = removeInvestmentFromList(investments, id);
     setInvestments(remaining);
     setProfitEntriesByInvestment((current) => {
       const next = { ...current };

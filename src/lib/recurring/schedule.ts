@@ -70,14 +70,14 @@ export function getDueRecurringTransactions(
 
 export function getFrequencyLabel(frequency: RecurringFrequency) {
   if (frequency === "weekly") {
-    return "أسبوعي";
+    return "recurring.weekly";
   }
 
   if (frequency === "yearly") {
-    return "سنوي";
+    return "recurring.yearly";
   }
 
-  return "شهري";
+  return "recurring.monthly";
 }
 
 export function getDueStatusLabel(
@@ -85,14 +85,14 @@ export function getDueStatusLabel(
   today = getTodayDateString(),
 ) {
   if (recurring.next_due_date === today) {
-    return "مستحق اليوم";
+    return "recurring.dueToday";
   }
 
   if (recurring.next_due_date < today) {
-    return "متأخر";
+    return "recurring.overdue";
   }
 
-  return "قادم";
+  return "recurring.upcoming";
 }
 
 export function advanceRecurringDueDate(

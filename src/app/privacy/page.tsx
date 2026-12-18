@@ -1,12 +1,8 @@
 import LegalDocumentLayout from "@/components/legal/LegalDocumentLayout";
-import { LEGAL_LAST_UPDATED, privacySections } from "@/lib/legal/content";
+import { privacySections } from "@/lib/legal/content";
 
 export default function PrivacyPage() {
   return (
-    <LegalDocumentLayout
-      title="سياسة الخصوصية"
-      lastUpdated={LEGAL_LAST_UPDATED}
-      sections={privacySections}
-    />
+    <LegalDocumentLayout titleKey="legal.privacyTitle" sections={privacySections} />
   );
 }

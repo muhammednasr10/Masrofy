@@ -51,7 +51,7 @@ export async function startVoiceSpeech(options?: {
 }): Promise<VoiceSpeechSession> {
   const Recognition = getSpeechRecognitionCtor();
   if (!Recognition) {
-    throw new Error("المتصفح مش بيدعم التعرف على الصوت. جرّب Chrome أو Edge.");
+    throw new Error("expenses.errVoiceUnsupported");
   }
 
   if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
@@ -108,10 +108,10 @@ export async function startVoiceSpeech(options?: {
 
     lastError =
       code === "not-allowed"
-        ? "المتصفح رفض الوصول للمايكروفون."
+        ? "expenses.errVoiceMicDenied"
         : code === "network"
-          ? "التعرف على الصوت محتاج إنترنت (خدمة المتصفح)."
-          : `فشل التعرف على الصوت (${code}).`;
+          ? "expenses.errVoiceNetwork"
+          : `expenses.errVoiceFailed|${code}`;
   };
 
   recognition.onend = () => {
@@ -141,7 +141,7 @@ export async function startVoiceSpeech(options?: {
   try {
     recognition.start();
   } catch {
-    throw new Error("تعذر بدء التعرف على الصوت. حدّث الصفحة وحاول تاني.");
+    throw new Error("expenses.errVoiceStartFailed");
   }
 
   return {

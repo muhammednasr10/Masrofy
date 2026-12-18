@@ -4,8 +4,6 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
-  buildRecurringPayload,
-  buildRecurringUpdatePayload,
   emptyRecurringForm,
   getDueRecurringTransactions,
   registerRecurringDueTransaction,
@@ -14,6 +12,14 @@ import {
   type RecurringFormState,
 } from "@/lib/recurring";
 import { translateMaybeRecurringMessage } from "@/lib/recurring/message-keys";
+import {
+  deleteRecurringTransaction,
+  loadRecurringTransactions,
+  saveRecurringTransaction,
+  sortRecurringsByDue,
+  toggleRecurringActive,
+  upsertSortedRecurring,
+} from "@/lib/recurring/mutations";
 import type { Category, RecurringTransaction, Transaction, Wallet } from "@/lib/types/database";
 
 export function useRecurringTransactions({
@@ -52,17 +58,13 @@ export function useRecurringTransactions({
   );
 
   const loadRecurrings = useCallback(async () => {
-    const supabase = createClient();
-    const { data, error: loadError } = await supabase
-      .from("recurring_transactions")
-      .select("*, categories(name, icon, color), wallets(name, icon, color)")
-      .order("next_due_date", { ascending: true });
+    const { recurrings: rows, error: loadError } = await loadRecurringTransactions(createClient());
 
     if (loadError) {
       reportError(loadError.message);
       setRecurrings([]);
     } else {
-      setRecurrings((data ?? []) as RecurringTransaction[]);
+      setRecurrings(rows);
     }
 
     setLoading(false);
@@ -135,34 +137,20 @@ export function useRecurringTransactions({
         return;
       }
 
-      const query = editingId
-        ? supabase
-            .from("recurring_transactions")
-            .update(buildRecurringUpdatePayload(form))
-            .eq("id", editingId)
-        : supabase.from("recurring_transactions").insert({
-            user_id: user.id,
-            ...buildRecurringPayload(form),
-          });
+      const { recurring: saved, error: saveError } = await saveRecurringTransaction(
+        supabase,
+        user.id,
+        form,
+        editingId,
+      );
 
-      const { data, error: saveError } = await query
-        .select("*, categories(name, icon, color), wallets(name, icon, color)")
-        .single();
-
-      if (saveError) {
-        reportError(saveError.message);
+      if (saveError || !saved) {
+        reportError(saveError?.message ?? null);
         setSubmitting(false);
         return;
       }
 
-      const saved = data as RecurringTransaction;
-
-      setRecurrings((current) =>
-        (editingId
-          ? current.map((item) => (item.id === editingId ? saved : item))
-          : [...current, saved]
-        ).sort((a, b) => a.next_due_date.localeCompare(b.next_due_date)),
-      );
+      setRecurrings((current) => upsertSortedRecurring(current, saved, editingId));
       reportMessage(editingId ? "recurring.msgUpdated" : "recurring.msgAdded");
       closeFormModal();
       setSubmitting(false);
@@ -190,17 +178,17 @@ export function useRecurringTransactions({
       const result = await registerRecurringDueTransaction(supabase, user.id, recurring);
 
       if (!result.ok) {
-        reportError(result.error === "already_registered" ? "recurring.errAlreadyRegistered" : result.error);
+        reportError(
+          result.error === "already_registered" ? "recurring.errAlreadyRegistered" : result.error,
+        );
         setActingId(null);
         return;
       }
 
       setRecurrings((current) =>
-        current
-          .map((item) =>
-            item.id === recurring.id ? result.updatedRecurring : item,
-          )
-          .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date)),
+        sortRecurringsByDue(
+          current.map((item) => (item.id === recurring.id ? result.updatedRecurring : item)),
+        ),
       );
 
       if (result.transaction) {
@@ -213,69 +201,70 @@ export function useRecurringTransactions({
     [onTransactionCreated, reportError, reportMessage],
   );
 
-  const skipDue = useCallback(async (recurring: RecurringTransaction) => {
-    setActingId(recurring.id);
-    setError(null);
-    setMessage(null);
+  const skipDue = useCallback(
+    async (recurring: RecurringTransaction) => {
+      setActingId(recurring.id);
+      setError(null);
+      setMessage(null);
 
-    const supabase = createClient();
-    const result = await skipRecurringDueTransaction(supabase, recurring);
+      const result = await skipRecurringDueTransaction(createClient(), recurring);
 
-    if (!result.ok) {
-      reportError(result.error);
+      if (!result.ok) {
+        reportError(result.error);
+        setActingId(null);
+        return;
+      }
+
+      setRecurrings((current) =>
+        sortRecurringsByDue(
+          current.map((item) => (item.id === recurring.id ? result.updatedRecurring : item)),
+        ),
+      );
+      reportMessage(`recurring.msgSkipped|${recurring.title}`);
       setActingId(null);
-      return;
-    }
+    },
+    [reportError, reportMessage],
+  );
 
-    setRecurrings((current) =>
-      current
-        .map((item) => (item.id === recurring.id ? result.updatedRecurring : item))
-        .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date)),
-    );
-    reportMessage(`recurring.msgSkipped|${recurring.title}`);
-    setActingId(null);
-  }, [reportError, reportMessage]);
+  const handleToggleActive = useCallback(
+    async (recurring: RecurringTransaction) => {
+      setError(null);
+      setMessage(null);
 
-  const toggleActive = useCallback(async (recurring: RecurringTransaction) => {
-    setError(null);
-    setMessage(null);
+      const { recurring: updated, error: updateError } = await toggleRecurringActive(
+        createClient(),
+        recurring,
+      );
 
-    const supabase = createClient();
-    const { data, error: updateError } = await supabase
-      .from("recurring_transactions")
-      .update({ is_active: !recurring.is_active })
-      .eq("id", recurring.id)
-      .select("*, categories(name, icon, color), wallets(name, icon, color)")
-      .single();
+      if (updateError || !updated) {
+        reportError(updateError?.message ?? null);
+        return;
+      }
 
-    if (updateError) {
-      reportError(updateError.message);
-      return;
-    }
+      setRecurrings((current) =>
+        current.map((item) => (item.id === recurring.id ? updated : item)),
+      );
+    },
+    [reportError],
+  );
 
-    setRecurrings((current) =>
-      current.map((item) => (item.id === recurring.id ? (data as RecurringTransaction) : item)),
-    );
-  }, [reportError]);
+  const handleDelete = useCallback(
+    async (id: string) => {
+      setError(null);
+      setMessage(null);
 
-  const deleteRecurring = useCallback(async (id: string) => {
-    setError(null);
-    setMessage(null);
+      const { error: deleteError } = await deleteRecurringTransaction(createClient(), id);
 
-    const supabase = createClient();
-    const { error: deleteError } = await supabase
-      .from("recurring_transactions")
-      .delete()
-      .eq("id", id);
+      if (deleteError) {
+        reportError(deleteError.message);
+        return;
+      }
 
-    if (deleteError) {
-      reportError(deleteError.message);
-      return;
-    }
-
-    setRecurrings((current) => current.filter((item) => item.id !== id));
-    reportMessage("recurring.msgDeleted");
-  }, [reportError, reportMessage]);
+      setRecurrings((current) => current.filter((item) => item.id !== id));
+      reportMessage("recurring.msgDeleted");
+    },
+    [reportError, reportMessage],
+  );
 
   return {
     recurrings,
@@ -296,8 +285,8 @@ export function useRecurringTransactions({
     handleSave,
     registerDue,
     skipDue,
-    toggleActive,
-    deleteRecurring,
+    toggleActive: handleToggleActive,
+    deleteRecurring: handleDelete,
     reload: loadRecurrings,
   };
 }

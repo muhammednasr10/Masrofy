@@ -25,7 +25,7 @@ export function parseReceiptOcrText(
   if (!text) {
     return {
       transactions: [],
-      warnings: ["مفيش نص واضح في الصورة. جرّب صورة أوضح أو أقرب للكاميرا."],
+      warnings: ["expenses.warnImageNoText"],
     };
   }
 

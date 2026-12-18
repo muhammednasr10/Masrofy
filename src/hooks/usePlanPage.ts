@@ -6,20 +6,15 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 import {
   buildPlanComparison,
-  categoryPlansFromItems,
-  categoryPlansFromTemplateItems,
-  emptyCategoryPlans,
   loadPlanPageData,
-  rollCategoryPlansToParents,
 } from "@/lib/plan";
-import { resolveMonthDraftValues } from "@/lib/plan/month-drafts";
+import { buildEffectiveCategoryPlans } from "@/lib/plan/effective-category-plans";
+import { resolveLoadedMonthDraftState } from "@/lib/plan/month-drafts-load";
 import { useAnnualPlanForm } from "@/hooks/useAnnualPlanForm";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
 import { usePlanPersistence } from "@/hooks/usePlanPersistence";
 import { useSyncCompleteListener } from "@/hooks/useSyncCompleteListener";
 import { useMonthPeriod } from "@/hooks/useMonthPeriod";
-import { getCategoryDescendantIds, getParentCategories } from "@/lib/categories/hierarchy";
-import { isExpenseCategory } from "@/lib/categories/flow";
 import { normalizeMonthStartDay } from "@/lib/calendar";
 import { emptyHorizonLine, type HorizonLineDraft } from "@/lib/plan/horizon";
 import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
@@ -101,27 +96,6 @@ export function usePlanPage() {
     setHorizonItems(bundle.horizonItems);
     setHorizonLines(horizonLinesForMonth);
 
-    function applyMonthDrafts(
-      income: string,
-      plans: Record<string, string>,
-      noteText: string,
-      monthItems: PlanItem[] | null,
-    ) {
-      const draft = resolveMonthDraftValues({
-        categories: typedCategories,
-        income,
-        plans,
-        notes: noteText,
-        monthItems,
-        horizonUsesHorizon: horizonMonth.usesHorizon,
-        horizonPlannedIncome: horizonMonth.plannedIncome,
-        horizonPlannedByCategory: horizonMonth.plannedByCategory,
-      });
-      setPlannedIncome(draft.income);
-      setCategoryPlans(draft.plans);
-      setNotes(draft.notes);
-    }
-
     setCurrency(bundle.currency);
     setMonthStartDay(normalizeMonthStartDay(bundle.monthStartDay));
     setCategories(typedCategories);
@@ -132,51 +106,27 @@ export function usePlanPage() {
     setAnnualTemplate(bundle.annualTemplate);
     setAnnualTemplateItems(bundle.annualTemplateItems);
 
-    if (bundle.planError && !bundle.plan) {
-      setError(bundle.planError);
-      setPlan(null);
-      setPlanItems([]);
-      applyMonthDrafts("", emptyCategoryPlans(typedCategories), "", null);
-      setLoading(false);
-      return;
+    const loaded = resolveLoadedMonthDraftState({
+      categories: typedCategories,
+      plan: bundle.plan,
+      planItems: bundle.planItems,
+      planError: bundle.planError,
+      annualTemplate: bundle.annualTemplate,
+      annualTemplateItems: bundle.annualTemplateItems,
+      horizonUsesHorizon: horizonMonth.usesHorizon,
+      horizonPlannedIncome: horizonMonth.plannedIncome,
+      horizonPlannedByCategory: horizonMonth.plannedByCategory,
+    });
+
+    if (loaded.planError) {
+      setError(loaded.planError);
     }
 
-    setPlan(bundle.plan);
-
-    if (!bundle.plan) {
-      setPlanItems([]);
-      if (bundle.annualTemplate) {
-        applyMonthDrafts(
-          String(bundle.annualTemplate.planned_income),
-          categoryPlansFromTemplateItems(typedCategories, bundle.annualTemplateItems),
-          bundle.annualTemplate.notes ?? "",
-          null,
-        );
-      } else {
-        applyMonthDrafts("", emptyCategoryPlans(typedCategories), "", null);
-      }
-      setLoading(false);
-      return;
-    }
-
-    const savedIncome = String(bundle.plan.planned_income);
-    const savedNotes = bundle.plan.notes ?? "";
-
-    if (bundle.planError) {
-      setError(bundle.planError);
-      setPlanItems([]);
-      applyMonthDrafts(savedIncome, emptyCategoryPlans(typedCategories), savedNotes, []);
-      setLoading(false);
-      return;
-    }
-
-    setPlanItems(bundle.planItems);
-    applyMonthDrafts(
-      savedIncome,
-      categoryPlansFromItems(typedCategories, bundle.planItems),
-      savedNotes,
-      bundle.planItems,
-    );
+    setPlan(loaded.plan);
+    setPlanItems(loaded.planItems);
+    setPlannedIncome(loaded.draft.income);
+    setCategoryPlans(loaded.draft.plans);
+    setNotes(loaded.draft.notes);
     setLoading(false);
   }, [clearFeedback, month.end, month.start, planYear, setError, setMonthStartDay]);
 
@@ -236,71 +186,11 @@ export function usePlanPage() {
     [categories, horizonLines, month.end, month.start],
   );
 
-  const effectiveCategoryPlans = useMemo(() => {
-    if (!horizonMonthLive.usesHorizon) {
-      return categoryPlans;
-    }
-
-    const next = emptyCategoryPlans(categories);
-
-    for (const [categoryId, amount] of horizonMonthLive.plannedByCategory) {
-      next[categoryId] = amount > 0 ? String(amount) : "0";
-    }
-
-    const parentBaseline = rollCategoryPlansToParents(
-      categories,
-      horizonMonthLive.plannedByCategory,
-    );
-
-    for (const [categoryId, amount] of Object.entries(parentBaseline)) {
-      if (!next[categoryId]) {
-        next[categoryId] = amount;
-      }
-    }
-
-    const explicitById = new Map(
-      planItems.map((item) => [item.category_id, Number(item.planned_amount) || 0]),
-    );
-
-    for (const [categoryId, value] of Object.entries(categoryPlans)) {
-      if (explicitById.has(categoryId)) {
-        if (value !== "") {
-          next[categoryId] = value;
-        } else {
-          next[categoryId] = String(explicitById.get(categoryId) ?? 0);
-        }
-        continue;
-      }
-
-      if (value !== "" && value !== (next[categoryId] ?? "")) {
-        next[categoryId] = value;
-      }
-    }
-
-    for (const parent of getParentCategories(categories)) {
-      if (!isExpenseCategory(parent)) {
-        continue;
-      }
-
-      const descendantIds = [...getCategoryDescendantIds(parent.id, categories)];
-
-      if (descendantIds.length === 0) {
-        continue;
-      }
-
-      if (horizonMonthLive.plannedByCategory.has(parent.id)) {
-        continue;
-      }
-
-      const childTotal = descendantIds.reduce(
-        (total, categoryId) => total + (Number(next[categoryId]) || 0),
-        0,
-      );
-      next[parent.id] = childTotal > 0 ? String(childTotal) : "0";
-    }
-
-    return next;
-  }, [categories, categoryPlans, horizonMonthLive, planItems]);
+  const effectiveCategoryPlans = useMemo(
+    () =>
+      buildEffectiveCategoryPlans(categories, categoryPlans, horizonMonthLive, planItems),
+    [categories, categoryPlans, horizonMonthLive, planItems],
+  );
 
   const wealthForecast = useMemo(
     () =>

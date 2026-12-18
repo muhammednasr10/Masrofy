@@ -41,5 +41,29 @@ export function translateExpenseFeedback(message: string, t: Translate) {
     return t(key, { count: params[0] ?? "0", hint: hintText });
   }
 
+  if (key === "expenses.errVoiceFailed") {
+    return t(key, { code: params[0] ?? "unknown" });
+  }
+
+  if (key === "expenses.warnImageRawText") {
+    return t(key, { text: params.join("|") });
+  }
+
+  if (key === "expenses.imageWalletNote") {
+    return t(key, { name: params[0] ?? "" });
+  }
+
   return t(key);
+}
+
+/** Translate note segments that may be message keys joined with " — ". */
+export function localizeExpenseNote(note: string, t: Translate) {
+  if (!note) {
+    return note;
+  }
+
+  return note
+    .split(" — ")
+    .map((part) => translateExpenseFeedback(part.trim(), t))
+    .join(" — ");
 }

@@ -60,13 +60,13 @@ export default function DueRecurringAlertsList({
                     overdue ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {statusLabel}
+                  {t(statusLabel)}
                 </span>
               </div>
 
               <p className="mt-1 text-xs text-slate-600">
                 {recurring.type === "expense" ? t("expenses.typeExpense") : t("expenses.typeIncome")}{" "}
-                • {getFrequencyLabel(recurring.frequency)} •{" "}
+                • {t(getFrequencyLabel(recurring.frequency))} •{" "}
                 {formatCurrency(Number(recurring.amount), currency)}
               </p>
 

@@ -104,10 +104,7 @@ export async function parseExpenseImage(input: {
     input.onProgress?.(100);
     return {
       ...remote,
-      warnings: [
-        ...remote.warnings,
-        "التحليل تم بالذكاء الاصطناعي. راجع المبالغ قبل الحفظ.",
-      ],
+      warnings: [...remote.warnings, "expenses.warnImageAi"],
     };
   }
 
@@ -117,9 +114,6 @@ export async function parseExpenseImage(input: {
   return {
     ...local,
     source: "local",
-    warnings: [
-      ...local.warnings,
-      "استخدمنا التحليل المحلي المجاني (ممكن يحتاج تعديل يدوي).",
-    ],
+    warnings: [...local.warnings, "expenses.warnImageLocal"],
   };
 }

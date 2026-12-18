@@ -4,17 +4,18 @@ import { FormEvent, useCallback, useState, type Dispatch, type SetStateAction } 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
-import { roundMoney } from "@/lib/utils/money";
-import {
-  buildWalletPayload,
-  calculateWalletBalance,
-  getWalletParentId,
-  sortWallets,
-  walletHasChildren,
-  type WalletFormState,
-} from "@/lib/wallets";
+import { sortWallets, type WalletFormState } from "@/lib/wallets";
 import { translateMaybeWalletMessage } from "@/lib/wallets/message-keys";
-import { setWalletCurrentBalance } from "@/lib/wallets/set-current-balance";
+import {
+  applySiblingOrderToWallets,
+  deleteWalletRecord,
+  insertWalletRecord,
+  markDefaultWallet,
+  moveWalletAmongSiblings,
+  persistWalletSiblingOrder,
+  setDefaultWalletRecord,
+  updateWalletRecordWithBalance,
+} from "@/lib/wallets/mutations";
 
 type WalletMutationFeedback = {
   setError: (message: string | null) => void;
@@ -72,34 +73,16 @@ export function useWalletMutations({
   const persistSiblingOrder = useCallback(
     async (siblings: Wallet[]) => {
       const supabase = createClient();
-      const updates = siblings.map((wallet, index) =>
-        supabase
-          .from("wallets")
-          .update({ sort_order: index + 1 })
-          .eq("id", wallet.id),
-      );
+      const result = await persistWalletSiblingOrder(supabase, siblings);
 
-      const results = await Promise.all(updates);
-      const failed = results.find((result) => result.error);
-
-      if (failed?.error) {
-        reportError(failed.error.message);
+      if (result.error) {
+        reportError(result.error.message);
         await loadData();
         return;
       }
 
       setWallets((current) =>
-        sortWallets(
-          current.map((wallet) => {
-            const siblingIndex = siblings.findIndex((item) => item.id === wallet.id);
-
-            if (siblingIndex === -1) {
-              return wallet;
-            }
-
-            return { ...wallet, sort_order: siblingIndex + 1 };
-          }),
-        ),
+        applySiblingOrderToWallets(current, result.wallets ?? siblings),
       );
     },
     [loadData, reportError, setWallets],
@@ -110,12 +93,6 @@ export function useWalletMutations({
       event.preventDefault();
       setAdding(true);
       clearFeedback();
-
-      if (addForm.parentWalletId && !addForm.cardKind) {
-        reportError("wallets.errSubCardKind");
-        setAdding(false);
-        return;
-      }
 
       const supabase = createClient();
       const {
@@ -128,34 +105,20 @@ export function useWalletMutations({
         return;
       }
 
-      const siblings = wallets.filter(
-        (wallet) => getWalletParentId(wallet) === addForm.parentWalletId,
+      const { wallet, error: insertError } = await insertWalletRecord(
+        supabase,
+        user.id,
+        addForm,
+        wallets,
       );
-      const nextSortOrder =
-        siblings.length > 0
-          ? Math.max(...siblings.map((wallet) => wallet.sort_order)) + 1
-          : wallets.length > 0
-            ? Math.max(...wallets.map((wallet) => wallet.sort_order)) + 1
-            : 1;
 
-      const { data, error: insertError } = await supabase
-        .from("wallets")
-        .insert({
-          user_id: user.id,
-          ...buildWalletPayload(addForm),
-          is_default: wallets.length === 0,
-          sort_order: nextSortOrder,
-        })
-        .select("*")
-        .single();
-
-      if (insertError) {
-        reportError(insertError.message);
+      if (insertError || !wallet) {
+        reportError(insertError?.message ?? null);
         setAdding(false);
         return;
       }
 
-      setWallets((current) => sortWallets([...current, data as Wallet]));
+      setWallets((current) => sortWallets([...current, wallet]));
       reportMessage(addForm.parentWalletId ? "wallets.msgAddedSub" : "wallets.msgAdded");
       closeAddModal();
       setAdding(false);
@@ -171,60 +134,22 @@ export function useWalletMutations({
         return;
       }
 
-      if (editForm.parentWalletId && !editForm.cardKind) {
-        reportError("wallets.errSubCardKind");
-        return;
-      }
-
       setSavingEdit(true);
       clearFeedback();
 
       const supabase = createClient();
-      const editingWallet = wallets.find((wallet) => wallet.id === editingWalletId);
-      const payload = buildWalletPayload(editForm);
-      const nextBalance = roundMoney(Number(editForm.currentBalance) || 0);
-      const recordedBalance = editingWallet
-        ? calculateWalletBalance(editingWallet, transactions, investments)
-        : nextBalance;
-      const balanceChanged =
-        editForm.walletType !== "investment" && Math.abs(nextBalance - recordedBalance) >= 0.005;
-
-      // Metadata only — never put the typed balance into opening_balance here.
-      const { opening_balance: _ignoredOpening, ...metaPayload } = payload;
-      const updateData =
-        editForm.walletType === "investment" ? payload : metaPayload;
-
-      const { error: updateError } = await supabase
-        .from("wallets")
-        .update(updateData)
-        .eq("id", editingWalletId)
-        .select("*")
-        .single();
+      const { error: updateError } = await updateWalletRecordWithBalance(supabase, {
+        editingWalletId,
+        editForm,
+        wallets,
+        transactions,
+        investments,
+      });
 
       if (updateError) {
         reportError(updateError.message);
         setSavingEdit(false);
         return;
-      }
-
-      if (balanceChanged) {
-        try {
-          await setWalletCurrentBalance(
-            supabase,
-            {
-              id: editingWalletId,
-              card_kind: editForm.cardKind,
-              opening_balance: editingWallet?.opening_balance ?? 0,
-            },
-            nextBalance,
-          );
-        } catch (caught) {
-          reportError(
-            caught instanceof Error ? caught.message : "wallets.errBalanceUpdateFailed",
-          );
-          setSavingEdit(false);
-          return;
-        }
       }
 
       await loadData({ silent: true });
@@ -248,34 +173,13 @@ export function useWalletMutations({
 
   const handleMoveWallet = useCallback(
     async (walletId: string, direction: "up" | "down") => {
-      const wallet = wallets.find((item) => item.id === walletId);
+      const nextSiblings = moveWalletAmongSiblings(wallets, walletId, direction);
 
-      if (!wallet) {
-        return;
-      }
-
-      const siblings = sortWallets(
-        wallets.filter((item) => getWalletParentId(item) === getWalletParentId(wallet)),
-      );
-      const index = siblings.findIndex((item) => item.id === walletId);
-
-      if (index === -1) {
-        return;
-      }
-
-      const targetIndex = direction === "up" ? index - 1 : index + 1;
-
-      if (targetIndex < 0 || targetIndex >= siblings.length) {
+      if (!nextSiblings) {
         return;
       }
 
       setReorderingId(walletId);
-      const nextSiblings = [...siblings];
-      [nextSiblings[index], nextSiblings[targetIndex]] = [
-        nextSiblings[targetIndex],
-        nextSiblings[index],
-      ];
-
       await persistSiblingOrder(nextSiblings);
       setReorderingId(null);
     },
@@ -297,26 +201,14 @@ export function useWalletMutations({
         return;
       }
 
-      await supabase.from("wallets").update({ is_default: false }).eq("user_id", user.id);
+      const { error } = await setDefaultWalletRecord(supabase, user.id, walletId);
 
-      const { error: walletError } = await supabase
-        .from("wallets")
-        .update({ is_default: true })
-        .eq("id", walletId);
-
-      if (walletError) {
-        reportError(walletError.message);
+      if (error) {
+        reportError(error.message);
         return;
       }
 
-      await supabase.from("profiles").update({ default_wallet_id: walletId }).eq("id", user.id);
-
-      setWallets((current) =>
-        current.map((wallet) => ({
-          ...wallet,
-          is_default: wallet.id === walletId,
-        })),
-      );
+      setWallets((current) => markDefaultWallet(current, walletId));
       reportMessage("wallets.msgDefaultSet");
     },
     [defaultWalletId, reportError, reportMessage, setWallets],
@@ -324,23 +216,15 @@ export function useWalletMutations({
 
   const handleDelete = useCallback(
     async (id: string) => {
-      if (walletHasChildren(id, wallets)) {
-        reportError("wallets.errDeleteHasChildren");
-        return;
-      }
-
-      const hasTransactions = transactions.some((transaction) => transaction.wallet_id === id);
-
-      if (hasTransactions) {
-        reportError("wallets.errDeleteHasTx");
-        return;
-      }
-
       const supabase = createClient();
-      const { error: deleteError } = await supabase.from("wallets").delete().eq("id", id);
+      const { error, remainingSiblings } = await deleteWalletRecord(supabase, {
+        id,
+        wallets,
+        transactions,
+      });
 
-      if (deleteError) {
-        reportError(deleteError.message);
+      if (error) {
+        reportError(error.message);
         return;
       }
 
@@ -348,18 +232,10 @@ export function useWalletMutations({
         closeEditModal();
       }
 
-      const deletedWallet = wallets.find((wallet) => wallet.id === id);
-      const remainingSiblings = sortWallets(
-        wallets.filter(
-          (wallet) =>
-            wallet.id !== id &&
-            getWalletParentId(wallet) ===
-              getWalletParentId(deletedWallet ?? { parent_wallet_id: null }),
-        ),
-      );
-
       setWallets((current) => current.filter((wallet) => wallet.id !== id));
-      await persistSiblingOrder(remainingSiblings);
+      if (remainingSiblings) {
+        await persistSiblingOrder(remainingSiblings);
+      }
     },
     [
       wallets,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { Category } from "@/lib/types/database";
 import {
   buildCategorySelectGroups,
@@ -26,9 +27,11 @@ export default function CategorySelect({
   required,
   disabled,
   allowEmpty = false,
-  emptyLabel = "بدون فئة",
+  emptyLabel,
 }: CategorySelectProps) {
+  const t = useTranslations();
   const groups = buildCategorySelectGroups(categories);
+  const resolvedEmptyLabel = emptyLabel ?? t("categories.noCategory");
 
   return (
     <select
@@ -38,7 +41,7 @@ export default function CategorySelect({
       disabled={disabled}
       className={className}
     >
-      {allowEmpty ? <option value="">{emptyLabel}</option> : null}
+      {allowEmpty ? <option value="">{resolvedEmptyLabel}</option> : null}
       {groups.map(({ parent, children }) =>
         children.length > 0 ? (
           <optgroup key={parent.id} label={getCategorySelectGroupLabel(parent)}>

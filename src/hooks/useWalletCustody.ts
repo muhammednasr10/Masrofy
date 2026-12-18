@@ -14,16 +14,16 @@ import {
   seedDeficitRepairForm,
   submitCustodyModal,
   toAllocationSummaries,
-  writeCustodyHardBlock,
   type CustodyFormState,
   type CustodyModalKind,
   type CustodyRow,
   type WalletCustodyDeficit,
 } from "@/lib/custody";
+import { readCashBalanceHardBlock } from "@/lib/wallets/cash-hard-block-prefs";
 import {
-  readCashBalanceHardBlock,
-  writeCashBalanceHardBlock,
-} from "@/lib/wallets/cash-hard-block-prefs";
+  hydrateSpendHardBlockPrefs,
+  persistSpendHardBlockPrefs,
+} from "@/lib/wallets/hard-block-sync";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Custody,
@@ -86,6 +86,17 @@ export function useWalletCustody({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    void (async () => {
+      const prefs = await hydrateSpendHardBlockPrefs(createClient());
+      if (!prefs) {
+        return;
+      }
+      setHardBlockState(prefs.custodyHardBlock);
+      setCashHardBlockState(prefs.cashHardBlock);
+    })();
+  }, []);
+
   const allocationSummaries = useMemo(() => toAllocationSummaries(allocations), [allocations]);
   const rows = useMemo(
     () => buildCustodyRows(custodies, allocations, allocationSummaries),
@@ -114,13 +125,23 @@ export function useWalletCustody({
   }
 
   function setHardBlock(enabled: boolean) {
-    writeCustodyHardBlock(enabled);
     setHardBlockState(enabled);
+    void persistSpendHardBlockPrefs(createClient(), {
+      cashHardBlock: cashHardBlock,
+      custodyHardBlock: enabled,
+    }).catch(() => {
+      // Local mirror already written inside persist; ignore offline/schema lag.
+    });
   }
 
   function setCashHardBlock(enabled: boolean) {
-    writeCashBalanceHardBlock(enabled);
     setCashHardBlockState(enabled);
+    void persistSpendHardBlockPrefs(createClient(), {
+      cashHardBlock: enabled,
+      custodyHardBlock: hardBlock,
+    }).catch(() => {
+      // Local mirror already written inside persist; ignore offline/schema lag.
+    });
   }
 
   async function handleSubmit() {

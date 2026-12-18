@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTour } from "@/components/guide/TourProvider";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useSearchParams, useRouter } from "@/lib/router/navigation";
 import {
   loadGuidePageData,
@@ -14,6 +15,7 @@ import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 
 export function useGuidePage() {
+  const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { startTour } = useTour();
@@ -42,7 +44,7 @@ export function useGuidePage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "تعذر تحميل الدليل.");
+          setError(loadError instanceof Error ? loadError.message : t("guide.errLoadFailed"));
         }
       } finally {
         if (!cancelled) {
@@ -80,7 +82,7 @@ export function useGuidePage() {
         router.push("/dashboard");
       }
     } catch (dismissError) {
-      setError(dismissError instanceof Error ? dismissError.message : "تعذر حفظ حالة الترحيب.");
+      setError(dismissError instanceof Error ? dismissError.message : t("guide.errWelcomeSave"));
     } finally {
       setBusy(false);
     }
@@ -96,9 +98,9 @@ export function useGuidePage() {
       await markGuideReportsAcknowledged(supabase, user.id);
       const next = await reload();
       setData(next);
-      setMessage("تم. تقدر ترجع للتقارير في أي وقت من القائمة.");
+      setMessage(t("guide.msgReportsAck"));
     } catch (ackError) {
-      setError(ackError instanceof Error ? ackError.message : "تعذر حفظ الخطوة.");
+      setError(ackError instanceof Error ? ackError.message : t("guide.errStepSave"));
     } finally {
       setBusy(false);
     }

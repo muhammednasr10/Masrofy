@@ -6,12 +6,22 @@ import type { Category, Wallet } from "@/lib/types/database";
 const runCashBalanceSpendGuard = vi.hoisted(() => vi.fn());
 const checkCashBalanceSpend = vi.hoisted(() => vi.fn());
 const readCustodyHardBlock = vi.hoisted(() => vi.fn());
+const readCashBalanceHardBlock = vi.hoisted(() => vi.fn());
+const assertWalletSpendIntegrity = vi.hoisted(() => vi.fn());
 const checkPersonalAvailableSpend = vi.hoisted(() => vi.fn());
 const runPersonalAvailableSpendGuard = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/wallets/cash-balance-guard", () => ({
   checkCashBalanceSpend,
   runCashBalanceSpendGuard,
+}));
+
+vi.mock("@/lib/wallets/cash-hard-block-prefs", () => ({
+  readCashBalanceHardBlock,
+}));
+
+vi.mock("@/lib/wallets/spend-integrity", () => ({
+  assertWalletSpendIntegrity,
 }));
 
 vi.mock("@/lib/custody/hard-block-prefs", () => ({
@@ -202,6 +212,8 @@ describe("runSingleExpenseSpendPreflight", () => {
       deficit: 0,
     });
     readCustodyHardBlock.mockReturnValue(false);
+    readCashBalanceHardBlock.mockReturnValue(false);
+    assertWalletSpendIntegrity.mockResolvedValue({ ok: true });
     runPersonalAvailableSpendGuard.mockReturnValue({ proceed: true, funding: [] });
   });
 

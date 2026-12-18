@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   applyAnnualTemplateToYear,
   categoryPlansFromTemplateItems,
@@ -50,6 +51,7 @@ export function useAnnualPlanForm({
   clearFeedback,
   setMessage,
 }: AnnualPlanFormOptions) {
+  const t = useTranslations();
   const [annualModalOpen, setAnnualModalOpen] = useState(false);
   const [annualPlannedIncome, setAnnualPlannedIncome] = useState("");
   const [annualCategoryPlans, setAnnualCategoryPlans] = useState<Record<string, string>>({});
@@ -115,10 +117,10 @@ export function useAnnualPlanForm({
 
     try {
       await saveAnnualTemplate();
-      setMessage(`تم حفظ الخطة الافتراضية لسنة ${planYear}.`);
+      setMessage(t("plan.msgAnnualSaved", { year: String(planYear) }));
       closeAnnualModal();
     } catch (saveError) {
-      setAnnualError(saveError instanceof Error ? saveError.message : "تعذر حفظ القالب.");
+      setAnnualError(saveError instanceof Error ? saveError.message : t("plan.errAnnualSave"));
     } finally {
       setAnnualSaving(false);
     }
@@ -134,10 +136,10 @@ export function useAnnualPlanForm({
       setPlannedIncome(annualPlannedIncome);
       setNotes(annualNotes);
       setCategoryPlans({ ...annualCategoryPlans });
-      setMessage("تم تطبيق الخطة الافتراضية على الشهر الحالي. احفظ لو عايز تثبتها.");
+      setMessage(t("plan.msgAnnualAppliedMonth"));
       closeAnnualModal();
     } catch (applyError) {
-      setAnnualError(applyError instanceof Error ? applyError.message : "تعذر تطبيق القالب.");
+      setAnnualError(applyError instanceof Error ? applyError.message : t("plan.errAnnualApply"));
     } finally {
       setAnnualSaving(false);
     }
@@ -160,11 +162,11 @@ export function useAnnualPlanForm({
         monthStartDay,
       );
       await loadData();
-      setMessage(`تم تطبيق الخطة الافتراضية على كل شهور ${planYear}.`);
+      setMessage(t("plan.msgAnnualAppliedYear", { year: String(planYear) }));
       closeAnnualModal();
     } catch (applyError) {
       setAnnualError(
-        applyError instanceof Error ? applyError.message : "تعذر تطبيق القالب على السنة.",
+        applyError instanceof Error ? applyError.message : t("plan.errAnnualApplyYear"),
       );
     } finally {
       setAnnualApplying(false);

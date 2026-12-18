@@ -108,7 +108,9 @@
     "importDefaultsLoading": "Importing...",
     "importDefaultsSuccess": "Imported {inserted} categories and updated {synced} matching ones.",
     "importDefaultsNothing": "All default categories are already in your list.",
-    "importDefaultsError": "Could not import default categories."
+    "importDefaultsError": "Could not import default categories.",
+    "errLoginRequired": "Sign in first.",
+    "errSaveFailed": "Couldn't save the category."
   },
   "admin": {
     "settingsTitle": "Admin",
@@ -539,7 +541,9 @@
     "balancePrivacySubtitle": "The eye on the home page can hide amounts. Choose whether revealing them requires your password.",
     "balanceRequirePassword": "Require password before showing balances",
     "balanceRequirePasswordOn": "On — the eye asks for your password first",
-    "balanceRequirePasswordOff": "Off — the eye reveals amounts immediately"
+    "balanceRequirePasswordOff": "Off — the eye reveals amounts immediately",
+    "errLoadFailed": "Couldn't load account data.",
+    "msgSaved": "Account settings saved."
   },
   "expenses": {
     "loading": "Loading transactions...",
@@ -809,7 +813,9 @@
     "errImageTooLarge": "Image is too large (4 MB max).",
     "errImageNoTx": "No clear transactions in the image. Edit manually or try a clearer photo.",
     "errImageParse": "Couldn't analyze the image.",
-    "errImageInvalid": "Invalid image file."
+    "errImageInvalid": "Invalid image file.",
+    "errCashHardBlock": "Cash balance is insufficient and hard-block is on.",
+    "errPersonalHardBlockServer": "Personal share exceeds available and hard-block is on."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -1098,7 +1104,13 @@
     "msgCategoryAdded": "Added category \"{name}\".",
     "emptyIncomeCategories": "No income categories yet. Tap “Add category” and set the type to income.",
     "emptyExpenseCategories": "No expense categories yet. Tap “Add category” to start.",
-    "emptyCategories": "No categories yet. Tap “Add category” to start."
+    "emptyCategories": "No categories yet. Tap “Add category” to start.",
+    "msgAnnualSaved": "Default plan saved for {year}.",
+    "errAnnualSave": "Couldn't save the template.",
+    "msgAnnualAppliedMonth": "Default plan applied to the current month. Save if you want to keep it.",
+    "errAnnualApply": "Couldn't apply the template.",
+    "msgAnnualAppliedYear": "Default plan applied to every month of {year}.",
+    "errAnnualApplyYear": "Couldn't apply the template to the year."
   },
   "reports": {
     "loading": "Loading reports...",
@@ -1199,7 +1211,8 @@
     "planDueToolbarLabel": "{count} planned expenses still unpaid",
     "planDueDefaultWallet": "the default wallet",
     "planDueCreditWallet": "Added to {wallet}",
-    "planDueDebitWallet": "Deducted from {wallet}"
+    "planDueDebitWallet": "Deducted from {wallet}",
+    "errRecordAmount": "Couldn't record the amount."
   },
   "alertItems": {
     "planOverBudgetTitle": "Over monthly spending plan",
@@ -1521,7 +1534,11 @@
         "title": "Plan",
         "body": "Month editor first, then advanced forecast and accounts options."
       }
-    }
+    },
+    "errLoadFailed": "Couldn't load the guide.",
+    "errWelcomeSave": "Couldn't save welcome state.",
+    "msgReportsAck": "Done. You can open reports anytime from the menu.",
+    "errStepSave": "Couldn't save this step."
   },
   "pwa": {
     "installTitle": "Install Masrofy on your device",
@@ -1773,6 +1790,14 @@
     "next": "Next",
     "submitting": "Setting up...",
     "start": "Start using Masrofy",
-    "skip": "Skip — continue from the user guide"
+    "skip": "Skip — continue from the user guide",
+    "defaultWalletName": "My main wallet",
+    "msgSetupDone": "Your account is set up.",
+    "errSetupFailed": "Couldn't finish setup.",
+    "errSkipFailed": "Couldn't skip setup."
+  },
+  "notifications": {
+    "dailySpendBody": "What did you spend today?",
+    "dailyMissedBody": "You didn't record any expenses yesterday"
   }
 }

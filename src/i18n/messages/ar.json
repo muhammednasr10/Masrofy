@@ -108,7 +108,9 @@
     "importDefaultsLoading": "جاري الاستيراد...",
     "importDefaultsSuccess": "تم استيراد {inserted} فئة وتحديث {synced} فئة مطابقة.",
     "importDefaultsNothing": "كل الفئات الافتراضية موجودة عندك بالفعل.",
-    "importDefaultsError": "تعذّر استيراد الفئات الافتراضية."
+    "importDefaultsError": "تعذّر استيراد الفئات الافتراضية.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "errSaveFailed": "تعذّر حفظ الفئة."
   },
   "admin": {
     "settingsTitle": "الإدارة",
@@ -539,7 +541,9 @@
     "balancePrivacySubtitle": "العين في الصفحة الرئيسية تقدر تخفي الأرقام. اختَر لو عايز الإظهار يطلب كلمة مرور ولا لأ.",
     "balanceRequirePassword": "طلب كلمة مرور قبل إظهار الأرصدة",
     "balanceRequirePasswordOn": "مفعّل — العين هتطلب كلمة المرور قبل الكشف",
-    "balanceRequirePasswordOff": "متوقف — العين بتكشف الأرقام مباشرة"
+    "balanceRequirePasswordOff": "متوقف — العين بتكشف الأرقام مباشرة",
+    "errLoadFailed": "تعذر تحميل بيانات الحساب.",
+    "msgSaved": "تم حفظ بيانات الحساب."
   },
   "expenses": {
     "loading": "جاري تحميل المعاملات...",
@@ -809,7 +813,9 @@
     "errImageTooLarge": "الصورة كبيرة أوي (الحد 4 ميجا).",
     "errImageNoTx": "مفيش معاملات واضحة في الصورة. عدّل يدويًا أو جرّب صورة أوضح.",
     "errImageParse": "تعذر تحليل الصورة.",
-    "errImageInvalid": "ملف الصورة غير صالح."
+    "errImageInvalid": "ملف الصورة غير صالح.",
+    "errCashHardBlock": "الرصيد النقدي غير كافٍ والمنع الصارم مفعّل.",
+    "errPersonalHardBlockServer": "المبلغ الشخصي أكبر من المتاح الشخصي والمنع الصارم مفعّل."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -1098,7 +1104,13 @@
     "msgCategoryAdded": "تمت إضافة فئة \"{name}\".",
     "emptyIncomeCategories": "مفيش فئات دخل لسه. اضغط «إضافة فئة» واختَر نوعها دخل.",
     "emptyExpenseCategories": "مفيش فئات مصاريف لسه. اضغط «إضافة فئة» للبدء.",
-    "emptyCategories": "مفيش فئات لسه. اضغط «إضافة فئة» للبدء."
+    "emptyCategories": "مفيش فئات لسه. اضغط «إضافة فئة» للبدء.",
+    "msgAnnualSaved": "تم حفظ الخطة الافتراضية لسنة {year}.",
+    "errAnnualSave": "تعذر حفظ القالب.",
+    "msgAnnualAppliedMonth": "تم تطبيق الخطة الافتراضية على الشهر الحالي. احفظ لو عايز تثبتها.",
+    "errAnnualApply": "تعذر تطبيق القالب.",
+    "msgAnnualAppliedYear": "تم تطبيق الخطة الافتراضية على كل شهور {year}.",
+    "errAnnualApplyYear": "تعذر تطبيق القالب على السنة."
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -1199,7 +1211,8 @@
     "planDueToolbarLabel": "{count} مصروف مخطط لسه متدفعش",
     "planDueDefaultWallet": "المحفظة الافتراضية",
     "planDueCreditWallet": "يتزاد على {wallet}",
-    "planDueDebitWallet": "يتخصم من {wallet}"
+    "planDueDebitWallet": "يتخصم من {wallet}",
+    "errRecordAmount": "تعذر تسجيل المبلغ."
   },
   "alertItems": {
     "planOverBudgetTitle": "تجاوزت خطة المصروفات",
@@ -1521,7 +1534,11 @@
         "title": "الخطة",
         "body": "محرر الشهر ثم الخيارات المتقدمة للتوقع والحسابات."
       }
-    }
+    },
+    "errLoadFailed": "تعذر تحميل الدليل.",
+    "errWelcomeSave": "تعذر حفظ حالة الترحيب.",
+    "msgReportsAck": "تم. تقدر ترجع للتقارير في أي وقت من القائمة.",
+    "errStepSave": "تعذر حفظ الخطوة."
   },
   "pwa": {
     "installTitle": "ثبّت مصروفي على جهازك",
@@ -1773,6 +1790,14 @@
     "next": "التالي",
     "submitting": "جاري الإعداد...",
     "start": "ابدأ استخدام مصروفي",
-    "skip": "تخطي — أكمل من دليل المستخدم"
+    "skip": "تخطي — أكمل من دليل المستخدم",
+    "defaultWalletName": "محفظتي الرئيسية",
+    "msgSetupDone": "تم إعداد حسابك بنجاح.",
+    "errSetupFailed": "تعذر إكمال الإعداد.",
+    "errSkipFailed": "تعذر تخطي الإعداد."
+  },
+  "notifications": {
+    "dailySpendBody": "انت صرفت إيه النهاردة؟",
+    "dailyMissedBody": "انت مسجلتش أى مصاريف أمس"
   }
 }

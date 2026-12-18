@@ -1,12 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import { emptyCategoryForm, insertCategory } from "@/lib/categories";
 import type { CategoryFormState } from "@/lib/categories/form";
 import type { Category } from "@/lib/types/database";
 
 export function useCategoryForm(categories: Category[], onCreated?: (category: Category) => void) {
+  const t = useTranslations();
   const [form, setForm] = useState<CategoryFormState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function useCategoryForm(categories: Category[], onCreated?: (category: C
     } = await supabase.auth.getUser();
 
     if (!user) {
-      setError("يجب تسجيل الدخول أولاً.");
+      setError(t("categories.errLoginRequired"));
       setSubmitting(false);
       return;
     }
@@ -48,7 +50,7 @@ export function useCategoryForm(categories: Category[], onCreated?: (category: C
     const result = await insertCategory(supabase, user.id, form, categories);
 
     if (result.error || !result.category) {
-      setError(result.error ?? "تعذّر حفظ الفئة.");
+      setError(result.error ?? t("categories.errSaveFailed"));
       setSubmitting(false);
       return;
     }

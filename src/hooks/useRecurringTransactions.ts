@@ -3,12 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
-import {
-  emptyRecurringForm,
-  getDueRecurringTransactions,
-  recurringToFormState,
-  type RecurringFormState,
-} from "@/lib/recurring";
+import { getDueRecurringTransactions, type RecurringFormState } from "@/lib/recurring";
 import {
   deleteRecurringAction,
   registerDueWithAuth,
@@ -16,12 +11,20 @@ import {
   skipDueAction,
   toggleActiveAction,
 } from "@/lib/recurring/auth-actions";
+import {
+  initialRecurringFormState,
+  recurringFormModalAddState,
+  recurringFormModalClosedState,
+  recurringFormModalEditState,
+} from "@/lib/recurring/form-modal-state";
 import { translateMaybeRecurringMessage } from "@/lib/recurring/message-keys";
 import {
-  loadRecurringTransactions,
-  sortRecurringsByDue,
-  upsertSortedRecurring,
-} from "@/lib/recurring/mutations";
+  applyDueResultToList,
+  dropRecurringFromList,
+  replaceRecurringInList,
+  upsertRecurringInList,
+} from "@/lib/recurring/mutation-side-effects";
+import { loadRecurringTransactions } from "@/lib/recurring/mutations";
 import type { Category, RecurringTransaction, Transaction, Wallet } from "@/lib/types/database";
 
 export function useRecurringTransactions({
@@ -34,6 +37,7 @@ export function useRecurringTransactions({
   defaultWalletId: string;
   onTransactionCreated?: (transaction: Transaction) => void;
 }) {
+  const defaultCategoryId = categories[0]?.id ?? "";
   const [recurrings, setRecurrings] = useState<RecurringTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +45,7 @@ export function useRecurringTransactions({
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<RecurringFormState>(() =>
-    emptyRecurringForm(defaultWalletId, categories[0]?.id ?? ""),
+    initialRecurringFormState(defaultWalletId, defaultCategoryId),
   );
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -78,10 +82,11 @@ export function useRecurringTransactions({
 
   useEffect(() => {
     if (!showFormModal) {
-      setEditingId(null);
-      setForm(emptyRecurringForm(defaultWalletId, categories[0]?.id ?? ""));
+      const reset = recurringFormModalClosedState(defaultWalletId, defaultCategoryId);
+      setEditingId(reset.editingId);
+      setForm(reset.form);
     }
-  }, [showFormModal, defaultWalletId, categories]);
+  }, [showFormModal, defaultWalletId, defaultCategoryId]);
 
   const dueRecurrings = useMemo(() => getDueRecurringTransactions(recurrings), [recurrings]);
   const activeRecurrings = useMemo(
@@ -92,16 +97,18 @@ export function useRecurringTransactions({
   const openFormModal = useCallback(() => {
     setError(null);
     setMessage(null);
-    setEditingId(null);
-    setForm(emptyRecurringForm(defaultWalletId, categories[0]?.id ?? ""));
+    const next = recurringFormModalAddState(defaultWalletId, defaultCategoryId);
+    setEditingId(next.editingId);
+    setForm(next.form);
     setShowFormModal(true);
-  }, [defaultWalletId, categories]);
+  }, [defaultWalletId, defaultCategoryId]);
 
   const openEditModal = useCallback((recurring: RecurringTransaction) => {
     setError(null);
     setMessage(null);
-    setEditingId(recurring.id);
-    setForm(recurringToFormState(recurring));
+    const next = recurringFormModalEditState(recurring);
+    setEditingId(next.editingId);
+    setForm(next.form);
     setShowFormModal(true);
   }, []);
 
@@ -128,7 +135,7 @@ export function useRecurringTransactions({
         return;
       }
 
-      setRecurrings((current) => upsertSortedRecurring(current, saved, editingId));
+      setRecurrings((current) => upsertRecurringInList(current, saved, editingId));
       reportMessage(editingId ? "recurring.msgUpdated" : "recurring.msgAdded");
       closeFormModal();
       setSubmitting(false);
@@ -151,9 +158,7 @@ export function useRecurringTransactions({
       }
 
       setRecurrings((current) =>
-        sortRecurringsByDue(
-          current.map((item) => (item.id === recurring.id ? result.updatedRecurring : item)),
-        ),
+        applyDueResultToList(current, recurring.id, result.updatedRecurring),
       );
 
       if (result.transaction) {
@@ -181,9 +186,7 @@ export function useRecurringTransactions({
       }
 
       setRecurrings((current) =>
-        sortRecurringsByDue(
-          current.map((item) => (item.id === recurring.id ? result.updatedRecurring : item)),
-        ),
+        applyDueResultToList(current, recurring.id, result.updatedRecurring),
       );
       reportMessage(`recurring.msgSkipped|${recurring.title}`);
       setActingId(null);
@@ -206,9 +209,7 @@ export function useRecurringTransactions({
         return;
       }
 
-      setRecurrings((current) =>
-        current.map((item) => (item.id === recurring.id ? updated : item)),
-      );
+      setRecurrings((current) => replaceRecurringInList(current, recurring.id, updated));
     },
     [reportError],
   );
@@ -225,7 +226,7 @@ export function useRecurringTransactions({
         return;
       }
 
-      setRecurrings((current) => current.filter((item) => item.id !== id));
+      setRecurrings((current) => dropRecurringFromList(current, id));
       reportMessage("recurring.msgDeleted");
     },
     [reportError, reportMessage],

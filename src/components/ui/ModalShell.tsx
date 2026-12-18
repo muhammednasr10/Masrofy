@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 type ModalShellProps = {
   children: ReactNode;
@@ -19,6 +20,7 @@ export default function ModalShell({
   zIndexClassName = "z-[80]",
   dialog = false,
 }: ModalShellProps) {
+  const t = useTranslations();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function ModalShell({
         type="button"
         className="absolute inset-0 bg-slate-900/40"
         onClick={onClose}
-        aria-label="إغلاق"
+        aria-label={t("common.closeAria")}
       />
       <section
         className={`relative w-full overflow-x-hidden overflow-y-auto overscroll-contain border border-white bg-white shadow-2xl ${

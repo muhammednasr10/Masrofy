@@ -13,3 +13,4 @@ export * from "@/lib/wallets/set-current-balance";
 export * from "@/lib/wallets/transfer";
 export * from "@/lib/wallets/transfer-service";
 export * from "@/lib/wallets/view-prefs";
+export * from "@/lib/wallets/mutations";

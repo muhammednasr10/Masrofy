@@ -44,7 +44,10 @@
     "currencyKWD": "Kuwaiti dinar (KWD)",
     "currencyUSD": "US dollar (USD)",
     "currencyEUR": "Euro (EUR)",
-    "uncategorized": "Category"
+    "uncategorized": "Category",
+    "closeAria": "Close",
+    "moveUpAria": "Move up",
+    "moveDownAria": "Move down"
   },
   "nav": {
     "dashboard": "Dashboard",

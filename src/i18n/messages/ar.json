@@ -44,7 +44,10 @@
     "currencyKWD": "دينار كويتي (KWD)",
     "currencyUSD": "دولار أمريكي (USD)",
     "currencyEUR": "يورو (EUR)",
-    "uncategorized": "فئة"
+    "uncategorized": "فئة",
+    "closeAria": "إغلاق",
+    "moveUpAria": "تحريك لأعلى",
+    "moveDownAria": "تحريك لأسفل"
   },
   "nav": {
     "dashboard": "الرئيسية",

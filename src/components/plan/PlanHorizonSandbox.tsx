@@ -8,15 +8,14 @@ import { PlanOverviewEmptyState } from "@/components/plan/overview/PlanOverviewP
 import { usePlanOverviewRange } from "@/components/plan/overview/usePlanOverviewRange";
 import type { PlanOverviewPanelProps } from "@/components/plan/overview/planOverviewProps";
 import {
-  buildAccountsCashflowComparison,
-  projectOpeningThroughPeriods,
-} from "@/lib/plan/accounts-cashflow";
-import { buildPlanOverviewPeriodRows } from "@/lib/plan/overview-rates";
-import {
-  overviewPeriodKey,
-  parseMoneyInput,
-  type PeriodOverride,
-} from "@/lib/plan/overview-sandbox";
+  buildSandboxActualPeriods,
+  buildSandboxBaseRows,
+  buildSandboxCashflowRows,
+  buildSandboxEditedPeriods,
+  nextSandboxPeriodOverride,
+  resolveSandboxOpening,
+} from "@/lib/plan/sandbox-derived";
+import type { PeriodOverride } from "@/lib/plan/overview-sandbox";
 import { formatCurrency } from "@/lib/utils/format";
 
 export default function PlanHorizonSandbox({
@@ -61,147 +60,83 @@ export default function PlanHorizonSandbox({
     }
   }, [currentMonthStart, rangeStart, setRangeStart]);
 
-  const baseRows = useMemo(() => {
-    if (!rangeReady) {
-      return [];
-    }
-
-    const rows = buildPlanOverviewPeriodRows({
+  const baseRows = useMemo(
+    () =>
+      buildSandboxBaseRows({
+        categories,
+        lines,
+        plannedMonthlyIncome,
+        currentMonthStart,
+        rangeReady,
+        rangeStart,
+        rangeEnd,
+        currentMonthPlannedIncome,
+        currentMonthPlannedExpense,
+      }),
+    [
       categories,
+      currentMonthPlannedExpense,
+      currentMonthPlannedIncome,
+      currentMonthStart,
       lines,
       plannedMonthlyIncome,
-      view: "monthly",
-      rangeStart,
       rangeEnd,
-    });
-
-    return rows.map((row) => {
-      if (
-        row.start !== currentMonthStart ||
-        currentMonthPlannedIncome == null ||
-        currentMonthPlannedExpense == null
-      ) {
-        return row;
-      }
-
-      return {
-        ...row,
-        income: currentMonthPlannedIncome,
-        expense: currentMonthPlannedExpense,
-        difference: currentMonthPlannedIncome - currentMonthPlannedExpense,
-      };
-    });
-  }, [
-    categories,
-    currentMonthPlannedExpense,
-    currentMonthPlannedIncome,
-    currentMonthStart,
-    lines,
-    plannedMonthlyIncome,
-    rangeEnd,
-    rangeReady,
-    rangeStart,
-  ]);
+      rangeReady,
+      rangeStart,
+    ],
+  );
 
   useEffect(() => {
     setOverrides({});
   }, [rangeStart, rangeEnd]);
 
   const editedPeriods = useMemo(
-    () =>
-      baseRows.map((row) => {
-        const override = sandboxMode ? overrides[overviewPeriodKey(row)] : undefined;
-        return {
-          label: row.label,
-          start: row.start,
-          end: row.end,
-          income: override ? override.income : row.income,
-          expense: override ? override.expense : row.expense,
-        };
-      }),
+    () => buildSandboxEditedPeriods(baseRows, overrides, sandboxMode),
     [baseRows, overrides, sandboxMode],
   );
 
-  const openingForRange = useMemo(() => {
-    if (!rangeReady || editedPeriods.length === 0) {
-      return openingBalance;
-    }
-
-    if (rangeStart <= currentMonthStart) {
-      return openingBalance;
-    }
-
-    const bridge = buildPlanOverviewPeriodRows({
+  const openingForRange = useMemo(
+    () =>
+      resolveSandboxOpening({
+        rangeReady,
+        editedPeriodCount: editedPeriods.length,
+        rangeStart,
+        currentMonthStart,
+        openingBalance,
+        categories,
+        lines,
+        plannedMonthlyIncome,
+        currentMonthPlannedIncome,
+        currentMonthPlannedExpense,
+      }),
+    [
       categories,
+      currentMonthPlannedExpense,
+      currentMonthPlannedIncome,
+      currentMonthStart,
+      editedPeriods.length,
       lines,
+      openingBalance,
       plannedMonthlyIncome,
-      view: "monthly",
-      rangeStart: currentMonthStart,
-      rangeEnd: rangeStart,
-    }).filter((row) => row.end < rangeStart);
+      rangeReady,
+      rangeStart,
+    ],
+  );
 
-    const bridged = bridge.map((row) => {
-      if (
-        row.start === currentMonthStart &&
-        currentMonthPlannedIncome != null &&
-        currentMonthPlannedExpense != null
-      ) {
-        return {
-          label: row.label,
-          start: row.start,
-          end: row.end,
-          income: currentMonthPlannedIncome,
-          expense: currentMonthPlannedExpense,
-        };
-      }
-
-      return {
-        label: row.label,
-        start: row.start,
-        end: row.end,
-        income: row.income,
-        expense: row.expense,
-      };
-    });
-
-    return projectOpeningThroughPeriods(bridged, openingBalance);
-  }, [
-    categories,
-    currentMonthPlannedExpense,
-    currentMonthPlannedIncome,
-    currentMonthStart,
-    editedPeriods.length,
-    lines,
-    openingBalance,
-    plannedMonthlyIncome,
-    rangeEnd,
-    rangeReady,
-    rangeStart,
-  ]);
-
-  const actualPeriods = useMemo(() => {
-    if (rangeStart > currentMonthStart || rangeEnd < currentMonthStart) {
-      return [];
-    }
-
-    return [
-      {
-        start: currentMonthStart,
-        income: actualMonthIncome,
-        expense: actualMonthExpense,
-      },
-    ];
-  }, [
-    actualMonthExpense,
-    actualMonthIncome,
-    currentMonthStart,
-    rangeEnd,
-    rangeStart,
-  ]);
+  const actualPeriods = useMemo(
+    () =>
+      buildSandboxActualPeriods({
+        rangeStart,
+        rangeEnd,
+        currentMonthStart,
+        actualMonthIncome,
+        actualMonthExpense,
+      }),
+    [actualMonthExpense, actualMonthIncome, currentMonthStart, rangeEnd, rangeStart],
+  );
 
   const rows = useMemo(
-    () =>
-      buildAccountsCashflowComparison(editedPeriods, openingForRange, actualPeriods),
+    () => buildSandboxCashflowRows(editedPeriods, openingForRange, actualPeriods),
     [actualPeriods, editedPeriods, openingForRange],
   );
 
@@ -223,23 +158,9 @@ export default function PlanHorizonSandbox({
       return;
     }
 
-    const value = parseMoneyInput(raw);
-    const key = `${start}:${end}`;
-    const base = baseRows.find((item) => overviewPeriodKey(item) === key);
-
-    if (!base) {
-      return;
-    }
-
     setOverrides((prev) => {
-      const current = prev[key] ?? { income: base.income, expense: base.expense };
-      return {
-        ...prev,
-        [key]: {
-          ...current,
-          [field]: value,
-        },
-      };
+      const next = nextSandboxPeriodOverride(baseRows, prev, start, end, field, raw);
+      return next ?? prev;
     });
   }
 
@@ -249,9 +170,7 @@ export default function PlanHorizonSandbox({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold text-slate-900">{t("plan.tabs.accounts")}</h2>
           <p className="text-sm text-slate-500">
-            {sandboxMode
-              ? t("plan.sandboxDescActive")
-              : t("plan.sandboxDescIdle")}
+            {sandboxMode ? t("plan.sandboxDescActive") : t("plan.sandboxDescIdle")}
           </p>
         </div>
         {sandboxMode ? (

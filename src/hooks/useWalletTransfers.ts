@@ -3,6 +3,10 @@
 import { FormEvent, useCallback, useState } from "react";
 import { checkPersonalAvailableSpend } from "@/lib/custody/personal-available-warning";
 import { runPersonalAvailableSpendGuard } from "@/lib/custody/run-spend-guard";
+import {
+  checkCashBalanceSpend,
+  runCashBalanceSpendGuard,
+} from "@/lib/wallets/cash-balance-guard";
 import { createClient } from "@/lib/supabase/client";
 import {
   prefillCreditRepayForm,
@@ -93,6 +97,24 @@ export function useWalletTransfers({
       const { data: allocationRows } = await supabase
         .from("custody_wallet_balances")
         .select("custody_id, wallet_id, amount_remaining");
+      const transferAmount = Number(transferForm.amount);
+      const formatAmount = (value: number) => formatCurrency(value, currency);
+      const cashCheck = checkCashBalanceSpend({
+        wallet: fromWallet,
+        transactions,
+        amount: transferAmount,
+      });
+      if (
+        !runCashBalanceSpendGuard({
+          check: cashCheck,
+          formatAmount,
+          locale: "ar",
+        })
+      ) {
+        setTransferring(false);
+        return;
+      }
+
       const allocations = (allocationRows ?? []).map((row) => ({
         custody_id: row.custody_id as string,
         wallet_id: row.wallet_id as string,
@@ -102,14 +124,14 @@ export function useWalletTransfers({
         wallet: fromWallet,
         transactions,
         allocations,
-        amount: Number(transferForm.amount),
+        amount: transferAmount,
       });
 
       if (check.exceeds) {
         const prompted = runPersonalAvailableSpendGuard({
           check,
           options: [],
-          formatAmount: (value) => formatCurrency(value, currency),
+          formatAmount,
           locale: "ar",
         });
         if (!prompted.proceed) {

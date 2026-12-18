@@ -74,6 +74,8 @@ export default function WalletsPage() {
         movementsByCustody={page.custodyMovementsByCustody}
         hardBlock={page.custodyHardBlock}
         onHardBlockChange={page.setCustodyHardBlock}
+        cashHardBlock={page.cashHardBlock}
+        onCashHardBlockChange={page.setCashHardBlock}
         onReceive={page.openCustodyReceive}
         onAllocate={page.openCustodyAllocate}
         onReturn={page.openCustodyReturn}

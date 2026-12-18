@@ -18,6 +18,10 @@ import {
   type CustodyRow,
   type WalletCustodyDeficit,
 } from "@/lib/custody";
+import {
+  readCashBalanceHardBlock,
+  writeCashBalanceHardBlock,
+} from "@/lib/wallets/cash-balance-guard";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Custody,
@@ -57,6 +61,7 @@ export function useWalletCustody({
     Array<Pick<Transaction, "id" | "amount" | "note" | "transaction_date" | "wallet_id">>
   >([]);
   const [hardBlock, setHardBlockState] = useState(() => readCustodyHardBlock());
+  const [cashHardBlock, setCashHardBlockState] = useState(() => readCashBalanceHardBlock());
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [modalKind, setModalKind] = useState<CustodyModalKind>(null);
@@ -110,6 +115,11 @@ export function useWalletCustody({
     setHardBlockState(enabled);
   }
 
+  function setCashHardBlock(enabled: boolean) {
+    writeCashBalanceHardBlock(enabled);
+    setCashHardBlockState(enabled);
+  }
+
   async function handleSubmit() {
     if (!modalKind) {
       return;
@@ -151,6 +161,8 @@ export function useWalletCustody({
     recentExpenses,
     hardBlock,
     setHardBlock,
+    cashHardBlock,
+    setCashHardBlock,
     allocations: allocationSummaries,
     openReceive: () => openModal("receive"),
     openAllocate: () => openModal("allocate"),

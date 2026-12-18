@@ -1,4 +1,5 @@
 export * from "@/lib/wallets/balance";
+export * from "@/lib/wallets/cash-balance-guard";
 export * from "@/lib/wallets/display";
 export * from "@/lib/wallets/form";
 export * from "@/lib/wallets/hierarchy";

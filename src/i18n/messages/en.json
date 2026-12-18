@@ -879,6 +879,8 @@
     "adjustClaimAction": "Reduce claim",
     "hardBlockLabel": "Hard block: disallow spending above personal available",
     "hardBlockHint": "When on, you must fund from custody or lower the amount — no “continue anyway”.",
+    "cashHardBlockLabel": "Hard block: disallow negative cash balance",
+    "cashHardBlockHint": "Without it: you’ll be asked (OK = allow negative, Cancel = stop). With it: the action is blocked entirely.",
     "movementsTitle": "Recent movements",
     "movementsEmpty": "No movements recorded.",
     "movementsShow": "Show log",

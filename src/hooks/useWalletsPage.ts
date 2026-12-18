@@ -148,6 +148,8 @@ export function useWalletsPage() {
     custodyRecentExpenses: custody.recentExpenses,
     custodyHardBlock: custody.hardBlock,
     setCustodyHardBlock: custody.setHardBlock,
+    cashHardBlock: custody.cashHardBlock,
+    setCashHardBlock: custody.setCashHardBlock,
     custodyModalKind: custody.modalKind,
     custodyForm: custody.form,
     custodySubmitting: custody.submitting,

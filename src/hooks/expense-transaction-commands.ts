@@ -36,6 +36,10 @@ import { readCustodyHardBlock } from "@/lib/custody/hard-block-prefs";
 import { runPersonalAvailableSpendGuard } from "@/lib/custody/run-spend-guard";
 import { getLoanCategoryKind, isLoanLinkedCategory } from "@/lib/debts/loan-categories";
 import { applyLoanCategoryTransaction } from "@/lib/debts/loan-from-transaction";
+import {
+  checkCashBalanceSpend,
+  runCashBalanceSpendGuard,
+} from "@/lib/wallets/cash-balance-guard";
 import { formatCurrency } from "@/lib/utils/format";
 
 type BalanceTransaction = Pick<
@@ -143,8 +147,40 @@ export async function submitExpenseTransaction(
     }
 
     let resolvedFunding: CustodyFundingReadyLine[] = context.custodyFunding ?? [];
+    const formatAmount = (value: number) => formatCurrency(value, context.data.currency);
+    const wallet = context.data.wallets.find((item) => item.id === context.walletId);
 
     if (context.type === "expense" && !custodyKind) {
+      const editingExpense =
+        isEditing && context.editingTransactionId
+          ? context.data.transactions.find((row) => row.id === context.editingTransactionId)
+          : null;
+      let cashSpendAmount = Number(context.amount);
+      if (
+        editingExpense &&
+        editingExpense.type === "expense" &&
+        editingExpense.wallet_id === context.walletId
+      ) {
+        // Balance already includes the old expense — only the delta can deepen a deficit.
+        cashSpendAmount = Math.max(0, Number(context.amount) - Number(editingExpense.amount));
+      }
+
+      const cashCheck = checkCashBalanceSpend({
+        wallet,
+        transactions: context.data.balanceTransactions as Transaction[],
+        amount: cashSpendAmount,
+      });
+      if (
+        !runCashBalanceSpendGuard({
+          check: cashCheck,
+          formatAmount,
+          locale: "ar",
+        })
+      ) {
+        context.setSubmitting(false);
+        return;
+      }
+
       const { data: allocationRows } = await supabase
         .from("custody_wallet_balances")
         .select("custody_id, wallet_id, amount_remaining");
@@ -160,7 +196,6 @@ export async function submitExpenseTransaction(
         Number(context.amount),
         sumCustodyFunding(resolvedFunding),
       );
-      const wallet = context.data.wallets.find((item) => item.id === context.walletId);
       const check = checkPersonalAvailableSpend({
         wallet,
         transactions: context.data.balanceTransactions as Transaction[],
@@ -181,7 +216,7 @@ export async function submitExpenseTransaction(
         const prompted = runPersonalAvailableSpendGuard({
           check,
           options,
-          formatAmount: (value) => formatCurrency(value, context.data.currency),
+          formatAmount,
           locale: "ar",
         });
         if (!prompted.proceed) {
@@ -483,6 +518,37 @@ export async function saveExpenseLines(
       note: line.note,
       transaction_date: line.transactionDate || context.transactionDate,
     }));
+
+    const spendByWallet = new Map<string, number>();
+    for (const line of lines) {
+      if (line.type !== "expense") {
+        continue;
+      }
+      const category = line.categoryId ? categoryById.get(line.categoryId) : null;
+      if (isCustodyLinkedCategory(category)) {
+        continue;
+      }
+      const walletId = line.walletId || context.walletId;
+      spendByWallet.set(walletId, (spendByWallet.get(walletId) ?? 0) + Number(line.amount));
+    }
+    for (const [walletId, spendAmount] of spendByWallet) {
+      const wallet = context.data.wallets.find((row) => row.id === walletId) ?? null;
+      const cashCheck = checkCashBalanceSpend({
+        wallet,
+        transactions: context.data.balanceTransactions as Transaction[],
+        amount: spendAmount,
+      });
+      if (
+        !runCashBalanceSpendGuard({
+          check: cashCheck,
+          formatAmount: (value) => formatCurrency(value, context.data.currency),
+          locale: "ar",
+        })
+      ) {
+        context.setSubmitting(false);
+        return;
+      }
+    }
 
     const hasCustodyFunding = lines.some((line) => (line.custodyFunding?.length ?? 0) > 0);
 

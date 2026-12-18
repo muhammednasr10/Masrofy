@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import PageLoading from "@/components/ui/PageLoading";
 import { createClient } from "@/lib/supabase/client";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const navigate = useNavigate();
   const [allowed, setAllowed] = useState(false);
 
@@ -30,13 +32,14 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   if (!allowed) {
-    return <PageLoading label="جاري التحقق من تسجيل الدخول..." />;
+    return <PageLoading label={t("common.checkingAuth")} />;
   }
 
   return children;
 }
 
 export function GuestOnly({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const navigate = useNavigate();
   const [allowed, setAllowed] = useState(false);
 
@@ -63,13 +66,14 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   if (!allowed) {
-    return <PageLoading label="جاري التحميل..." />;
+    return <PageLoading label={t("common.loading")} />;
   }
 
   return children;
 }
 
 export function AdminGuard({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const navigate = useNavigate();
   const [allowed, setAllowed] = useState(false);
 
@@ -111,7 +115,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   if (!allowed) {
-    return <PageLoading label="جاري التحقق من الصلاحية..." />;
+    return <PageLoading label={t("common.checkingAdmin")} />;
   }
 
   return children;

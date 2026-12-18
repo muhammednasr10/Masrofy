@@ -1,6 +1,7 @@
 "use client";
 
 import WalletSelect from "@/components/wallets/WalletSelect";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { categoryHasChildren } from "@/lib/categories/hierarchy";
 import {
   defaultHorizonEndDate,
@@ -17,18 +18,6 @@ import { lineDatesReady } from "@/lib/plan/full-plan-rows";
 import type { MonthAmountOverride } from "@/lib/plan/month-overrides";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Category, Wallet } from "@/lib/types/database";
-
-const CADENCE_LABELS: Record<HorizonCadence, string> = {
-  daily: "يومي",
-  weekly: "أسبوعي",
-  monthly: "شهري",
-  yearly: "سنوي",
-};
-
-const CERTAINTY_LABELS: Record<HorizonCertainty, string> = {
-  confirmed: "مؤكد",
-  contingent: "محتمل",
-};
 
 export default function FullPlanRow({
   category,
@@ -57,6 +46,17 @@ export default function FullPlanRow({
   onToggleParent: (categoryId: string) => void;
   onLineChange: (categoryId: string, patch: Partial<HorizonLineDraft>) => void;
 }) {
+  const t = useTranslations();
+  const cadenceLabels: Record<HorizonCadence, string> = {
+    daily: t("plan.freqDaily"),
+    weekly: t("plan.freqWeekly"),
+    monthly: t("plan.freqMonthly"),
+    yearly: t("plan.freqYearly"),
+  };
+  const certaintyLabels: Record<HorizonCertainty, string> = {
+    confirmed: t("plan.statusConfirmed"),
+    contingent: t("plan.statusContingent"),
+  };
   const isRollup = isHorizonRollupParent(category.id, scopedCategories, lines);
   const ready = lineDatesReady(line);
   const openEnded = isOpenEndedDate(line.endDate);
@@ -96,7 +96,9 @@ export default function FullPlanRow({
               onClick={() => onToggleParent(category.id)}
               aria-expanded={isOpen}
               aria-label={
-                isOpen ? `إخفاء فئات ${category.name}` : `عرض فئات ${category.name}`
+                isOpen
+                  ? t("plan.hideChildren", { name: category.name })
+                  : t("plan.showChildren", { name: category.name })
               }
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100"
             >
@@ -107,12 +109,12 @@ export default function FullPlanRow({
           <span className="truncate">{category.name}</span>
           {isRollup ? (
             <span className="rounded-md bg-slate-200/80 px-1 py-0.5 text-[10px] font-medium text-slate-600">
-              مجموع
+              {t("common.sum")}
             </span>
           ) : null}
         </span>
       </td>
-      <td data-label="المبلغ" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.amount")} className="px-1 py-2 text-center align-middle">
         <div className="space-y-1">
           <input
             type="number"
@@ -128,12 +130,14 @@ export default function FullPlanRow({
           />
           {monthOverride ? (
             <p className="text-[10px] font-medium leading-tight text-amber-700">
-              الشهر المفتوح: {formatCurrency(monthOverride.amount, currency)}
+              {t("plan.openMonthAmount", {
+                amount: formatCurrency(monthOverride.amount, currency),
+              })}
             </p>
           ) : null}
         </div>
       </td>
-      <td data-label="التكرار" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.frequency")} className="px-1 py-2 text-center align-middle">
         {isRollup ? (
           <span className={`${fieldClass} inline-flex items-center justify-center`}>—</span>
         ) : (
@@ -144,18 +148,18 @@ export default function FullPlanRow({
                 cadence: event.target.value as HorizonCadence,
               })
             }
-            aria-label={`تكرار ${category.name}`}
+            aria-label={t("plan.freqAria", { name: category.name })}
             className={fieldClass}
           >
             {HORIZON_CADENCES.map((cadence) => (
               <option key={cadence} value={cadence}>
-                {CADENCE_LABELS[cadence]}
+                {cadenceLabels[cadence]}
               </option>
             ))}
           </select>
         )}
       </td>
-      <td data-label="الحالة" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.status")} className="px-1 py-2 text-center align-middle">
         {isRollup ? (
           <span className={`${fieldClass} inline-flex items-center justify-center`}>—</span>
         ) : (
@@ -166,20 +170,20 @@ export default function FullPlanRow({
                 certainty: event.target.value as HorizonCertainty,
               })
             }
-            aria-label={`حالة ${category.name}`}
+            aria-label={t("plan.statusAria", { name: category.name })}
             className={`${fieldClass} ${
               contingent ? "border-amber-200 bg-amber-50 text-amber-800" : ""
             }`}
           >
-            {(Object.keys(CERTAINTY_LABELS) as HorizonCertainty[]).map((certainty) => (
+            {(Object.keys(certaintyLabels) as HorizonCertainty[]).map((certainty) => (
               <option key={certainty} value={certainty}>
-                {CERTAINTY_LABELS[certainty]}
+                {certaintyLabels[certainty]}
               </option>
             ))}
           </select>
         )}
       </td>
-      <td data-label="اليوم" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.day")} className="px-1 py-2 text-center align-middle">
         {isRollup ? (
           <span className={`${fieldClass} inline-flex items-center justify-center`}>—</span>
         ) : (
@@ -195,12 +199,12 @@ export default function FullPlanRow({
               })
             }
             placeholder="—"
-            aria-label={`اليوم المتوقع لـ ${category.name}`}
+            aria-label={t("plan.dayAria", { name: category.name })}
             className={fieldClass}
           />
         )}
       </td>
-      <td data-label="المحفظة" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.wallet")} className="px-1 py-2 text-center align-middle">
         {isRollup ? (
           <span className={`${fieldClass} inline-flex items-center justify-center`}>—</span>
         ) : (
@@ -208,13 +212,13 @@ export default function FullPlanRow({
             wallets={wallets}
             value={line.walletId ?? ""}
             allowEmpty
-            emptyLabel="افتراضي"
+            emptyLabel={t("common.default")}
             onChange={(walletId) => onLineChange(category.id, { walletId })}
             className={fieldClass}
           />
         )}
       </td>
-      <td data-label="البداية" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.start")} className="px-1 py-2 text-center align-middle">
         <input
           type="date"
           value={line.startDate}
@@ -224,11 +228,11 @@ export default function FullPlanRow({
               ...(isRollup ? { datesManual: true } : {}),
             })
           }
-          aria-label={`بداية ${category.name}`}
+          aria-label={t("plan.startAria", { name: category.name })}
           className={fieldClass}
         />
       </td>
-      <td data-label="النهاية" className="px-1 py-2 text-center align-middle">
+      <td data-label={t("plan.end")} className="px-1 py-2 text-center align-middle">
         <div className="flex items-center justify-center gap-1">
           {openEnded ? (
             <span className={`${fieldClass} inline-flex items-center justify-center text-slate-400`}>
@@ -245,15 +249,15 @@ export default function FullPlanRow({
                   ...(isRollup ? { datesManual: true } : {}),
                 })
               }
-              aria-label={`نهاية ${category.name}`}
+              aria-label={t("plan.endAria", { name: category.name })}
               className={fieldClass}
             />
           )}
           <input
             type="checkbox"
             checked={openEnded}
-            title="مستمرة"
-            aria-label={`${category.name} مستمرة`}
+            title={t("common.ongoing")}
+            aria-label={t("plan.ongoingAria", { name: category.name })}
             onChange={(event) =>
               onLineChange(category.id, {
                 endDate: event.target.checked
@@ -269,7 +273,7 @@ export default function FullPlanRow({
         </div>
       </td>
       <td
-        data-label="إجمالي الفترة"
+        data-label={t("plan.periodTotal")}
         className={`px-1 py-2 text-center align-middle text-xs sm:text-sm ${
           contingent ? "text-amber-700" : "text-slate-600"
         }`}
@@ -277,16 +281,16 @@ export default function FullPlanRow({
         {isRollup
           ? amount > 0
             ? openEnded
-              ? "مستمرة"
+              ? t("common.ongoing")
               : `${formatCurrency(amount, currency)}`
             : "—"
           : openEnded && amount > 0
-            ? "مستمرة"
+            ? t("common.ongoing")
             : periodAmount != null
               ? `${formatCurrency(periodAmount, currency)}${contingent ? " *" : ""}`
               : ready
                 ? "—"
-                : "راجع"}
+                : t("common.review")}
       </td>
     </tr>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import ModalShell from "@/components/ui/ModalShell";
 import type { Investment, InvestmentProfitEntry } from "@/lib/types/database";
 import {
@@ -34,13 +35,14 @@ export default function InvestmentProfitModal({
   onDeleteEntry,
   onClose,
 }: InvestmentProfitModalProps) {
+  const t = useTranslations();
   return (
     <ModalShell onClose={onClose} maxWidthClassName="sm:max-w-lg">
       <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-slate-900">تسجيل ربح أو خسارة</h2>
+            <h2 className="text-xl font-semibold text-slate-900">{t("investments.profitModalTitle")}</h2>
             <p className="mt-1 text-sm text-slate-500">
-              {investment.icon} {investment.name} — سجّل كسبت أو خسرت قد إيه خلال فترة.
+              {investment.icon} {t("investments.profitModalDesc", { name: investment.name })}
             </p>
           </div>
           <button
@@ -48,7 +50,7 @@ export default function InvestmentProfitModal({
             onClick={onClose}
             className="rounded-full px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100"
           >
-            إغلاق
+            {t("common.close")}
           </button>
         </div>
 
@@ -60,22 +62,22 @@ export default function InvestmentProfitModal({
           className="mt-6 space-y-4"
         >
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">الربح / الخسارة</span>
+            <span className="text-sm font-medium text-slate-700">{t("investments.profitAmountLabel")}</span>
             <input
               type="number"
               step="0.01"
               required
               value={form.profitAmount}
               onChange={(event) => onChange({ ...form, profitAmount: event.target.value })}
-              placeholder="مثال: 150 أو -40"
+              placeholder={t("investments.profitAmountPlaceholder")}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
             />
-            <p className="text-xs text-slate-500">استخدم رقم سالب لو فيه خسارة.</p>
+            <p className="text-xs text-slate-500">{t("investments.profitAmountHint")}</p>
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">من (اختياري)</span>
+              <span className="text-sm font-medium text-slate-700">{t("investments.periodFromOptional")}</span>
               <input
                 type="date"
                 value={form.periodStart}
@@ -85,7 +87,7 @@ export default function InvestmentProfitModal({
             </label>
 
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">إلى</span>
+              <span className="text-sm font-medium text-slate-700">{t("investments.periodTo")}</span>
               <input
                 type="date"
                 required
@@ -97,12 +99,12 @@ export default function InvestmentProfitModal({
           </div>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">ملاحظة (اختياري)</span>
+            <span className="text-sm font-medium text-slate-700">{t("common.noteOptional")}</span>
             <input
               type="text"
               value={form.note}
               onChange={(event) => onChange({ ...form, note: event.target.value })}
-              placeholder="مثال: أرباح تداول يناير"
+              placeholder={t("investments.notePlaceholderProfit")}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
             />
           </label>
@@ -113,21 +115,21 @@ export default function InvestmentProfitModal({
               disabled={saving}
               className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
-              {saving ? "جاري الحفظ..." : "حفظ"}
+              {saving ? t("common.saving") : t("common.save")}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
             >
-              إلغاء
+              {t("common.cancel")}
             </button>
           </div>
         </form>
 
         {entries.length > 0 ? (
           <div className="mt-8 border-t border-slate-100 pt-6">
-            <h3 className="text-sm font-medium text-slate-700">سجل الأرباح</h3>
+            <h3 className="text-sm font-medium text-slate-700">{t("investments.profitHistoryTitle")}</h3>
             <ul className="mt-4 space-y-3">
               {entries.map((entry) => {
                 const amount = Number(entry.profit_amount);
@@ -156,7 +158,7 @@ export default function InvestmentProfitModal({
                       onClick={() => onDeleteEntry(entry.id)}
                       className="rounded-full px-3 py-1 text-xs text-slate-500 transition hover:bg-white hover:text-red-600"
                     >
-                      حذف
+                      {t("common.delete")}
                     </button>
                   </li>
                 );

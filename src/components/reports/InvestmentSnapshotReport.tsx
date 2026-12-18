@@ -34,9 +34,10 @@ export default function InvestmentSnapshotReport({
 
       <div className="space-y-3 md:hidden">
         {summary.items.map(({ investment, profit, returnPercent, displayValue }) => {
-          const typeLabel =
-            investmentTypeOptions.find((item) => item.value === investment.investment_type)
-              ?.label ?? investment.investment_type;
+          const typeKey = investmentTypeOptions.find(
+            (item) => item.value === investment.investment_type,
+          )?.labelKey;
+          const typeLabel = typeKey ? t(typeKey) : investment.investment_type;
 
           return (
             <article key={investment.id} className="rounded-2xl border border-slate-100 p-4">
@@ -82,9 +83,10 @@ export default function InvestmentSnapshotReport({
           </thead>
           <tbody>
             {summary.items.map(({ investment, profit, returnPercent, displayValue }) => {
-              const typeLabel =
-                investmentTypeOptions.find((item) => item.value === investment.investment_type)
-                  ?.label ?? investment.investment_type;
+              const typeKey = investmentTypeOptions.find(
+                (item) => item.value === investment.investment_type,
+              )?.labelKey;
+              const typeLabel = typeKey ? t(typeKey) : investment.investment_type;
 
               return (
                 <tr key={investment.id} className="border-b border-slate-100">

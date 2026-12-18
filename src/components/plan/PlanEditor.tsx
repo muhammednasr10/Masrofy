@@ -38,11 +38,13 @@ export default function PlanEditor({
   onAddCategory,
   hideCategoryAddButton = false,
   hideSaveButton = false,
-  incomeLabel = "الدخل المخطط للشهر",
-  notesPlaceholder = "مثال: الشهر ده فيه مصاريف مدرسة وزيادة فواتير...",
+  incomeLabel,
+  notesPlaceholder,
   currency = "EGP",
 }: PlanEditorProps) {
   const t = useTranslations();
+  const resolvedIncomeLabel = incomeLabel ?? t("plan.incomeLabelDefault");
+  const resolvedNotesPlaceholder = notesPlaceholder ?? t("plan.notesPlaceholder");
   const parentCategories = getParentCategories(categories).sort(compareCategoriesForDisplay);
   const plannedIncomeAmount = Number(plannedIncome) || 0;
   const allocatedExpenses = parentCategories.reduce(
@@ -59,7 +61,7 @@ export default function PlanEditor({
       className="space-y-6"
     >
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">{incomeLabel}</span>
+        <span className="text-sm font-medium text-slate-700">{resolvedIncomeLabel}</span>
         <input
           type="number"
           min="0"
@@ -74,10 +76,8 @@ export default function PlanEditor({
       <div>
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-medium text-slate-700">مصروفات مخططة حسب الفئة</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              ارسم ميزانيتك لكل فئة رئيسية. مصروفات الفئات الفرعية بتتحسب جواها.
-            </p>
+            <h3 className="text-sm font-medium text-slate-700">{t("plan.editorExpensesByCategory")}</h3>
+            <p className="mt-1 text-xs text-slate-500">{t("plan.editorExpensesHint")}</p>
           </div>
           {!hideCategoryAddButton ? (
             <button
@@ -85,7 +85,7 @@ export default function PlanEditor({
               onClick={onAddCategory}
               className="shrink-0 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100"
             >
-              + إضافة فئة
+              {t("plan.addCategory")}
             </button>
           ) : null}
         </div>
@@ -117,25 +117,27 @@ export default function PlanEditor({
         {parentCategories.length > 0 ? (
           <div className="mt-4 space-y-1 rounded-2xl bg-slate-50 px-4 py-3 text-sm">
             <p className="text-slate-600">
-              مجموع الفئات{" "}
+              {t("plan.monthCategoriesSum")}{" "}
               <span className="font-semibold text-slate-900">
                 {formatCurrency(allocatedExpenses, currency)}
               </span>
             </p>
             <p className={remainingIncome < 0 ? "font-medium text-red-600" : "font-medium text-emerald-700"}>
-              المتبقي من الدخل {formatCurrency(remainingIncome, currency)}
+              {t("plan.remainingIncome", {
+                amount: formatCurrency(remainingIncome, currency),
+              })}
             </p>
           </div>
         ) : null}
       </div>
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">ملاحظات على الخطة</span>
+        <span className="text-sm font-medium text-slate-700">{t("plan.notesLabel")}</span>
         <textarea
           value={notes}
           onChange={(event) => onNotesChange(event.target.value)}
           rows={3}
-          placeholder={notesPlaceholder}
+          placeholder={resolvedNotesPlaceholder}
           className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
         />
       </label>
@@ -146,7 +148,7 @@ export default function PlanEditor({
           disabled={saving}
           className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
         >
-          {saving ? "جاري الحفظ..." : "حفظ الخطة"}
+          {saving ? t("common.saving") : t("plan.savePlan")}
         </button>
       ) : null}
     </form>

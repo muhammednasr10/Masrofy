@@ -7,6 +7,7 @@ import PlanOverviewPeriodTable, {
 } from "@/components/plan/overview/PlanOverviewPeriodTable";
 import type { PlanOverviewPanelProps } from "@/components/plan/overview/planOverviewProps";
 import { usePlanOverviewRange } from "@/components/plan/overview/usePlanOverviewRange";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { buildOverviewDisplayRows } from "@/lib/plan/overview-rates";
 import { overviewPeriodKey } from "@/lib/plan/overview-sandbox";
 
@@ -22,6 +23,7 @@ export default function PlanHorizonOverview({
   actualMonthIncome,
   actualMonthExpense,
 }: PlanOverviewPanelProps) {
+  const t = useTranslations();
   const {
     view,
     setView,
@@ -51,10 +53,8 @@ export default function PlanHorizonOverview({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h2 className="text-xl font-semibold text-slate-900">نظرة عامة على الخطة</h2>
-        <p className="text-sm text-slate-500">
-          في العرض الشهري، الشهر المفتوح يورّي الواقع؛ مرّر عليه عشان تشوف المخطط.
-        </p>
+        <h2 className="text-xl font-semibold text-slate-900">{t("plan.horizonTitle")}</h2>
+        <p className="text-sm text-slate-500">{t("plan.horizonHint")}</p>
       </div>
 
       <PlanOverviewControls
@@ -67,9 +67,9 @@ export default function PlanHorizonOverview({
       />
 
       {!rangeReady ? (
-        <PlanOverviewEmptyState message="راجع تاريخ البداية والنهاية." />
+        <PlanOverviewEmptyState message={t("plan.horizonBadRange")} />
       ) : rows.length === 0 ? (
-        <PlanOverviewEmptyState message="مفيش فترات في المدى ده." />
+        <PlanOverviewEmptyState message={t("plan.horizonEmptyPeriods")} />
       ) : (
         <PlanOverviewPeriodTable view={view}>
           {rows.map((row) => (

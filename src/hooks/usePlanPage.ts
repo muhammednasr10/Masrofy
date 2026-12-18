@@ -12,6 +12,7 @@ import {
   loadPlanPageData,
   rollCategoryPlansToParents,
 } from "@/lib/plan";
+import { resolveMonthDraftValues } from "@/lib/plan/month-drafts";
 import { useAnnualPlanForm } from "@/hooks/useAnnualPlanForm";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
 import { usePlanPersistence } from "@/hooks/usePlanPersistence";
@@ -25,7 +26,6 @@ import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
 import { buildHorizonMonthPlan } from "@/lib/plan/month-from-horizon";
 import {
   buildMonthPlanOverrides,
-  mergeHorizonCategoryAmounts,
   resolveEffectiveMonthPlan,
 } from "@/lib/plan/month-overrides";
 import { buildPlanPageWealthForecast } from "@/lib/plan/plan-page-forecast";
@@ -101,58 +101,25 @@ export function usePlanPage() {
     setHorizonItems(bundle.horizonItems);
     setHorizonLines(horizonLinesForMonth);
 
-    function plansFromHorizonAmounts(plannedByCategory: Map<string, number>) {
-      const next = emptyCategoryPlans(typedCategories);
-
-      for (const [categoryId, amount] of plannedByCategory) {
-        next[categoryId] = String(amount);
-      }
-
-      const rolled = rollCategoryPlansToParents(typedCategories, plannedByCategory);
-
-      for (const [categoryId, amount] of Object.entries(rolled)) {
-        if (!plannedByCategory.has(categoryId)) {
-          next[categoryId] = amount;
-        }
-      }
-
-      return next;
-    }
-
     function applyMonthDrafts(
       income: string,
       plans: Record<string, string>,
       noteText: string,
       monthItems: PlanItem[] | null,
     ) {
-      if (monthItems && horizonMonth.usesHorizon) {
-        const merged = mergeHorizonCategoryAmounts(
-          horizonMonth.plannedByCategory,
-          monthItems,
-        );
-        setPlannedIncome(income);
-        setCategoryPlans(plansFromHorizonAmounts(merged));
-        setNotes(noteText);
-        return;
-      }
-
-      if (monthItems) {
-        setPlannedIncome(income);
-        setCategoryPlans(plans);
-        setNotes(noteText);
-        return;
-      }
-
-      if (horizonMonth.usesHorizon) {
-        setPlannedIncome(horizonMonth.plannedIncome > 0 ? String(horizonMonth.plannedIncome) : "");
-        setCategoryPlans(plansFromHorizonAmounts(horizonMonth.plannedByCategory));
-        setNotes(noteText);
-        return;
-      }
-
-      setPlannedIncome(income);
-      setCategoryPlans(plans);
-      setNotes(noteText);
+      const draft = resolveMonthDraftValues({
+        categories: typedCategories,
+        income,
+        plans,
+        notes: noteText,
+        monthItems,
+        horizonUsesHorizon: horizonMonth.usesHorizon,
+        horizonPlannedIncome: horizonMonth.plannedIncome,
+        horizonPlannedByCategory: horizonMonth.plannedByCategory,
+      });
+      setPlannedIncome(draft.income);
+      setCategoryPlans(draft.plans);
+      setNotes(draft.notes);
     }
 
     setCurrency(bundle.currency);

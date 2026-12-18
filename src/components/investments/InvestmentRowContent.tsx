@@ -1,4 +1,5 @@
 import type { InvestmentRow } from "@/components/investments/investment-row";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { investmentTypeOptions } from "@/lib/constants/investment-options";
 import { getCollectionPeriodLabel, getCollectionStatusLabel } from "@/lib/investments/utils";
 import { formatProfitPeriod, getLatestProfitEntry } from "@/lib/investments/profit-entries";
@@ -16,12 +17,14 @@ export default function InvestmentRowContent({
   profitEntries: InvestmentProfitEntry[];
   compact?: boolean;
 }) {
+  const t = useTranslations();
   const { investment, profit, returnPercent, collectionStatus, daysUntilCollection, displayValue } =
     row;
   const latestProfitEntry = getLatestProfitEntry(profitEntries);
-  const typeLabel =
-    investmentTypeOptions.find((item) => item.value === investment.investment_type)?.label ??
-    investment.investment_type;
+  const typeKey = investmentTypeOptions.find(
+    (item) => item.value === investment.investment_type,
+  )?.labelKey;
+  const typeLabel = typeKey ? t(typeKey) : investment.investment_type;
   const profitTone = profit >= 0 ? "text-emerald-700" : "text-red-600";
   const statusTone =
     collectionStatus === "overdue"
@@ -54,13 +57,13 @@ export default function InvestmentRowContent({
 
         <div className={`grid gap-2 ${compact ? "grid-cols-2" : ""}`}>
           <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <p className="text-xs text-slate-500">المستثمر</p>
+            <p className="text-xs text-slate-500">{t("investments.investorLabel")}</p>
             <p className="text-sm font-medium text-slate-800">
               {formatCurrency(Number(investment.cost_basis), currency)}
             </p>
           </div>
           <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <p className="text-xs text-slate-500">الربح/الخسارة</p>
+            <p className="text-xs text-slate-500">{t("investments.profitLossLabel")}</p>
             <p className={`text-sm font-semibold ${profitTone}`}>
               {profit >= 0 ? "+" : ""}
               {formatCurrency(profit, currency)}
@@ -76,15 +79,19 @@ export default function InvestmentRowContent({
 
         {investment.is_fixed_return && investment.collection_date ? (
           <p className={`text-xs ${statusTone}`}>
-            {getCollectionPeriodLabel(investment.collection_period)} •{" "}
+            {t(getCollectionPeriodLabel(investment.collection_period))} •{" "}
             {formatDate(investment.collection_date)}
-            {collectionStatus ? ` • ${getCollectionStatusLabel(collectionStatus)}` : ""}
+            {collectionStatus ? ` • ${t(getCollectionStatusLabel(collectionStatus))}` : ""}
             {collectionStatus === "pending" && daysUntilCollection != null
-              ? ` • بعد ${daysUntilCollection} يوم`
+              ? ` • ${t("investments.afterDays", { days: String(daysUntilCollection) })}`
               : ""}
           </p>
         ) : latestProfitEntry ? (
-          <p className="text-xs text-slate-500">آخر قيد: {formatProfitPeriod(latestProfitEntry)}</p>
+          <p className="text-xs text-slate-500">
+            {t("investments.latestEntry", {
+              period: formatProfitPeriod(latestProfitEntry),
+            })}
+          </p>
         ) : null}
       </div>
     </div>

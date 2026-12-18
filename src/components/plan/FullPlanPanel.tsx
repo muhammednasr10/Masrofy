@@ -17,11 +17,6 @@ import type { MonthPlanOverrides } from "@/lib/plan/month-overrides";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Category, Wallet } from "@/lib/types/database";
 
-const PLAN_KIND_TABS: Array<{ id: PlanKindTab; label: string }> = [
-  { id: "income", label: "خطة الدخل" },
-  { id: "expense", label: "خطة المصاريف" },
-];
-
 export default function FullPlanPanel({
   currency,
   categories,
@@ -46,6 +41,10 @@ export default function FullPlanPanel({
   onAddCategory: () => void;
 }) {
   const t = useTranslations();
+  const planKindTabs: Array<{ id: PlanKindTab; label: string }> = [
+    { id: "income", label: t("plan.incomePlanTab") },
+    { id: "expense", label: t("plan.expensePlanTab") },
+  ];
   const [planKind, setPlanKind] = useState<PlanKindTab>("expense");
   const [expandedParentIds, setExpandedParentIds] = useState<Set<string>>(() => new Set());
   const { scopedCategories, rows } = buildScopedPlanRows(categories, lines, planKind);
@@ -70,8 +69,9 @@ export default function FullPlanPanel({
         : baselineMonthTotal;
   const emptyLabel =
     planKind === "income" ? t("plan.emptyIncomeCategories") : t("plan.emptyExpenseCategories");
-  const amountAriaPrefix = planKind === "income" ? "دخل" : "مصروف";
-  const totalLabel = planKind === "income" ? "إجمالي الدخل" : "إجمالي المصاريف";
+  const amountAriaPrefix =
+    planKind === "income" ? t("plan.ariaIncome") : t("plan.ariaExpense");
+  const totalLabel = planKind === "income" ? t("plan.totalIncome") : t("plan.totalExpenses");
 
   useEffect(() => {
     for (const category of scopedCategories) {
@@ -101,7 +101,7 @@ export default function FullPlanPanel({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
-        {PLAN_KIND_TABS.map((tab) => (
+        {planKindTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -119,10 +119,7 @@ export default function FullPlanPanel({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-sm text-slate-500">
-            لو الفئة فيها فروع بمبلغ: المبلغ مجموع الفروع، والفترة أوسع مدى منهم (وتقدر تعدّلها يدوي). «محتمل»
-            مش بيتحسب في الإجماليات. علّم «مستمرة» لو الفئة مكملة من غير تاريخ نهاية. اليوم هو يوم الشهر المتوقع، ولما ييجي الميعاد هتوصلك رسالة. المحفظة هي اللي يتخصم منها المصروف أو يتزاد عليها الدخل لما تقول آه. أي تعديل بيتحفظ تلقائي.
-          </p>
+          <p className="text-sm text-slate-500">{t("plan.fullPlanHint")}</p>
           <PlanAutoSaveHint status={saveStatus} />
         </div>
         <button
@@ -130,17 +127,19 @@ export default function FullPlanPanel({
           onClick={onAddCategory}
           className="shrink-0 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100"
         >
-          + إضافة فئة
+          {t("plan.addCategory")}
         </button>
       </div>
 
       {monthOverrides.hasDifferences ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          الشهر المفتوح فيه تعديلات محفوظة من تبويب «الشهر». المبالغ هنا في وضع الخطة هي الأساس، والشهر ده بيستخدم قيم مختلفة في المقارنة والحساب.
+          {t("plan.openMonthOverridesBanner")}
           {incomeOverride ? (
             <span className="mt-1 block text-xs text-amber-800">
-              دخل الشهر المفتوح: {formatCurrency(incomeOverride.amount, currency)} بدل{" "}
-              {formatCurrency(incomeOverride.baseline, currency)}
+              {t("plan.openMonthIncomeOverride", {
+                amount: formatCurrency(incomeOverride.amount, currency),
+                baseline: formatCurrency(incomeOverride.baseline, currency),
+              })}
             </span>
           ) : null}
         </div>
@@ -153,15 +152,15 @@ export default function FullPlanPanel({
           <table className="stack-table w-full text-sm md:table-fixed">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                <th className="w-[14%] px-2 py-3 text-center font-medium">الفئة</th>
-                <th className="w-[10%] px-1 py-3 text-center font-medium">المبلغ</th>
-                <th className="w-[10%] px-1 py-3 text-center font-medium">التكرار</th>
-                <th className="w-[10%] px-1 py-3 text-center font-medium">الحالة</th>
-                <th className="w-[7%] px-1 py-3 text-center font-medium">اليوم</th>
-                <th className="w-[14%] px-1 py-3 text-center font-medium">المحفظة</th>
-                <th className="w-[12%] px-1 py-3 text-center font-medium">البداية</th>
-                <th className="w-[12%] px-1 py-3 text-center font-medium">النهاية</th>
-                <th className="w-[11%] px-1 py-3 text-center font-medium">إجمالي الفترة</th>
+                <th className="w-[14%] px-2 py-3 text-center font-medium">{t("plan.columnCategory")}</th>
+                <th className="w-[10%] px-1 py-3 text-center font-medium">{t("plan.amount")}</th>
+                <th className="w-[10%] px-1 py-3 text-center font-medium">{t("plan.frequency")}</th>
+                <th className="w-[10%] px-1 py-3 text-center font-medium">{t("plan.status")}</th>
+                <th className="w-[7%] px-1 py-3 text-center font-medium">{t("plan.day")}</th>
+                <th className="w-[14%] px-1 py-3 text-center font-medium">{t("plan.wallet")}</th>
+                <th className="w-[12%] px-1 py-3 text-center font-medium">{t("plan.start")}</th>
+                <th className="w-[12%] px-1 py-3 text-center font-medium">{t("plan.end")}</th>
+                <th className="w-[11%] px-1 py-3 text-center font-medium">{t("plan.periodTotal")}</th>
               </tr>
             </thead>
             <tbody>
@@ -197,24 +196,22 @@ export default function FullPlanPanel({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          {totalLabel} (مؤكد فقط){" "}
+          {t("plan.totalConfirmedOnly", { label: totalLabel })}{" "}
           <span className="mt-1 block text-lg font-semibold text-slate-900">
             {formatCurrency(periodTotal, currency)}
           </span>
           {hasOngoing ? (
-            <span className="mt-1 block text-xs text-slate-500">
-              الفئات المستمرة مش داخلة هنا، وداخلة في الشهر المفتوح.
-            </span>
+            <span className="mt-1 block text-xs text-slate-500">{t("plan.ongoingExcludedHint")}</span>
           ) : null}
         </div>
         <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          في الشهر المفتوح (مؤكد فقط){" "}
+          {t("plan.openMonthConfirmed")}{" "}
           <span className="mt-1 block text-lg font-semibold text-emerald-900">
             {formatCurrency(monthTotal, currency)}
           </span>
           {monthOverrides.hasDifferences ? (
             <span className="mt-1 block text-xs text-emerald-700">
-              شامل تعديلات تبويب الشهر على الشهر المفتوح.
+              {t("plan.includesMonthTabOverrides")}
             </span>
           ) : null}
         </div>

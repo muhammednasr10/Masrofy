@@ -4,10 +4,7 @@ import { FormEvent, useCallback, useState, type Dispatch, type SetStateAction } 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import { isMissingSupabaseTableError } from "@/lib/supabase/errors";
-import {
-  buildInvestmentPayload,
-  type InvestmentFormState,
-} from "@/components/investments/InvestmentFormFields";
+import type { InvestmentFormState } from "@/components/investments/InvestmentFormFields";
 import type { InvestmentProfitFormState } from "@/components/investments/InvestmentProfitModal";
 import type { InvestmentValueFormState } from "@/components/investments/InvestmentValueModal";
 import { translateMaybeInvestmentMessage } from "@/lib/investments/message-keys";
@@ -18,6 +15,13 @@ import {
   validateInvestmentForm,
   validateInvestmentProfitForm,
 } from "@/lib/investments";
+import {
+  appendSortedInvestment,
+  insertInvestment,
+  mergeSortedInvestment,
+  persistInvestmentOrder,
+  updateInvestmentRecord,
+} from "@/lib/investments/mutations";
 
 type InvestmentMutationFeedback = {
   setError: (message: string | null) => void;
@@ -97,25 +101,15 @@ export function useInvestmentMutations({
   const persistOrder = useCallback(
     async (nextInvestments: Investment[]) => {
       const supabase = createClient();
-      const updates = nextInvestments.map((investment, index) =>
-        supabase
-          .from("investments")
-          .update({ sort_order: index + 1 })
-          .eq("id", investment.id),
-      );
+      const result = await persistInvestmentOrder(supabase, nextInvestments);
 
-      const results = await Promise.all(updates);
-      const failed = results.find((result) => result.error);
-
-      if (failed?.error) {
-        reportError(failed.error.message);
+      if (result.error) {
+        reportError(result.error.message);
         await loadData();
         return;
       }
 
-      setInvestments(
-        nextInvestments.map((investment, index) => ({ ...investment, sort_order: index + 1 })),
-      );
+      setInvestments(result.investments ?? nextInvestments);
     },
     [loadData, reportError, setInvestments],
   );
@@ -144,28 +138,20 @@ export function useInvestmentMutations({
       return;
     }
 
-    const nextSortOrder =
-      investments.length > 0
-        ? Math.max(...investments.map((investment) => investment.sort_order)) + 1
-        : 1;
+    const { investment, error: insertError } = await insertInvestment(
+      supabase,
+      user.id,
+      addForm,
+      investments,
+    );
 
-    const { data, error: insertError } = await supabase
-      .from("investments")
-      .insert({
-        user_id: user.id,
-        ...buildInvestmentPayload(addForm),
-        sort_order: nextSortOrder,
-      })
-      .select("*")
-      .single();
-
-    if (insertError) {
-      reportError(insertError.message);
+    if (insertError || !investment) {
+      reportError(insertError?.message ?? null);
       setAdding(false);
       return;
     }
 
-    setInvestments((current) => sortInvestments([...current, data as Investment]));
+    setInvestments((current) => appendSortedInvestment(current, investment));
     reportMessage("investments.msgAdded");
     closeAddModal();
     setAdding(false);
@@ -190,29 +176,20 @@ export function useInvestmentMutations({
     }
 
     const supabase = createClient();
-    const payload = buildInvestmentPayload(editForm, {
-      includeCurrentValue: editForm.isFixedReturn,
-    });
+    const { investment, error: updateError } = await updateInvestmentRecord(
+      supabase,
+      editingInvestmentId,
+      editForm,
+    );
 
-    const { data, error: updateError } = await supabase
-      .from("investments")
-      .update(payload)
-      .eq("id", editingInvestmentId)
-      .select("*")
-      .single();
-
-    if (updateError) {
-      reportError(updateError.message);
+    if (updateError || !investment) {
+      reportError(updateError?.message ?? null);
       setSavingEdit(false);
       return;
     }
 
     setInvestments((current) =>
-      sortInvestments(
-        current.map((investment) =>
-          investment.id === editingInvestmentId ? (data as Investment) : investment,
-        ),
-      ),
+      mergeSortedInvestment(current, investment, editingInvestmentId),
     );
     reportMessage("investments.msgUpdated");
     closeEditModal();

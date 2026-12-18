@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { Investment } from "@/lib/types/database";
 import ModalShell from "@/components/ui/ModalShell";
 import { formatCurrency } from "@/lib/utils/format";
@@ -35,6 +36,7 @@ export default function InvestmentValueModal({
   onSubmit,
   onClose,
 }: InvestmentValueModalProps) {
+  const t = useTranslations();
   const nextProfit =
     form.currentValue.trim() && !Number.isNaN(Number(form.currentValue))
       ? Number(form.currentValue) - Number(investment.cost_basis)
@@ -44,9 +46,9 @@ export default function InvestmentValueModal({
     <ModalShell onClose={onClose} maxWidthClassName="sm:max-w-lg">
       <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-slate-900">تحديث القيمة الحالية</h2>
+            <h2 className="text-xl font-semibold text-slate-900">{t("investments.valueModalTitle")}</h2>
             <p className="mt-1 text-sm text-slate-500">
-              {investment.icon} {investment.name} — قول بس المبلغ بقى كام دلوقتي.
+              {investment.icon} {t("investments.valueModalDesc", { name: investment.name })}
             </p>
           </div>
           <button
@@ -54,7 +56,7 @@ export default function InvestmentValueModal({
             onClick={onClose}
             className="rounded-full px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100"
           >
-            إغلاق
+            {t("common.close")}
           </button>
         </div>
 
@@ -66,11 +68,11 @@ export default function InvestmentValueModal({
           className="mt-6 space-y-4"
         >
           <div className="rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            المستثمر: {formatCurrency(Number(investment.cost_basis), currency)}
+            {t("investments.investorAmount", { amount: formatCurrency(Number(investment.cost_basis), currency) })}
           </div>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">القيمة الحالية</span>
+            <span className="text-sm font-medium text-slate-700">{t("investments.currentValueLabel")}</span>
             <input
               type="number"
               min="0"
@@ -88,18 +90,18 @@ export default function InvestmentValueModal({
                 nextProfit >= 0 ? "text-emerald-700" : "text-red-600"
               }`}
             >
-              الربح/الخسارة الإجمالية: {nextProfit >= 0 ? "+" : ""}
+              {t("investments.totalProfitLoss")} {nextProfit >= 0 ? "+" : ""}
               {formatCurrency(nextProfit, currency)}
             </p>
           ) : null}
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">ملاحظة (اختياري)</span>
+            <span className="text-sm font-medium text-slate-700">{t("common.noteOptional")}</span>
             <input
               type="text"
               value={form.note}
               onChange={(event) => onChange({ ...form, note: event.target.value })}
-              placeholder="مثال: بعد مراجعة محفظة بينانس"
+              placeholder={t("investments.notePlaceholderValue")}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
             />
           </label>
@@ -110,14 +112,14 @@ export default function InvestmentValueModal({
               disabled={saving}
               className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
-              {saving ? "جاري الحفظ..." : "حفظ القيمة"}
+              {saving ? t("common.saving") : t("investments.saveValue")}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
             >
-              إلغاء
+              {t("common.cancel")}
             </button>
           </div>
         </form>

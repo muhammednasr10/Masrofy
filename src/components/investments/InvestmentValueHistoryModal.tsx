@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import ModalShell from "@/components/ui/ModalShell";
 import type { InvestmentUpdate } from "@/lib/types/database";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
@@ -19,26 +20,27 @@ export default function InvestmentValueHistoryModal({
   currency,
   onClose,
 }: InvestmentValueHistoryModalProps) {
+  const t = useTranslations();
   return (
     <ModalShell onClose={onClose} maxWidthClassName="sm:max-w-2xl">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-slate-900">
-            {investmentIcon} سجل قيمة {investmentName}
+            {investmentIcon} {t("investments.historyTitle", { name: investmentName })}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">تاريخ تحديثات القيمة الحالية.</p>
+          <p className="mt-1 text-sm text-slate-500">{t("investments.historyDesc")}</p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="rounded-full px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100"
         >
-          إغلاق
+          {t("common.close")}
         </button>
       </div>
 
       {updates.length === 0 ? (
-        <p className="mt-6 text-sm text-slate-500">لا توجد تحديثات مسجّلة بعد.</p>
+        <p className="mt-6 text-sm text-slate-500">{t("investments.historyEmpty")}</p>
       ) : (
         <ul className="mt-6 space-y-3">
           {updates.map((update) => {

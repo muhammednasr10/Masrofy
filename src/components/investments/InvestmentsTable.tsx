@@ -62,14 +62,14 @@ export default function InvestmentsTable({
         <table className="min-w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
-              <th className="px-3 py-3 text-right font-medium">الترتيب</th>
-              <th className="px-3 py-3 text-right font-medium">الاستثمار</th>
-              <th className="px-3 py-3 text-right font-medium">النوع</th>
-              <th className="px-3 py-3 text-right font-medium">المستثمر</th>
-              <th className="px-3 py-3 text-right font-medium">الحالي / المتوقع</th>
-              <th className="px-3 py-3 text-right font-medium">ميعاد القبض</th>
-              <th className="px-3 py-3 text-right font-medium">الربح/الخسارة</th>
-              <th className="px-3 py-3 text-right font-medium">إجراءات</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colOrder")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colName")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colType")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colCost")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colCurrentExpected")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colCollection")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colProfit")}</th>
+              <th className="px-3 py-3 text-right font-medium">{t("investments.colActions")}</th>
             </tr>
           </thead>
           <tbody>

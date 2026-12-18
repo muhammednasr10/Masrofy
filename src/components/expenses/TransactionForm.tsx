@@ -4,12 +4,16 @@ import Link from "@/components/router/Link";
 import { FormEvent, useMemo, useState } from "react";
 import CategoryFormModal from "@/components/categories/CategoryFormModal";
 import DebtPartySelect from "@/components/debts/DebtPartySelect";
+import ExpenseFundingEditor from "@/components/expenses/ExpenseFundingEditor";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import CategorySearchSelect from "@/components/categories/CategorySearchSelect";
 import SelectedWalletPanel from "@/components/expenses/SelectedWalletPanel";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
+import { useExpenseCustodyOptions } from "@/hooks/useExpenseCustodyOptions";
+import { getWalletCustodyTotal } from "@/lib/custody/balance";
 import { getCustodyCategoryKind } from "@/lib/custody/custody-categories";
+import type { CustodyFundingDraftLine } from "@/lib/custody/funding";
 import {
   categoryMatchesTransactionFlow,
   getLoanCategoryKind,
@@ -36,6 +40,8 @@ type TransactionFormProps = {
   formId?: string;
   mode?: "add" | "edit";
   showSubmit?: boolean;
+  custodyFunding?: CustodyFundingDraftLine[];
+  onCustodyFundingChange?: (next: CustodyFundingDraftLine[]) => void;
   onAmountChange: (value: string) => void;
   onCategoryChange: (value: string) => void;
   onWalletChange: (value: string) => void;
@@ -64,6 +70,8 @@ export default function TransactionForm({
   formId = "transaction-form",
   mode = "add",
   showSubmit = true,
+  custodyFunding = [],
+  onCustodyFundingChange,
   onAmountChange,
   onCategoryChange,
   onWalletChange,
@@ -76,11 +84,26 @@ export default function TransactionForm({
 }: TransactionFormProps) {
   const t = useTranslations();
   const [typedCategoryName, setTypedCategoryName] = useState("");
+  const [custodyFundingOpen, setCustodyFundingOpen] = useState(false);
   const categoryForm = useCategoryForm(categories, onCategoryCreated);
+  const custody = useExpenseCustodyOptions(walletId);
   const selectedCategory = categories.find((category) => category.id === categoryId) ?? null;
   const loanKind = getLoanCategoryKind(selectedCategory);
   const custodyKind = getCustodyCategoryKind(selectedCategory);
   const partyKind = loanKind || custodyKind;
+  const showFunding =
+    type === "expense" && !custodyKind && custody.options.length > 0 && Boolean(onCustodyFundingChange);
+  const walletSnapshot = useMemo(() => {
+    if (!selectedWalletSnapshot) {
+      return null;
+    }
+    const custodyTotal = getWalletCustodyTotal(walletId, custody.allocations);
+    return {
+      ...selectedWalletSnapshot,
+      custodyTotal,
+      personalAvailable: selectedWalletSnapshot.balance - custodyTotal,
+    };
+  }, [custody.allocations, selectedWalletSnapshot, walletId]);
   const selectableCategories = useMemo(
     () =>
       categories.filter((category) =>
@@ -130,9 +153,13 @@ export default function TransactionForm({
           />
         </label>
         <SelectedWalletPanel
-          snapshot={selectedWalletSnapshot}
+          snapshot={walletSnapshot}
           type={type}
           currency={currency}
+          custodyFundingAvailable={showFunding}
+          custodyFundingOpen={custodyFundingOpen}
+          custodyFundingLabel={t("expenses.fundingTitle")}
+          onCustodyFundingToggle={() => setCustodyFundingOpen((open) => !open)}
         />
       </div>
 
@@ -185,6 +212,16 @@ export default function TransactionForm({
           className="amount-text w-full rounded-2xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-emerald-500"
         />
       </label>
+
+      {showFunding && custodyFundingOpen && onCustodyFundingChange ? (
+        <ExpenseFundingEditor
+          expenseAmount={Number(amount) || 0}
+          currency={currency}
+          options={custody.options}
+          funding={custodyFunding}
+          onChange={onCustodyFundingChange}
+        />
+      ) : null}
 
       {partyKind ? (
         <label className="block space-y-2">

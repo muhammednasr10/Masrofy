@@ -7,6 +7,7 @@ import { buildAdminAlerts } from "@/lib/alerts/builders/admin-alerts";
 import { CATEGORY_BUDGET_WARNING_RATIO } from "@/lib/plan/budget-warning";
 import type { PlanComparison } from "@/lib/types/database";
 import type { Investment, Wallet, WalletReconciliation } from "@/lib/types/database";
+import { sumCustodyDeficit, type WalletCustodyDeficit } from "@/lib/custody/deficit";
 import {
   getLatestReconciliationsByWallet,
   getReconcilableWallets,
@@ -35,6 +36,7 @@ export function buildDashboardAlerts({
   t,
   pendingCategorySuggestions = 0,
   pendingAddonUnlockRequests = 0,
+  custodyDeficits = [],
 }: {
   planComparison: PlanComparison;
   investments: Investment[];
@@ -46,8 +48,33 @@ export function buildDashboardAlerts({
   t: Translator;
   pendingCategorySuggestions?: number;
   pendingAddonUnlockRequests?: number;
+  custodyDeficits?: WalletCustodyDeficit[];
 }): DashboardAlert[] {
   const alerts: DashboardAlert[] = [];
+
+  if (custodyDeficits.length > 0) {
+    const total = sumCustodyDeficit(custodyDeficits);
+    const first = custodyDeficits[0]!;
+    alerts.push({
+      id: "custody-deficit",
+      tone: "red",
+      icon: "🤝",
+      title: t("alertItems.custodyDeficitTitle"),
+      description:
+        custodyDeficits.length === 1
+          ? t("alertItems.custodyDeficitSingleDesc", {
+              name: first.walletName,
+              amount: formatAmount(first.deficit),
+            })
+          : t("alertItems.custodyDeficitMultiDesc", {
+              count: String(custodyDeficits.length),
+              amount: formatAmount(total),
+            }),
+      actionLabel: t("alertItems.custodyDeficitAction"),
+      href: "/wallets",
+      metaCount: custodyDeficits.length,
+    });
+  }
 
   if (planComparison.hasPlan && planComparison.expenses.difference > 0) {
     alerts.push({

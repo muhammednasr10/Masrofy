@@ -6,12 +6,14 @@ import WalletInventoryReadOnlyRow from "@/components/wallets/WalletInventoryRead
 import WalletInventorySummary from "@/components/wallets/WalletInventorySummary";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useWalletInventory } from "@/hooks/useWalletInventory";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Transaction, Wallet } from "@/lib/types/database";
 
 type WalletInventoryModalProps = {
   wallets: Wallet[];
   transactions: Transaction[];
   currency: string;
+  custodyAllocations?: CustodyAllocation[];
   focusWalletId?: string | null;
   onClose: () => void;
   onComplete: () => Promise<void>;
@@ -21,6 +23,7 @@ export default function WalletInventoryModal({
   wallets,
   transactions,
   currency,
+  custodyAllocations = [],
   focusWalletId = null,
   onClose,
   onComplete,
@@ -112,6 +115,7 @@ export default function WalletInventoryModal({
                   categories={categories}
                   classification={classifications[wallet.id] ?? "unknown"}
                   categoryId={categoryIds[wallet.id] ?? ""}
+                  custodyAllocations={custodyAllocations}
                   onActualBalanceChange={updateActualBalance}
                   onClassificationChange={setClassification}
                   onCategoryChange={setCategoryId}

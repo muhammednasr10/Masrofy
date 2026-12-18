@@ -1,10 +1,12 @@
 "use client";
 
 import { FormEvent, useCallback, useState } from "react";
+import { checkPersonalAvailableSpend } from "@/lib/custody/personal-available-warning";
 import {
-  checkPersonalAvailableSpend,
-  confirmPersonalAvailableDeficit,
-} from "@/lib/custody/personal-available-warning";
+  decidePersonalAvailableSpend,
+  promptPersonalAvailableSpend,
+  readCustodyHardBlock,
+} from "@/lib/custody/spend-guard";
 import { createClient } from "@/lib/supabase/client";
 import {
   prefillCreditRepayForm,
@@ -95,25 +97,28 @@ export function useWalletTransfers({
       const { data: allocationRows } = await supabase
         .from("custody_wallet_balances")
         .select("custody_id, wallet_id, amount_remaining");
+      const allocations = (allocationRows ?? []).map((row) => ({
+        custody_id: row.custody_id as string,
+        wallet_id: row.wallet_id as string,
+        amount_remaining: Number(row.amount_remaining),
+      }));
       const check = checkPersonalAvailableSpend({
         wallet: fromWallet,
         transactions,
-        allocations: (allocationRows ?? []).map((row) => ({
-          custody_id: row.custody_id as string,
-          wallet_id: row.wallet_id as string,
-          amount_remaining: Number(row.amount_remaining),
-        })),
+        allocations,
         amount: Number(transferForm.amount),
       });
 
       if (check.exceeds) {
-        const availableLabel = formatCurrency(check.personalAvailable, currency);
-        const allowed = confirmPersonalAvailableDeficit(check, {
-          warning: `المبلغ أكبر من المتاح الشخصي (${availableLabel}). حقوق الأمانة مش هتتخصم تلقائي — المتابعة تعني عجز شخصي.`,
-          confirm: "متابعة على أي حال؟",
+        const decision = decidePersonalAvailableSpend({
+          check,
+          hardBlock: readCustodyHardBlock(),
+          options: [],
+          formatAmount: (value) => formatCurrency(value, currency),
+          locale: "ar",
         });
-
-        if (!allowed) {
+        const prompted = promptPersonalAvailableSpend(decision);
+        if (!prompted.proceed) {
           setTransferring(false);
           return;
         }

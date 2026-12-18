@@ -48,6 +48,7 @@ export function getSelectedWalletSnapshot(
   wallets: Wallet[],
   walletId: string,
   transactions: Pick<Transaction, "wallet_id" | "amount" | "type">[],
+  custodyTotal = 0,
 ) {
   const wallet = findWallet(wallets, walletId);
 
@@ -55,12 +56,18 @@ export function getSelectedWalletSnapshot(
     return null;
   }
 
+  const balance = calculateWalletBalance(wallet, transactions as Transaction[]);
+  const custody = Number(custodyTotal) || 0;
+  const personalAvailable = balance - custody;
+
   return {
     wallet,
     parent: getWalletParent(wallets, wallet),
     typeLabel: getWalletTypeLabel(wallet),
     isCredit: isCreditWallet(wallet),
-    balance: calculateWalletBalance(wallet, transactions as Transaction[]),
+    balance,
+    custodyTotal: custody,
+    personalAvailable,
     creditAvailable: getCreditAvailable(wallet, transactions as Transaction[]),
   };
 }

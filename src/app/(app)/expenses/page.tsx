@@ -45,6 +45,7 @@ function ExpensesPageContent() {
     debtParties,
     transactionDate,
     receiptFile,
+    custodyFunding,
     attachmentUrls,
     custodyLabelsByTx,
     submitting,
@@ -57,6 +58,7 @@ function ExpensesPageContent() {
     handleTypeChange,
     setNote,
     setReceiptFile,
+    setCustodyFunding,
     setTransactionDate,
     handleSubmit,
     handleSaveLines,
@@ -199,6 +201,8 @@ function ExpensesPageContent() {
         voiceTranscript={editingTransactionId ? null : entry.seed?.transcript ?? null}
         transactionDate={transactionDate}
         receiptFile={receiptFile}
+        custodyFunding={custodyFunding}
+        onCustodyFundingChange={setCustodyFunding}
         submitting={submitting}
         selectedWalletSnapshot={selectedWalletSnapshot}
         balanceTransactions={balanceTransactions}

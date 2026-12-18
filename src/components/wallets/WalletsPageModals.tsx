@@ -7,6 +7,7 @@ import WalletFormModal from "@/components/wallets/WalletFormModal";
 import WalletInventoryModal from "@/components/wallets/WalletInventoryModal";
 import WalletTransferModal from "@/components/wallets/WalletTransferModal";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Investment, Transaction, Wallet } from "@/lib/types/database";
 import type { WalletFormState } from "@/lib/wallets";
 import type { WalletTransferFormState } from "@/lib/wallets/transfer";
@@ -16,6 +17,7 @@ type WalletsPageModalsProps = {
   wallets: Wallet[];
   transactions: Transaction[];
   investments: Investment[];
+  custodyAllocations?: CustodyAllocation[];
   parentWallets: Wallet[];
   takenInvestmentIds: Set<string>;
   transferableWallets: Wallet[];
@@ -51,6 +53,7 @@ export default function WalletsPageModals({
   wallets,
   transactions,
   investments,
+  custodyAllocations = [],
   parentWallets,
   takenInvestmentIds,
   transferableWallets,
@@ -116,6 +119,7 @@ export default function WalletsPageModals({
           wallets={wallets}
           transactions={transactions}
           currency={currency}
+          custodyAllocations={custodyAllocations}
           focusWalletId={inventoryFocusWalletId}
           onClose={onCloseInventory}
           onComplete={onInventoryComplete}

@@ -21,6 +21,10 @@ import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/ex
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
 import type { ParsedImportRow } from "@/lib/expenses/import-csv";
 import { listCustodyPartyNames } from "@/lib/custody/custody-from-transaction";
+import {
+  parseCustodyFundingDraft,
+  type CustodyFundingDraftLine,
+} from "@/lib/custody/funding";
 import { listDebtPartyNames } from "@/lib/debts/loan-from-transaction";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, Debt, Transaction, TransactionType, Wallet } from "@/lib/types/database";
@@ -89,6 +93,7 @@ export function useExpenseTransactions({
     new Date().toISOString().slice(0, 10),
   );
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [custodyFunding, setCustodyFunding] = useState<CustodyFundingDraftLine[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
   const [debtParties, setDebtParties] = useState<string[]>([]);
@@ -160,6 +165,7 @@ export function useExpenseTransactions({
     setAmount("");
     setNote("");
     setReceiptFile(null);
+    setCustodyFunding([]);
     setType("expense");
     setTransactionDate(new Date().toISOString().slice(0, 10));
     setEditingTransactionId(null);
@@ -206,6 +212,7 @@ export function useExpenseTransactions({
   }
 
   function commandContext(): ExpenseTransactionCommandContext {
+    const parsedFunding = parseCustodyFundingDraft(custodyFunding);
     return {
       data,
       walletId,
@@ -216,6 +223,7 @@ export function useExpenseTransactions({
       transactionDate,
       receiptFile,
       editingTransactionId,
+      custodyFunding: parsedFunding.error ? [] : parsedFunding.lines,
       categories,
       setSubmitting,
       clearFeedback,
@@ -233,6 +241,11 @@ export function useExpenseTransactions({
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const parsedFunding = parseCustodyFundingDraft(custodyFunding);
+    if (parsedFunding.error) {
+      setError(parsedFunding.error);
+      return;
+    }
     await submitExpenseTransaction(event, commandContext());
     await refreshDebtParties();
   }
@@ -268,6 +281,7 @@ export function useExpenseTransactions({
     debtParties,
     transactionDate,
     receiptFile,
+    custodyFunding,
     submitting,
     editingTransactionId,
     selectedWalletSnapshot,
@@ -277,6 +291,7 @@ export function useExpenseTransactions({
     handleTypeChange,
     setNote,
     setReceiptFile,
+    setCustodyFunding,
     setTransactionDate,
     handleSubmit,
     handleSaveLines,

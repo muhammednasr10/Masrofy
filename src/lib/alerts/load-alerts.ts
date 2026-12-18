@@ -37,6 +37,7 @@ export async function loadHeaderAlerts(
     t,
     pendingCategorySuggestions: inputs.pendingCategorySuggestions,
     pendingAddonUnlockRequests: inputs.pendingAddonUnlockRequests,
+    custodyDeficits: inputs.custodyDeficits,
   });
 
   return { alerts, dueRecurrings, currency };

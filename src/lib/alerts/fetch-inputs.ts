@@ -1,3 +1,5 @@
+import { listWalletCustodyDeficits, type WalletCustodyDeficit } from "@/lib/custody/deficit";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import { loadMonthPlanComparison } from "@/lib/plan/load-month-comparison";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -21,6 +23,7 @@ export type AlertInputs = {
   dueRecurrings: RecurringTransaction[];
   pendingCategorySuggestions: number;
   pendingAddonUnlockRequests: number;
+  custodyDeficits: WalletCustodyDeficit[];
 };
 
 function filterMonthTransactions(transactions: Transaction[] | null | undefined) {
@@ -44,17 +47,22 @@ export async function fetchAlertInputs(
 
   const [
     { data: transactions },
+    { data: allBalanceTransactions },
     { data: wallets },
     { data: investments },
     { data: categoryRows },
     { data: dueRecurringRows },
     { data: reconciliationRows },
+    { data: allocationRows },
   ] = await Promise.all([
     supabase
       .from("transactions")
       .select("*, categories(name, icon, color), wallets(name, icon, color)")
       .gte("transaction_date", month.start)
       .lte("transaction_date", month.end),
+    supabase
+      .from("transactions")
+      .select("id, wallet_id, amount, type, transfer_role, transaction_date"),
     supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
     supabase.from("investments").select("*"),
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
@@ -69,6 +77,7 @@ export async function fetchAlertInputs(
       .select("*, wallets(name, icon, color)")
       .order("reconciled_at", { ascending: false })
       .limit(50),
+    supabase.from("custody_wallet_balances").select("custody_id, wallet_id, amount_remaining"),
   ]);
 
   const categories = (categoryRows ?? []) as Category[];
@@ -101,14 +110,27 @@ export async function fetchAlertInputs(
     pendingAddonUnlockRequests = requestCount ?? 0;
   }
 
+  const typedWallets = (wallets ?? []) as Wallet[];
+  const allocations = ((allocationRows ?? []) as CustodyAllocation[]).map((row) => ({
+    custody_id: row.custody_id,
+    wallet_id: row.wallet_id,
+    amount_remaining: Number(row.amount_remaining),
+  }));
+  const custodyDeficits = listWalletCustodyDeficits({
+    wallets: typedWallets,
+    transactions: (allBalanceTransactions ?? []) as Transaction[],
+    allocations,
+  });
+
   return {
     profile: profile ?? null,
     planComparison,
     investments: (investments ?? []) as Investment[],
-    wallets: (wallets ?? []) as Wallet[],
+    wallets: typedWallets,
     reconciliations: (reconciliationRows ?? []) as WalletReconciliation[],
     dueRecurrings: (dueRecurringRows ?? []) as RecurringTransaction[],
     pendingCategorySuggestions,
     pendingAddonUnlockRequests,
+    custodyDeficits,
   };
 }

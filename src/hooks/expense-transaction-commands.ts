@@ -26,13 +26,17 @@ import {
 } from "@/lib/custody/custody-categories";
 import { applyCustodyCategoryTransaction } from "@/lib/custody/custody-from-transaction";
 import {
+  buildCustodyFundingOptions,
   personalShareFromFunding,
   sumCustodyFunding,
+  type CustodyFundingReadyLine,
 } from "@/lib/custody/funding";
+import { checkPersonalAvailableSpend } from "@/lib/custody/personal-available-warning";
 import {
-  checkPersonalAvailableSpend,
-  confirmPersonalAvailableDeficit,
-} from "@/lib/custody/personal-available-warning";
+  decidePersonalAvailableSpend,
+  promptPersonalAvailableSpend,
+  readCustodyHardBlock,
+} from "@/lib/custody/spend-guard";
 import { getLoanCategoryKind, isLoanLinkedCategory } from "@/lib/debts/loan-categories";
 import { applyLoanCategoryTransaction } from "@/lib/debts/loan-from-transaction";
 import { formatCurrency } from "@/lib/utils/format";
@@ -63,6 +67,8 @@ export type ExpenseTransactionCommandContext = {
   transactionDate: string;
   receiptFile: File | null;
   editingTransactionId: string | null;
+  /** Optional custody funding for single-form create/edit. */
+  custodyFunding?: CustodyFundingReadyLine[];
   categories: Category[];
   setSubmitting: Dispatch<SetStateAction<boolean>>;
   clearFeedback: () => void;
@@ -139,33 +145,63 @@ export async function submitExpenseTransaction(
       return;
     }
 
-    if (context.type === "expense" && !isEditing && !custodyKind) {
+    let resolvedFunding: CustodyFundingReadyLine[] = context.custodyFunding ?? [];
+
+    if (context.type === "expense" && !custodyKind) {
       const { data: allocationRows } = await supabase
         .from("custody_wallet_balances")
         .select("custody_id, wallet_id, amount_remaining");
+      const { data: custodyRows } = await supabase
+        .from("custodies")
+        .select("id, person_name, status");
+      const allocations = (allocationRows ?? []).map((row) => ({
+        custody_id: row.custody_id as string,
+        wallet_id: row.wallet_id as string,
+        amount_remaining: Number(row.amount_remaining),
+      }));
+      const personalAmount = personalShareFromFunding(
+        Number(context.amount),
+        sumCustodyFunding(resolvedFunding),
+      );
       const wallet = context.data.wallets.find((item) => item.id === context.walletId);
       const check = checkPersonalAvailableSpend({
         wallet,
         transactions: context.data.balanceTransactions as Transaction[],
-        allocations: (allocationRows ?? []).map((row) => ({
-          custody_id: row.custody_id as string,
-          wallet_id: row.wallet_id as string,
-          amount_remaining: Number(row.amount_remaining),
-        })),
-        amount: Number(context.amount),
+        allocations,
+        amount: personalAmount,
       });
 
-      if (check.exceeds) {
-        const availableLabel = formatCurrency(check.personalAvailable, context.data.currency);
-        const allowed = confirmPersonalAvailableDeficit(check, {
-          warning: `المبلغ أكبر من المتاح الشخصي (${availableLabel}). حقوق الأمانة مش هتتخصم تلقائي — المتابعة تعني عجز شخصي.`,
-          confirm: "متابعة على أي حال؟",
+      if (check.exceeds && resolvedFunding.length === 0) {
+        const options = buildCustodyFundingOptions({
+          walletId: context.walletId,
+          custodies: (custodyRows ?? []) as Array<{
+            id: string;
+            person_name: string;
+            status: string;
+          }>,
+          allocations,
         });
-
-        if (!allowed) {
+        const decision = decidePersonalAvailableSpend({
+          check,
+          hardBlock: readCustodyHardBlock(),
+          options,
+          formatAmount: (value) => formatCurrency(value, context.data.currency),
+          locale: "ar",
+        });
+        const prompted = promptPersonalAvailableSpend(decision);
+        if (!prompted.proceed) {
           context.setSubmitting(false);
           return;
         }
+        if (prompted.funding.length > 0) {
+          resolvedFunding = prompted.funding;
+        }
+      } else if (check.exceeds && readCustodyHardBlock()) {
+        context.setError(
+          `المبلغ الشخصي أكبر من المتاح الشخصي (${formatCurrency(check.personalAvailable, context.data.currency)}). المنع الصارم مفعّل.`,
+        );
+        context.setSubmitting(false);
+        return;
       }
     }
 
@@ -227,20 +263,29 @@ export async function submitExpenseTransaction(
         updatedTransaction.transaction_date,
       );
 
-      if (context.receiptFile) {
-        const signedUrl = await uploadTransactionReceipt(
-          supabase,
-          user.id,
-          updatedTransaction.id,
-          context.receiptFile,
-        );
+    if (context.receiptFile) {
+      const signedUrl = await uploadTransactionReceipt(
+        supabase,
+        user.id,
+        updatedTransaction.id,
+        context.receiptFile,
+      );
 
-        if (signedUrl) {
-          context.setAttachmentUrls((current) => ({
-            ...current,
-            [updatedTransaction.id]: signedUrl,
-          }));
-        }
+      if (signedUrl) {
+        context.setAttachmentUrls((current) => ({
+          ...current,
+          [updatedTransaction.id]: signedUrl,
+        }));
+      }
+    }
+
+      if (resolvedFunding.length > 0 && updatedTransaction.type === "expense") {
+        await spendCustodyTowardExpense(supabase, {
+          expenseTransactionId: updatedTransaction.id,
+          walletId: updatedTransaction.wallet_id ?? context.walletId,
+          movementDate: updatedTransaction.transaction_date,
+          lines: resolvedFunding,
+        });
       }
 
       applySnapshot(
@@ -253,7 +298,11 @@ export async function submitExpenseTransaction(
         ),
       );
       context.resetTransactionForm();
-      context.setMessage("تم تحديث العملية بنجاح.");
+      context.setMessage(
+        resolvedFunding.length > 0
+          ? "تم تحديث العملية وربط التمويل من الأمانة."
+          : "تم تحديث العملية بنجاح.",
+      );
       context.router.refresh();
       return;
     }
@@ -358,10 +407,23 @@ export async function submitExpenseTransaction(
       }
     }
 
+    if (resolvedFunding.length > 0 && savedTransaction.type === "expense") {
+      await spendCustodyTowardExpense(supabase, {
+        expenseTransactionId: savedTransaction.id,
+        walletId: savedTransaction.wallet_id ?? context.walletId,
+        movementDate: savedTransaction.transaction_date,
+        lines: resolvedFunding,
+      });
+    }
+
     context.ingestTransaction(savedTransaction);
     context.resetTransactionForm();
     context.setMessage(
-      loanKind ? "تم حفظ العملية وتحديث الديون." : "تم حفظ العملية بنجاح.",
+      loanKind
+        ? "تم حفظ العملية وتحديث الديون."
+        : resolvedFunding.length > 0
+          ? "تم حفظ العملية وربط التمويل من الأمانة."
+          : "تم حفظ العملية بنجاح.",
     );
     context.router.refresh();
   } catch (submitError) {
@@ -496,14 +558,19 @@ export async function saveExpenseLines(
           amount: personalAmount,
         });
 
-        if (
-          !confirmPersonalAvailableDeficit(check, {
-            warning: `المبلغ الشخصي (${formatCurrency(personalAmount, context.data.currency)}) أكبر من المتاح الشخصي (${formatCurrency(check.personalAvailable, context.data.currency)}).`,
-            confirm: "متابعة على أي حال؟",
-          })
-        ) {
-          context.setSubmitting(false);
-          return;
+        if (check.exceeds) {
+          const decision = decidePersonalAvailableSpend({
+            check,
+            hardBlock: readCustodyHardBlock(),
+            options: [],
+            formatAmount: (value) => formatCurrency(value, context.data.currency),
+            locale: "ar",
+          });
+          const prompted = promptPersonalAvailableSpend(decision);
+          if (!prompted.proceed) {
+            context.setSubmitting(false);
+            return;
+          }
         }
       }
     }

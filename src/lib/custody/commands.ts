@@ -535,6 +535,64 @@ export async function deleteCustody(supabase: SupabaseClient, custodyId: string)
   }
 }
 
+export type AdjustCustodyClaimInput = {
+  custodyId: string;
+  walletId: string;
+  amount: number;
+  movementDate: string;
+  note?: string | null;
+  /** When true, amount reduces the claim (acknowledge overspend). Default true. */
+  reduce?: boolean;
+};
+
+/**
+ * Adjust custody claim without moving cash — used to acknowledge money already spent
+ * from custody (deficit repair) or to correct a claim.
+ */
+export async function adjustCustodyClaim(
+  supabase: SupabaseClient,
+  input: AdjustCustodyClaimInput,
+) {
+  const user = await requireAuthenticatedUser(supabase);
+  const amount = roundMoney(input.amount);
+  if (!(amount > 0)) {
+    throw new Error("مبلغ التعديل لازم يكون أكبر من صفر.");
+  }
+
+  const remaining = getCustodyWalletRemaining(
+    input.custodyId,
+    input.walletId,
+    await loadAllocations(supabase, input.custodyId),
+  );
+
+  const next = input.reduce === false ? remaining + amount : remaining - amount;
+  if (next < -0.001) {
+    throw new Error("مبلغ التعديل أكبر من متبقي الأمانة على المحفظة دي.");
+  }
+
+  await upsertAllocation(
+    supabase,
+    user.id,
+    input.custodyId,
+    input.walletId,
+    Math.max(0, next),
+  );
+
+  await insertMovement(supabase, {
+    userId: user.id,
+    custodyId: input.custodyId,
+    walletId: input.walletId,
+    amount,
+    kind: "adjust",
+    movementDate: input.movementDate || todayKey(),
+    note:
+      input.note?.trim() ||
+      (input.reduce === false ? "تعديل زيادة مطالبة أمانة" : "تعديل تخفيض مطالبة أمانة (عجز)"),
+  });
+
+  await syncCustodyStatus(supabase, input.custodyId);
+}
+
 export type SpendCustodyTowardExpenseInput = {
   expenseTransactionId: string;
   walletId: string;

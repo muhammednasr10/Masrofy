@@ -4,7 +4,7 @@ import ModalShell from "@/components/ui/ModalShell";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { CustodyFormState, CustodyModalKind, CustodyRow } from "@/hooks/useWalletCustody";
-import type { Wallet } from "@/lib/types/database";
+import type { Transaction, Wallet } from "@/lib/types/database";
 import { FormEvent } from "react";
 
 type CustodyModalsProps = {
@@ -12,6 +12,9 @@ type CustodyModalsProps = {
   form: CustodyFormState;
   wallets: Wallet[];
   openRows: CustodyRow[];
+  recentExpenses?: Array<
+    Pick<Transaction, "id" | "amount" | "note" | "transaction_date" | "wallet_id">
+  >;
   submitting: boolean;
   error?: string | null;
   onChange: (form: CustodyFormState) => void;
@@ -24,6 +27,7 @@ export default function CustodyModals({
   form,
   wallets,
   openRows,
+  recentExpenses = [],
   submitting,
   error,
   onChange,
@@ -44,7 +48,11 @@ export default function CustodyModals({
         ? t("custody.allocateTitle")
         : kind === "return"
           ? t("custody.returnTitle")
-          : t("custody.transferTitle");
+          : kind === "attach"
+            ? t("custody.attachExpenseTitle")
+            : kind === "adjust"
+              ? t("custody.adjustTitle")
+              : t("custody.transferTitle");
   const description =
     kind === "receive"
       ? t("custody.receiveDesc")
@@ -52,7 +60,12 @@ export default function CustodyModals({
         ? t("custody.allocateDesc")
         : kind === "return"
           ? t("custody.returnDesc")
-          : t("custody.transferDesc");
+          : kind === "attach"
+            ? t("custody.attachExpenseDesc")
+            : kind === "adjust"
+              ? t("custody.adjustDesc")
+              : t("custody.transferDesc");
+  const expensesOnWallet = recentExpenses.filter((row) => row.wallet_id === form.walletId);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,7 +135,7 @@ export default function CustodyModals({
           </>
         ) : null}
 
-        {kind === "return" || kind === "transfer" ? (
+        {kind === "return" || kind === "transfer" || kind === "attach" || kind === "adjust" ? (
           <label className="block space-y-2">
             <span className="text-sm font-medium text-slate-700">{t("custody.pickCustody")}</span>
             <select
@@ -133,7 +146,10 @@ export default function CustodyModals({
                 onChange({
                   ...form,
                   custodyId: event.target.value,
-                  walletId: next?.allocations[0]?.wallet_id ?? form.walletId,
+                  walletId:
+                    kind === "attach" || kind === "adjust"
+                      ? form.walletId
+                      : (next?.allocations[0]?.wallet_id ?? form.walletId),
                   fromWalletId: next?.allocations[0]?.wallet_id ?? form.fromWalletId,
                 });
               }}
@@ -147,6 +163,53 @@ export default function CustodyModals({
                 </option>
               ))}
             </select>
+          </label>
+        ) : null}
+
+        {kind === "attach" || kind === "adjust" ? (
+          <label className="block space-y-2">
+            <span className="text-sm font-medium text-slate-700">{t("custody.wallet")}</span>
+            <WalletSelect
+              wallets={wallets}
+              value={form.walletId}
+              onChange={(walletId) => onChange({ ...form, walletId, expenseTransactionId: "" })}
+              required
+              allowEmpty={!form.walletId}
+              emptyLabel={t("custody.pickWallet")}
+              className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+            />
+          </label>
+        ) : null}
+
+        {kind === "attach" ? (
+          <label className="block space-y-2">
+            <span className="text-sm font-medium text-slate-700">{t("custody.attachPickExpense")}</span>
+            {expensesOnWallet.length === 0 ? (
+              <p className="text-sm text-slate-500">{t("custody.attachNoExpenses")}</p>
+            ) : (
+              <select
+                required
+                value={form.expenseTransactionId}
+                onChange={(event) => {
+                  const expense = expensesOnWallet.find((row) => row.id === event.target.value);
+                  onChange({
+                    ...form,
+                    expenseTransactionId: event.target.value,
+                    amount: expense ? String(expense.amount) : form.amount,
+                    movementDate: expense?.transaction_date ?? form.movementDate,
+                  });
+                }}
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+              >
+                <option value="">{t("custody.attachPickExpense")}</option>
+                {expensesOnWallet.map((expense) => (
+                  <option key={expense.id} value={expense.id}>
+                    {expense.transaction_date} · {expense.amount}
+                    {expense.note ? ` — ${expense.note}` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
         ) : null}
 
@@ -241,7 +304,11 @@ export default function CustodyModals({
               ? t("custody.allocateHint")
               : kind === "return"
                 ? t("custody.returnHint")
-                : t("custody.transferHint")}
+                : kind === "attach"
+                  ? t("custody.attachExpenseDesc")
+                  : kind === "adjust"
+                    ? t("custody.adjustDesc")
+                    : t("custody.transferHint")}
         </div>
 
         <div className="flex flex-wrap gap-3 pt-2">

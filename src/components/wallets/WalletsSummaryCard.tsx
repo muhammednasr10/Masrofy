@@ -30,11 +30,26 @@ export default function WalletsSummaryCard({
         </p>
       </article>
 
-      <article className="rounded-3xl border border-white bg-gradient-to-br from-teal-50 to-white p-5 shadow-sm">
-        <p className="text-sm text-teal-700">{t("wallets.personalAvailable")}</p>
-        <p className="mt-2 text-2xl font-semibold text-slate-900 sm:text-3xl">
+      <article
+        className={`rounded-3xl border p-5 shadow-sm ${
+          summary.personalAvailable < 0
+            ? "border-rose-200 bg-gradient-to-br from-rose-50 to-white"
+            : "border-white bg-gradient-to-br from-teal-50 to-white"
+        }`}
+      >
+        <p className={`text-sm ${summary.personalAvailable < 0 ? "text-rose-700" : "text-teal-700"}`}>
+          {t("wallets.personalAvailable")}
+        </p>
+        <p
+          className={`mt-2 text-2xl font-semibold sm:text-3xl ${
+            summary.personalAvailable < 0 ? "text-rose-700" : "text-slate-900"
+          }`}
+        >
           {formatCurrency(summary.personalAvailable, currency)}
         </p>
+        {summary.personalAvailable < 0 ? (
+          <p className="mt-2 text-xs text-rose-700">{t("custody.deficitBannerTitle")}</p>
+        ) : null}
       </article>
 
       <article className="rounded-3xl border border-white bg-gradient-to-br from-rose-50 to-white p-5 shadow-sm">

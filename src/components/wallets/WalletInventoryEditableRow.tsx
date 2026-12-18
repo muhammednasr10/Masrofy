@@ -4,6 +4,9 @@ import WalletInventoryDifferencePrompt from "@/components/wallets/WalletInventor
 import { DifferenceBadge } from "@/components/wallets/WalletReconciliationHistory";
 import { useFormat } from "@/hooks/useFormat";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { getWalletCustodyTotal } from "@/lib/custody/balance";
+import { inventoryBelowCustodyClaim } from "@/lib/custody/deficit";
+import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Category, Wallet } from "@/lib/types/database";
 import {
   getActualBalanceLabel,
@@ -26,6 +29,7 @@ type WalletInventoryEditableRowProps = {
   categories: Category[];
   classification: DifferenceClassification;
   categoryId: string;
+  custodyAllocations?: CustodyAllocation[];
   onActualBalanceChange: (walletId: string, value: string) => void;
   onClassificationChange: (walletId: string, value: DifferenceClassification) => void;
   onCategoryChange: (walletId: string, categoryId: string) => void;
@@ -41,6 +45,7 @@ export default function WalletInventoryEditableRow({
   categories,
   classification,
   categoryId,
+  custodyAllocations = [],
   onActualBalanceChange,
   onClassificationChange,
   onCategoryChange,
@@ -50,6 +55,11 @@ export default function WalletInventoryEditableRow({
   const actualBalanceLabel = getActualBalanceLabel(wallet);
   const isCredit = isCreditWallet(wallet);
   const differenceKind = getBalanceDifferenceKind(preview.difference, isCredit);
+  const custodyOnWallet = getWalletCustodyTotal(wallet.id, custodyAllocations);
+  const custodyWarn = inventoryBelowCustodyClaim({
+    actualBalance: Number(actualBalanceInput) || 0,
+    custodyOnWallet,
+  });
 
   return (
     <article
@@ -87,6 +97,16 @@ export default function WalletInventoryEditableRow({
           {isCredit ? t("wallets.inventoryCreditHint") : t("wallets.inventoryCashHint")}
         </span>
       </label>
+
+      {custodyWarn ? (
+        <p className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+          {t("custody.inventoryCustodyWarn", {
+            actual: formatCurrency(custodyWarn.actual, currency),
+            custody: formatCurrency(custodyWarn.custody, currency),
+            shortfall: formatCurrency(custodyWarn.shortfall, currency),
+          })}
+        </p>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-white/80 p-3 text-sm">
         <div>

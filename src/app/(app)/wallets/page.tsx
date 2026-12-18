@@ -70,10 +70,16 @@ export default function WalletsPage() {
       <CustodySection
         rows={page.custodyRows}
         currency={page.currency}
+        deficits={page.custodyDeficits}
+        movementsByCustody={page.custodyMovementsByCustody}
+        hardBlock={page.custodyHardBlock}
+        onHardBlockChange={page.setCustodyHardBlock}
         onReceive={page.openCustodyReceive}
         onAllocate={page.openCustodyAllocate}
         onReturn={page.openCustodyReturn}
         onTransfer={page.openCustodyTransfer}
+        onAttachDeficit={(walletId) => page.openCustodyAttach(walletId)}
+        onAdjustDeficit={(walletId) => page.openCustodyAdjust(walletId)}
       />
 
       {page.dependentWallets.length > 0 ? (
@@ -108,6 +114,7 @@ export default function WalletsPage() {
         wallets={page.wallets}
         transactions={page.transactions}
         investments={page.investments}
+        custodyAllocations={page.custodyAllocations}
         parentWallets={page.parentWallets}
         takenInvestmentIds={page.takenInvestmentIds}
         transferableWallets={page.transferableWallets}
@@ -143,6 +150,7 @@ export default function WalletsPage() {
         form={page.custodyForm}
         wallets={page.transferableWallets}
         openRows={page.custodyOpenRows}
+        recentExpenses={page.custodyRecentExpenses}
         submitting={page.custodySubmitting}
         error={page.error}
         onChange={page.setCustodyForm}

@@ -85,6 +85,7 @@ export async function loadDashboardData(
     { data: debtRows },
     { data: debtPaymentRows },
     { data: defaultCategoryRows },
+    { data: allocationRows },
   ] = await Promise.all([
     supabase
       .from("transactions")
@@ -118,6 +119,7 @@ export async function loadDashboardData(
       .from("default_categories")
       .select("name, parent_name, is_active")
       .eq("is_active", true),
+    supabase.from("custody_wallet_balances").select("custody_id, wallet_id, amount_remaining"),
   ]);
 
   const currency = profile?.currency ?? "EGP";
@@ -125,10 +127,20 @@ export async function loadDashboardData(
   const categories = (categoryRows ?? []) as Category[];
   const typedWallets = (wallets ?? []) as Wallet[];
   const summary = summarizeTransactions(monthTransactions);
+  const custodyAllocations = ((allocationRows ?? []) as Array<{
+    custody_id: string;
+    wallet_id: string;
+    amount_remaining: number;
+  }>).map((row) => ({
+    custody_id: row.custody_id,
+    wallet_id: row.wallet_id,
+    amount_remaining: Number(row.amount_remaining),
+  }));
   const portfolio = summarizePortfolioWealth(
     typedWallets,
     (allTransactions ?? []) as Transaction[],
     (investments ?? []) as Investment[],
+    custodyAllocations,
   );
   const walletKindCounts = countWalletKinds(typedWallets);
   const categoryLevelCounts = countCategoryLevels(categories);

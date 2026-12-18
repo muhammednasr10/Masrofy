@@ -21,7 +21,7 @@ import {
 import {
   readCashBalanceHardBlock,
   writeCashBalanceHardBlock,
-} from "@/lib/wallets/cash-balance-guard";
+} from "@/lib/wallets/cash-hard-block-prefs";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Custody,

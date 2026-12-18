@@ -45,6 +45,22 @@ export function translateExpenseFeedback(message: string, t: Translate) {
     return t(key, { code: params[0] ?? "unknown" });
   }
 
+  if (
+    key === "expenses.errVoiceTranscribeFailed" ||
+    key === "expenses.errVoiceAnalyzeFailed" ||
+    key === "expenses.errImageAnalyzeFailed"
+  ) {
+    return t(key, { status: params[0] ?? "" });
+  }
+
+  if (
+    key === "expenses.errVoiceTranscribeFailedDetail" ||
+    key === "expenses.errVoiceAnalyzeFailedDetail" ||
+    key === "expenses.errImageAnalyzeFailedDetail"
+  ) {
+    return t(key, { detail: params.join("|") });
+  }
+
   if (key === "expenses.warnImageRawText") {
     return t(key, { text: params.join("|") });
   }

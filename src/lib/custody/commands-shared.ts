@@ -13,7 +13,7 @@ export function custodyCommandTodayKey() {
 
 export function custodyMigrationHint(error: { code?: string; message: string }) {
   if (error.code === "42P01" || error.message.includes("public.custodies")) {
-    return "جدول الأمانات لسه مش موجود. نفّذ ملف 047_wallet_custody.sql في محرر SQL.";
+    return "custody.errTableMissing";
   }
 
   if (
@@ -21,7 +21,7 @@ export function custodyMigrationHint(error: { code?: string; message: string }) 
     (error.message.includes("invalid input value for enum") ||
       error.message.includes("transaction_type"))
   ) {
-    return "نوع حركة الأمانة غير مفعّل. نفّذ ملف 047_wallet_custody.sql في محرر SQL.";
+    return "custody.errTypeMissing";
   }
 
   return null;
@@ -172,7 +172,7 @@ export async function insertCustodyCashTransaction(
     throw new Error(
       custodyMigrationHint(error ?? { message: "" }) ??
         error?.message ??
-        "تعذر تسجيل حركة الأمانة.",
+        "custody.errMovementFailed",
     );
   }
 

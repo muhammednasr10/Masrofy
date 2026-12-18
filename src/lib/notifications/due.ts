@@ -1,5 +1,6 @@
 import type { RecurringTransaction } from "@/lib/types/database";
 import { buildAddExpenseHref } from "@/lib/expenses/navigation";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 
 const STORAGE_PREFIX = "masrofy-due-notified:";
 
@@ -36,14 +37,13 @@ export function buildDueNotificationCopy(
   recurring: RecurringTransaction,
   locale: "ar" | "en",
 ) {
-  const isArabic = locale !== "en";
-  const kind = recurring.type === "income" ? (isArabic ? "دخل" : "income") : isArabic ? "مصروف" : "expense";
+  const t = translatorForLocale(locale);
+  const bodyKey =
+    recurring.type === "income" ? "recurring.dueBodyIncome" : "recurring.dueBodyExpense";
 
   return {
-    title: isArabic ? `مستحق: ${recurring.title}` : `Due: ${recurring.title}`,
-    body: isArabic
-      ? `${kind} متكرر — اضغط عشان تسجّله جاهز.`
-      : `Recurring ${kind} — tap to record it prefilled.`,
+    title: t("recurring.dueTitle", { title: recurring.title }),
+    body: t(bodyKey),
     tag: `due:${recurring.id}:${recurring.next_due_date}`,
     url: buildDueExpenseHref(recurring),
   };

@@ -34,7 +34,7 @@ export async function persistMonthlyPlan(
   const parsedIncome = parsePlannedIncome(incomeValue);
 
   if (parsedIncome === null) {
-    throw new Error("أدخل دخلًا مخططًا صحيحًا.");
+    throw new Error("plan.errInvalidIncome");
   }
 
   const { data: savedPlan, error: planError } = await supabase
@@ -53,7 +53,7 @@ export async function persistMonthlyPlan(
     .single();
 
   if (planError || !savedPlan) {
-    throw new Error(planError?.message ?? "تعذر حفظ الخطة.");
+    throw new Error(planError?.message ?? "plan.errSave");
   }
 
   const nextItems = buildMonthlyPlanPayloadItems(
@@ -96,7 +96,7 @@ export async function persistAnnualTemplate(
   const parsedIncome = parsePlannedIncome(annualPlannedIncome);
 
   if (parsedIncome === null) {
-    throw new Error("أدخل دخلًا افتراضيًا صحيحًا.");
+    throw new Error("plan.errInvalidAnnualIncome");
   }
 
   const { data: savedTemplate, error: templateError } = await supabase
@@ -115,7 +115,7 @@ export async function persistAnnualTemplate(
     .single();
 
   if (templateError || !savedTemplate) {
-    throw new Error(templateError?.message ?? "تعذر حفظ القالب.");
+    throw new Error(templateError?.message ?? "plan.errSaveTemplate");
   }
 
   const nextItems = buildAnnualTemplatePayloadItems(
@@ -203,7 +203,7 @@ export async function persistHorizonPlan(
     }
 
     if (!line || !lineSpanReady(line.startDate, line.endDate)) {
-      throw new Error(`حدّد يوم بداية لفئة ${category.name}، ولو فيها نهاية تبقى بعد البداية.`);
+      throw new Error(`plan.errHorizonLineDates|${category.name}`);
     }
 
     const expectedDay = parseExpectedDay(line.expectedDay);
@@ -241,8 +241,8 @@ export async function persistHorizonPlan(
     const missingTable = planError?.code === "42P01" || planError?.message?.includes("horizon_plans");
     throw new Error(
       missingTable
-        ? "جداول وضع الخطة لسه مش موجودة. طبّق ملفات الهجرة 030 و 033 و 035 من مجلد supabase/migrations ثم احفظ تاني."
-        : (planError?.message ?? "تعذر حفظ وضع الخطة."),
+        ? "plan.errHorizonTablesMissing"
+        : (planError?.message ?? "plan.errSaveHorizonPlan"),
     );
   }
 
@@ -262,11 +262,11 @@ export async function persistHorizonPlan(
         insertError.message.includes("end_date") && insertError.message.includes("null");
       throw new Error(
         missingDay
-          ? "عمود اليوم المتوقع لسه مش موجود. نفّذ ملف 035_plan_expected_day.sql في محرر SQL ثم احفظ تاني."
+          ? "plan.errHorizonExpectedDayMissing"
           : missingWallet
-            ? "عمود المحفظة لسه مش موجود. نفّذ ملف 037_horizon_item_wallet.sql في محرر SQL ثم احفظ تاني."
+            ? "plan.errHorizonWalletMissing"
             : endStillRequired
-              ? "النهاية لسه إجبارية في قاعدة البيانات. نفّذ ملف 036_horizon_open_end.sql في محرر SQL ثم احفظ تاني."
+              ? "plan.errHorizonEndRequired"
               : insertError.message,
       );
     }

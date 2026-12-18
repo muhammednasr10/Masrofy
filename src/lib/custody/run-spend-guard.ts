@@ -26,5 +26,5 @@ export function runPersonalAvailableSpendGuard(input: {
     locale: input.locale ?? "ar",
   });
 
-  return promptPersonalAvailableSpend(decision);
+  return promptPersonalAvailableSpend(decision, input.locale ?? "ar");
 }

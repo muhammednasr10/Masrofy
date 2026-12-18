@@ -1,3 +1,4 @@
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import type { Transaction, Wallet } from "@/lib/types/database";
 import {
   calculateWalletBalance,
@@ -5,6 +6,7 @@ import {
 } from "@/lib/wallets/balance";
 import { readCashBalanceHardBlock } from "@/lib/wallets/cash-hard-block-prefs";
 import { isInvestmentWallet } from "@/lib/wallets/investment-link";
+import { translateMaybeWalletMessage } from "@/lib/wallets/message-keys";
 import { roundMoney } from "@/lib/utils/money";
 
 export type CashBalanceCheck = {
@@ -69,7 +71,7 @@ export function decideCashBalanceSpend(input: {
     return { action: "allow" };
   }
 
-  const isArabic = input.locale !== "en";
+  const t = translatorForLocale(input.locale);
   const balance = input.formatAmount(input.check.balance);
   const amount = input.formatAmount(input.check.amount);
   const projected = input.formatAmount(input.check.projected);
@@ -78,19 +80,19 @@ export function decideCashBalanceSpend(input: {
   if (input.hardBlock ?? readCashBalanceHardBlock()) {
     return {
       action: "block",
-      message: isArabic
-        ? `الرصيد الحالي ${balance}. المبلغ ${amount} هيخلي المحفظة سالبة بـ ${deficit}. المنع الصارم للرصيد النقدي مفعّل — قلّل المبلغ أو حوّل فلوس الأول.`
-        : `Balance is ${balance}. Spending ${amount} would leave ${projected} (${deficit} over). Cash hard-block is on — lower the amount or transfer in first.`,
+      message: translateMaybeWalletMessage(
+        `wallets.guardCashHardBlock|${balance}|${amount}|${deficit}|${projected}`,
+        t,
+      ),
     };
   }
 
   return {
     action: "confirm",
-    warning: isArabic
-      ? `الرصيد الحالي ${balance}.\nالمبلغ ${amount} هيخلي الرصيد ${projected} (سالب بـ ${deficit}).`
-      : `Current balance ${balance}.\nSpending ${amount} would leave ${projected} (${deficit} overdrawn).`,
-    confirm: isArabic
-      ? "اختياراتك:\n• موافق = كمّل واسمح بالرصيد السالب\n• إلغاء = متعملش العملية"
-      : "Your choices:\n• OK = continue and allow a negative balance\n• Cancel = abort this action",
+    warning: translateMaybeWalletMessage(
+      `wallets.guardCashWarning|${balance}|${amount}|${projected}|${deficit}`,
+      t,
+    ),
+    confirm: t("wallets.guardCashConfirm"),
   };
 }

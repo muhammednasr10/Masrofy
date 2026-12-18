@@ -5,9 +5,12 @@ import {
   getCustodyCategoryKind,
 } from "@/lib/custody/custody-categories";
 import { receiveCustody, returnCustody } from "@/lib/custody/commands";
+import { translatorForLocale } from "@/lib/i18n/locale-translator";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import type { Category, Custody, Transaction, TransactionType } from "@/lib/types/database";
 import { roundMoney } from "@/lib/utils/money";
+
+const noteT = translatorForLocale("ar");
 
 type CustodyTxInput = {
   category: Pick<Category, "id" | "name"> & { special_key?: string | null };
@@ -67,7 +70,7 @@ async function fetchCustodyTransaction(supabase: SupabaseClient, transactionId: 
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? "تعذر قراءة حركة الأمانة.");
+    throw new Error(error?.message ?? "custody.errReadMovement");
   }
 
   return data as Transaction;
@@ -92,14 +95,16 @@ async function topUpExistingCustody(
       amount,
       type: "custody",
       transfer_role: "in",
-      note: input.note?.trim() || `أمانة واردة: ${custody.person_name}`,
+      note:
+        input.note?.trim() ||
+        noteT("custody.noteIncoming", { name: custody.person_name }),
       transaction_date: input.transactionDate,
     })
     .select("id")
     .single();
 
   if (txError || !tx) {
-    throw new Error(txError?.message ?? "تعذر تسجيل استلام الأمانة.");
+    throw new Error(txError?.message ?? "custody.errReceiveFailed");
   }
 
   const nextAmount = roundMoney(current + amount);
@@ -195,7 +200,7 @@ export async function applyCustodyCategoryTransaction(
       return topUpExistingCustody(supabase, user.id, selected, {
         ...input,
         partyName: party,
-        note: input.note ?? `أمانة واردة: ${party}`,
+        note: input.note ?? noteT("custody.noteIncoming", { name: party }),
       });
     }
 
@@ -220,7 +225,7 @@ export async function applyCustodyCategoryTransaction(
       .maybeSingle();
 
     if (error || !latest) {
-      throw new Error(error?.message ?? "تم إنشاء الأمانة لكن تعذر قراءة الحركة.");
+      throw new Error(error?.message ?? "custody.errCreatedButUnread");
     }
 
     return latest as Transaction;
@@ -239,7 +244,7 @@ export async function applyCustodyCategoryTransaction(
   }
 
   if (!match) {
-    throw new Error(`مفيش أمانة مفتوحة لـ «${party}» على المحفظة دي.`);
+    throw new Error(`custody.errNoOpenForParty|${party}`);
   }
 
   const returnAmount = Math.min(amount, match.remainingOnWallet);
@@ -248,7 +253,7 @@ export async function applyCustodyCategoryTransaction(
     walletId: input.walletId,
     amount: returnAmount,
     movementDate: input.transactionDate,
-    note: input.note?.trim() || `رد أمانة: ${party}`,
+    note: input.note?.trim() || noteT("custody.noteReturn", { name: party }),
   });
 
   const { data: latest, error } = await supabase
@@ -263,7 +268,7 @@ export async function applyCustodyCategoryTransaction(
     .maybeSingle();
 
   if (error || !latest) {
-    throw new Error(error?.message ?? "تم رد الأمانة لكن تعذر قراءة الحركة.");
+    throw new Error(error?.message ?? "custody.errReturnedButUnread");
   }
 
   return latest as Transaction;

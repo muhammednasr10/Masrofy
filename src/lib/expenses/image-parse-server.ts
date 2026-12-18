@@ -186,7 +186,7 @@ export async function extractTransactionsFromImage(input: {
 }): Promise<ImageParseResult> {
   const apiKey = getOpenAiKey();
   if (!apiKey) {
-    throw new Error("OPENAI_API_KEY غير مضبوط على السيرفر.");
+    throw new Error("expenses.errOpenAiKeyMissing");
   }
 
   const validationError = validateImageUpload({
@@ -259,8 +259,8 @@ export async function extractTransactionsFromImage(input: {
     const detail = payload?.error?.message?.trim();
     throw new Error(
       detail
-        ? `تحليل الصورة فشل: ${detail}`
-        : `تحليل الصورة فشل (رمز ${response.status}). تأكد من OPENAI_API_KEY والرصيد.`,
+        ? `expenses.errImageAnalyzeFailedDetail|${detail}`
+        : `expenses.errImageAnalyzeFailed|${response.status}`,
     );
   }
 
@@ -270,7 +270,7 @@ export async function extractTransactionsFromImage(input: {
   try {
     parsedJson = JSON.parse(content);
   } catch {
-    throw new Error("رد التحليل مش JSON صالح.");
+    throw new Error("expenses.errImageInvalidJson");
   }
 
   const warnings =

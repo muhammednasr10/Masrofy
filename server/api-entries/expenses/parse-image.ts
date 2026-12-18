@@ -10,7 +10,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       res.statusCode = 413;
       applySecurityHeaders(res);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.end(JSON.stringify({ error: "الصورة كبيرة أوي (الحد 4 ميجا)." }));
+      res.end(JSON.stringify({ error: "expenses.errImageTooLarge" }));
       return;
     }
 
@@ -19,7 +19,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(
       JSON.stringify({
-        error: error instanceof Error ? error.message : "تعذر تحليل الصورة.",
+        error: error instanceof Error ? error.message : "expenses.errImageParse",
       }),
     );
   }

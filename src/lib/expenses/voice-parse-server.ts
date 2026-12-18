@@ -73,7 +73,7 @@ function toParsedTransactions(rows: LlmRow[], hints: VoiceCategoryHint[]): Parse
 export async function transcribeAudioWithWhisper(file: File | Blob, filename: string) {
   const apiKey = getOpenAiKey();
   if (!apiKey) {
-    throw new Error("OPENAI_API_KEY غير مضبوط على السيرفر.");
+    throw new Error("expenses.errOpenAiKeyMissing");
   }
 
   const form = new FormData();
@@ -93,14 +93,14 @@ export async function transcribeAudioWithWhisper(file: File | Blob, filename: st
     const detail = payload?.error?.message?.trim();
     throw new Error(
       detail
-        ? `تفريغ الصوت فشل: ${detail}`
-        : `تفريغ الصوت فشل (رمز ${response.status}). تأكد من OPENAI_API_KEY والرصيد.`,
+        ? `expenses.errVoiceTranscribeFailedDetail|${detail}`
+        : `expenses.errVoiceTranscribeFailed|${response.status}`,
     );
   }
 
   const text = payload?.text?.trim() ?? "";
   if (!text) {
-    throw new Error("مفيش كلام واضح في التسجيل.");
+    throw new Error("expenses.errVoiceEmpty");
   }
 
   return text;
@@ -112,7 +112,7 @@ export async function extractTransactionsFromTranscript(
 ): Promise<ParsedVoiceTransaction[]> {
   const apiKey = getOpenAiKey();
   if (!apiKey) {
-    throw new Error("OPENAI_API_KEY غير مضبوط على السيرفر.");
+    throw new Error("expenses.errOpenAiKeyMissing");
   }
 
   const categoryList = hints
@@ -161,8 +161,8 @@ export async function extractTransactionsFromTranscript(
     const detail = payload?.error?.message?.trim();
     throw new Error(
       detail
-        ? `تحليل النص فشل: ${detail}`
-        : `تحليل النص فشل (رمز ${response.status}). تأكد من OPENAI_API_KEY والرصيد.`,
+        ? `expenses.errVoiceAnalyzeFailedDetail|${detail}`
+        : `expenses.errVoiceAnalyzeFailed|${response.status}`,
     );
   }
 
@@ -172,7 +172,7 @@ export async function extractTransactionsFromTranscript(
   try {
     parsedJson = JSON.parse(content);
   } catch {
-    throw new Error("رد التحليل مش JSON صالح.");
+    throw new Error("expenses.errVoiceInvalidJson");
   }
 
   return toParsedTransactions(normalizeLlmRows(parsedJson), hints);

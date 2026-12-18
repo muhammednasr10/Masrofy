@@ -55,7 +55,7 @@ async function parseVoiceTranscriptViaApi(input: {
 
   if (!response.ok) {
     if (response.status === 400) {
-      throw new Error(payload?.error || "النص غير صالح للتحليل.");
+      throw new Error(payload?.error || "expenses.errTranscriptInvalid");
     }
     return null;
   }

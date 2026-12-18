@@ -73,7 +73,8 @@ export async function loadCustodyPageData(supabase: SupabaseClient): Promise<Cus
       movements: [],
       recentExpenses: [],
       missingTables: false,
-      error: custodyError?.message ?? balanceError?.message ?? "تعذر تحميل الأمانات.",
+      error:
+        custodyError?.message ?? balanceError?.message ?? "custody.errLoadFailed",
     };
   }
 

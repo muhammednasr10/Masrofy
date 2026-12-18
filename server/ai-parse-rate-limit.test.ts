@@ -27,7 +27,7 @@ describe("consumeAiParseMemoryQuota", () => {
     expect(denied.allowed).toBe(false);
     if (!denied.allowed) {
       expect(denied.retryAfterSec).toBeGreaterThan(0);
-      expect(denied.message).toContain("تجاوز");
+      expect(denied.message).toBe("expenses.errAiRateLimit");
     }
   });
 

@@ -48,7 +48,7 @@ export function validateCustodyFunding(input: {
 }): string | null {
   const expenseAmount = roundMoney(input.expenseAmount);
   if (!(expenseAmount > 0)) {
-    return "مبلغ المعاملة لازم يكون أكبر من صفر.";
+    return "custody.errTxAmountPositive";
   }
 
   if (input.funding.length === 0) {
@@ -60,22 +60,22 @@ export function validateCustodyFunding(input: {
 
   for (const line of input.funding) {
     if (!line.custodyId) {
-      return "اختَر صاحب الأمانة في تمويل المعاملة.";
+      return "custody.errFundingPickPerson";
     }
 
     if (seen.has(line.custodyId)) {
-      return "نفس الأمانة متكررة أكتر من مرة في التمويل.";
+      return "custody.errFundingDuplicate";
     }
     seen.add(line.custodyId);
 
     const amount = roundMoney(line.amount);
     if (!(amount > 0)) {
-      return "مبلغ التمويل من الأمانة لازم يكون أكبر من صفر.";
+      return "custody.errFundingPositive";
     }
 
     const option = input.options.find((row) => row.custodyId === line.custodyId);
     if (!option) {
-      return "الأمانة المختارة مش متاحة على المحفظة دي.";
+      return "custody.errFundingNotOnWallet";
     }
 
     const remaining = getCustodyWalletRemaining(
@@ -85,7 +85,7 @@ export function validateCustodyFunding(input: {
     );
 
     if (amount > remaining + 0.001) {
-      return `مبلغ أمانة (${option.personName}) أكبر من المتبقي (${remaining}).`;
+      return `custody.errFundingExceedsPersonRemaining|${option.personName}|${remaining}`;
     }
 
     custodyTotal += amount;
@@ -93,7 +93,7 @@ export function validateCustodyFunding(input: {
 
   custodyTotal = roundMoney(custodyTotal);
   if (custodyTotal > expenseAmount + 0.001) {
-    return "مجموع التمويل من الأمانات أكبر من مبلغ المعاملة.";
+    return "custody.errFundingExceedsExpense";
   }
 
   return null;
@@ -114,12 +114,12 @@ export function parseCustodyFundingDraft(
     }
 
     if (!draft.custodyId) {
-      return { error: "اختَر صاحب الأمانة في تمويل المعاملة.", lines: [] };
+      return { error: "custody.errFundingPickPerson", lines: [] };
     }
 
     const amount = Number(draft.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
-      return { error: "اكتب مبلغ تمويل أمانة أكبر من صفر.", lines: [] };
+      return { error: "custody.errFundingPositive", lines: [] };
     }
 
     lines.push({ custodyId: draft.custodyId, amount: roundMoney(amount) });

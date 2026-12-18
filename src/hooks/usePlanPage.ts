@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
-import {
-  buildPlanComparison,
-  loadPlanPageData,
-} from "@/lib/plan";
-import { buildEffectiveCategoryPlans } from "@/lib/plan/effective-category-plans";
+import { loadPlanPageData } from "@/lib/plan";
 import { resolveLoadedMonthDraftState } from "@/lib/plan/month-drafts-load";
 import { useAnnualPlanForm } from "@/hooks/useAnnualPlanForm";
 import { useCategoryForm } from "@/hooks/useCategoryForm";
@@ -19,11 +15,7 @@ import { normalizeMonthStartDay } from "@/lib/calendar";
 import { emptyHorizonLine, type HorizonLineDraft } from "@/lib/plan/horizon";
 import { horizonLinesFromItems } from "@/lib/plan/horizon-lines";
 import { buildHorizonMonthPlan } from "@/lib/plan/month-from-horizon";
-import {
-  buildMonthPlanOverrides,
-  resolveEffectiveMonthPlan,
-} from "@/lib/plan/month-overrides";
-import { buildPlanPageWealthForecast } from "@/lib/plan/plan-page-forecast";
+import { buildPlanPageDerived } from "@/lib/plan/plan-page-derived";
 import type {
   AnnualPlanTemplate,
   AnnualPlanTemplateItem,
@@ -136,89 +128,53 @@ export function usePlanPage() {
 
   useSyncCompleteListener(loadData);
 
-  const comparison = useMemo(() => {
-    const resolved = resolveEffectiveMonthPlan(
-      categories,
-      horizonLines,
-      month.start,
-      month.end,
-      plan,
-      planItems,
-    );
-
-    return buildPlanComparison({
-      categories,
-      plan: resolved.plan,
-      planItems: resolved.planItems,
-      transactions,
-      referenceDate,
-      monthStartDay,
-      locale,
-    });
-  }, [
-    categories,
-    horizonLines,
-    locale,
-    month.end,
-    month.start,
-    monthStartDay,
-    plan,
-    planItems,
-    referenceDate,
-    transactions,
-  ]);
-
-  const monthOverrides = useMemo(
+  const {
+    comparison,
+    monthOverrides,
+    horizonMonthLive,
+    effectiveCategoryPlans,
+    wealthForecast,
+  } = useMemo(
     () =>
-      buildMonthPlanOverrides(
+      buildPlanPageDerived({
         categories,
         horizonLines,
-        month.start,
-        month.end,
+        horizonItems,
         plan,
         planItems,
-      ),
-    [categories, horizonLines, month.end, month.start, plan, planItems],
-  );
-
-  const horizonMonthLive = useMemo(
-    () => buildHorizonMonthPlan(categories, horizonLines, month.start, month.end),
-    [categories, horizonLines, month.end, month.start],
-  );
-
-  const effectiveCategoryPlans = useMemo(
-    () =>
-      buildEffectiveCategoryPlans(categories, categoryPlans, horizonMonthLive, planItems),
-    [categories, categoryPlans, horizonMonthLive, planItems],
-  );
-
-  const wealthForecast = useMemo(
-    () =>
-      buildPlanPageWealthForecast({
-        categories,
-        comparison,
-        horizonItems,
+        transactions,
+        transactionsBeforeMonth,
+        wallets,
+        investments,
         annualTemplate,
         annualTemplateItems,
-        wallets,
-        transactionsBeforeMonth,
-        investments,
+        categoryPlans,
         monthStart: month.start,
+        monthEnd: month.end,
         monthStartDay,
         planMonthKey,
         planYear,
+        referenceDate,
+        locale,
       }),
     [
       annualTemplate,
       annualTemplateItems,
       categories,
-      comparison,
+      categoryPlans,
       horizonItems,
+      horizonLines,
       investments,
+      locale,
+      month.end,
       month.start,
       monthStartDay,
+      plan,
+      planItems,
       planMonthKey,
       planYear,
+      referenceDate,
+      transactions,
       transactionsBeforeMonth,
       wallets,
     ],

@@ -45,7 +45,7 @@ async function findOpenDebtByParty(
 
   if (error) {
     if (error.code === "42P01" || error.message.includes("public.debts")) {
-      throw new Error("جدول الديون لسه مش موجود. نفّذ ملفات الديون في محرر SQL.");
+      throw new Error("debts.errTableMissing");
     }
     throw new Error(error.message);
   }
@@ -105,7 +105,7 @@ async function createOrIncreaseLoanDebt(
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? "تعذر إنشاء الدين.");
+    throw new Error(error?.message ?? "debts.errCreateFailed");
   }
 
   return data.id as string;
@@ -122,14 +122,14 @@ async function linkRepayment(
   const existing = await findOpenDebtByParty(supabase, userId, party, direction);
 
   if (!existing) {
-    throw new Error(`مفيش دين مفتوح لـ «${party}» عشان نسجّل عليه رد السلفة.`);
+    throw new Error(`debts.errNoOpenForParty|${party}`);
   }
 
   const remaining = debtRemaining(Number(existing.debt.principal), existing.paid);
   const amount = Math.min(input.amount, remaining);
 
   if (!(amount > 0)) {
-    throw new Error("الدين ده متسدد بالكامل.");
+    throw new Error("debts.errAlreadySettled");
   }
 
   const { data: linked, error: linkedError } = await supabase
@@ -172,11 +172,11 @@ export async function applyLoanCategoryTransaction(
 
   const party = loanTransactionNote(input.partyName);
   if (!party) {
-    throw new Error("اختَر أو اكتب الجهة.");
+    throw new Error("debts.errPartyRequired");
   }
 
   if (!(input.amount > 0)) {
-    throw new Error("المبلغ لازم يكون أكبر من صفر.");
+    throw new Error("debts.errAmountPositive");
   }
 
   const user = await requireAuthenticatedUser(supabase);

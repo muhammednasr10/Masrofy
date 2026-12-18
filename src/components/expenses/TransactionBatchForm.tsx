@@ -103,6 +103,8 @@ export default function TransactionBatchForm({
   const creditRepay = useExpenseCreditRepay({
     wallets,
     walletId,
+    transactions: balanceTransactions,
+    currency,
     onSuccessMessage: setFormMessage,
     onClearFormFeedback: () => {
       setFormError(null);

@@ -6,7 +6,8 @@ describe("full plan recurrence", () => {
     expect(occurrenceCount("daily", "2026-10-01", "2026-10-03")).toBe(3);
     expect(occurrenceCount("weekly", "2026-10-01", "2026-10-31")).toBe(5);
     expect(occurrenceCount("monthly", "2026-10-15", "2027-01-15")).toBe(4);
-    expect(occurrenceCount("monthly", "2026-01-31", "2026-03-31")).toBe(2);
+    // Day 31 clamps into short months (Feb 28) so Jan/Feb/Mar each count.
+    expect(occurrenceCount("monthly", "2026-01-31", "2026-03-31")).toBe(3);
     expect(occurrenceCount("yearly", "2026-10-01", "2028-10-01")).toBe(3);
   });
 

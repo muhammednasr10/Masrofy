@@ -172,13 +172,21 @@ export async function submitExpenseTransaction(
         }
       }
 
-      if (resolvedFunding.length > 0 && updatedTransaction.type === "expense") {
-        await spendCustodyTowardExpense(supabase, {
-          expenseTransactionId: updatedTransaction.id,
-          walletId: updatedTransaction.wallet_id ?? context.walletId,
-          movementDate: updatedTransaction.transaction_date,
-          lines: resolvedFunding,
-        });
+      if (updatedTransaction.type === "expense") {
+        try {
+          // Always replace so clearing funding restores prior custody claims.
+          await spendCustodyTowardExpense(supabase, {
+            expenseTransactionId: updatedTransaction.id,
+            walletId: updatedTransaction.wallet_id ?? context.walletId,
+            movementDate: updatedTransaction.transaction_date,
+            lines: resolvedFunding,
+            replaceExisting: true,
+          });
+        } catch (fundingError) {
+          throw fundingError instanceof Error
+            ? fundingError
+            : new Error("expenses.errFundingFailed");
+        }
       }
 
       applyExpenseSnapshot(
@@ -273,15 +281,20 @@ export async function submitExpenseTransaction(
     );
 
     if (selectedCategory && loanKind && (payload.type === "expense" || payload.type === "income")) {
-      await applyLoanCategoryTransaction(supabase, {
-        category: selectedCategory,
-        type: payload.type,
-        amount: payload.amount,
-        partyName: partyNote,
-        walletId: payload.wallet_id,
-        transactionDate: payload.transaction_date,
-        transactionId: savedTransaction.id,
-      });
+      try {
+        await applyLoanCategoryTransaction(supabase, {
+          category: selectedCategory,
+          type: payload.type,
+          amount: payload.amount,
+          partyName: partyNote,
+          walletId: payload.wallet_id,
+          transactionDate: payload.transaction_date,
+          transactionId: savedTransaction.id,
+        });
+      } catch (loanError) {
+        await supabase.from("transactions").delete().eq("id", savedTransaction.id);
+        throw loanError;
+      }
     }
 
     if (context.receiptFile) {
@@ -301,12 +314,19 @@ export async function submitExpenseTransaction(
     }
 
     if (resolvedFunding.length > 0 && savedTransaction.type === "expense") {
-      await spendCustodyTowardExpense(supabase, {
-        expenseTransactionId: savedTransaction.id,
-        walletId: savedTransaction.wallet_id ?? context.walletId,
-        movementDate: savedTransaction.transaction_date,
-        lines: resolvedFunding,
-      });
+      try {
+        await spendCustodyTowardExpense(supabase, {
+          expenseTransactionId: savedTransaction.id,
+          walletId: savedTransaction.wallet_id ?? context.walletId,
+          movementDate: savedTransaction.transaction_date,
+          lines: resolvedFunding,
+        });
+      } catch (fundingError) {
+        await supabase.from("transactions").delete().eq("id", savedTransaction.id);
+        throw fundingError instanceof Error
+          ? fundingError
+          : new Error("expenses.errFundingFailed");
+      }
     }
 
     context.ingestTransaction(savedTransaction);

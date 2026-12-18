@@ -1,11 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { enqueueTransactionInsert } from "@/lib/offline/sync-queue";
-import { isBrowserOnline } from "@/lib/offline/sync-engine";
 import { applyPlanDueToDebt } from "@/lib/debts/commands";
+import { isBrowserOnline } from "@/lib/offline/sync-engine";
 import type { DuePlanLine } from "@/lib/plan/expected-day";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 
 export async function recordPlanDueTransaction(supabase: SupabaseClient, line: DuePlanLine) {
+  // Debt linkage and wallet side-effects are online-only; queueing a bare insert
+  // would leave debt_payments missing after sync.
+  if (!isBrowserOnline()) {
+    throw new Error("plan.errNeedsOnline");
+  }
+
   const user = await requireAuthenticatedUser(supabase);
   const [{ data: wallets, error: walletError }, { data: profile }] = await Promise.all([
     supabase.from("wallets").select("id, is_default"),
@@ -23,20 +28,26 @@ export async function recordPlanDueTransaction(supabase: SupabaseClient, line: D
     wallets?.[0]?.id;
 
   if (!walletId) {
-    throw new Error("مفيش محفظة نسجل عليها المبلغ.");
+    throw new Error("plan.errWalletRequired");
   }
 
   const { data: existing, error: existingError } = await supabase
     .from("transactions")
-    .select("id")
+    .select("id, amount")
     .eq("category_id", line.categoryId)
     .eq("type", line.flow)
     .eq("transaction_date", line.dueDate)
-    .limit(1);
+    .limit(5);
 
   if (existingError) {
     throw new Error(existingError.message);
   }
+
+  // Only reuse a prior row when amount matches — otherwise debt could be linked
+  // to a smaller/different cash movement.
+  const matchingExisting = (existing ?? []).find(
+    (row) => Math.abs(Number(row.amount) - Number(line.amount)) <= 0.001,
+  );
 
   const payload = {
     wallet_id: walletId,
@@ -47,14 +58,9 @@ export async function recordPlanDueTransaction(supabase: SupabaseClient, line: D
     transaction_date: line.dueDate,
   };
 
-  let transactionId = existing?.[0]?.id ?? null;
+  let transactionId = matchingExisting?.id ?? null;
 
   if (!transactionId) {
-    if (!isBrowserOnline()) {
-      await enqueueTransactionInsert(user.id, crypto.randomUUID(), payload);
-      return;
-    }
-
     const { data: inserted, error } = await supabase
       .from("transactions")
       .insert({
@@ -65,7 +71,7 @@ export async function recordPlanDueTransaction(supabase: SupabaseClient, line: D
       .single();
 
     if (error || !inserted) {
-      throw new Error(error?.message ?? "تعذر تسجيل المبلغ.");
+      throw new Error(error?.message ?? "plan.errRecordAmount");
     }
 
     transactionId = inserted.id;

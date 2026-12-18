@@ -3,7 +3,11 @@ import { isDateKey, isOpenEndedDate, type HorizonLineDraft } from "@/lib/plan/ho
 import { isHorizonRollupParent } from "@/lib/plan/horizon-rollup";
 import type { Category, CategoryFlow } from "@/lib/types/database";
 
-const ANSWERS_KEY = "masrofy-plan-due-answers";
+const LEGACY_ANSWERS_KEY = "masrofy-plan-due-answers";
+
+function answersStorageKey(userId: string) {
+  return `${LEGACY_ANSWERS_KEY}:${userId}`;
+}
 
 export type DuePlanLine = {
   answerId: string;
@@ -72,13 +76,13 @@ export function isExpectedDayDue(input: {
   return dueDate;
 }
 
-export function readPlanDueAnswers(): Record<string, "yes" | "no"> {
-  if (typeof localStorage === "undefined") {
+function parseAnswerMap(raw: string | null): Record<string, "yes" | "no"> {
+  if (!raw) {
     return {};
   }
 
   try {
-    const parsed = JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}") as Record<string, string>;
+    const parsed = JSON.parse(raw) as Record<string, string>;
     return Object.fromEntries(
       Object.entries(parsed).filter((entry): entry is [string, "yes" | "no"] => {
         return entry[1] === "yes" || entry[1] === "no";
@@ -87,6 +91,29 @@ export function readPlanDueAnswers(): Record<string, "yes" | "no"> {
   } catch {
     return {};
   }
+}
+
+export function readPlanDueAnswers(userId?: string | null): Record<string, "yes" | "no"> {
+  if (typeof localStorage === "undefined") {
+    return {};
+  }
+
+  if (!userId) {
+    return parseAnswerMap(localStorage.getItem(LEGACY_ANSWERS_KEY));
+  }
+
+  const scoped = parseAnswerMap(localStorage.getItem(answersStorageKey(userId)));
+  if (Object.keys(scoped).length > 0) {
+    return scoped;
+  }
+
+  // One-shot migrate unscoped answers into the user bucket.
+  const legacy = parseAnswerMap(localStorage.getItem(LEGACY_ANSWERS_KEY));
+  if (Object.keys(legacy).length > 0) {
+    localStorage.setItem(answersStorageKey(userId), JSON.stringify(legacy));
+    localStorage.removeItem(LEGACY_ANSWERS_KEY);
+  }
+  return legacy;
 }
 
 export function collectDuePlanLines(
@@ -134,8 +161,20 @@ export function collectDuePlanLines(
   });
 }
 
-export function writePlanDueAnswer(id: string, answer: "yes" | "no") {
-  const next = { ...readPlanDueAnswers(), [id]: answer };
-  localStorage.setItem(ANSWERS_KEY, JSON.stringify(next));
+export function writePlanDueAnswer(
+  id: string,
+  answer: "yes" | "no",
+  userId?: string | null,
+) {
+  const next = { ...readPlanDueAnswers(userId), [id]: answer };
+  if (typeof localStorage === "undefined") {
+    return next;
+  }
+
+  if (userId) {
+    localStorage.setItem(answersStorageKey(userId), JSON.stringify(next));
+  } else {
+    localStorage.setItem(LEGACY_ANSWERS_KEY, JSON.stringify(next));
+  }
   return next;
 }

@@ -79,6 +79,11 @@ export type SpendCustodyTowardExpenseInput = {
   movementDate: string;
   note?: string | null;
   lines: Array<{ custodyId: string; amount: number }>;
+  /**
+   * When true (default for edits), restore any prior spend movements for this
+   * expense before applying the new lines so funding is not double-decremented.
+   */
+  replaceExisting?: boolean;
 };
 
 function isMissingDecrementRpc(error: { code?: string; message?: string } | null) {
@@ -132,10 +137,82 @@ async function decrementCustodyAllocation(
   await upsertCustodyAllocation(supabase, userId, custodyId, walletId, remaining - amount);
 }
 
+async function restoreCustodyAllocation(
+  supabase: SupabaseClient,
+  userId: string,
+  custodyId: string,
+  walletId: string,
+  amount: number,
+) {
+  const remaining = getCustodyWalletRemaining(
+    custodyId,
+    walletId,
+    await loadCustodyAllocations(supabase, custodyId),
+  );
+  await upsertCustodyAllocation(supabase, userId, custodyId, walletId, remaining + amount);
+}
+
+type SpendMovementRow = {
+  id: string;
+  custody_id: string;
+  wallet_id: string;
+  amount: number;
+};
+
+/** Restore claim balances and delete prior spend movements for an expense. */
+export async function clearCustodyFundingForExpense(
+  supabase: SupabaseClient,
+  expenseTransactionId: string,
+) {
+  const user = await requireAuthenticatedUser(supabase);
+  const { data, error } = await supabase
+    .from("custody_movements")
+    .select("id, custody_id, wallet_id, amount")
+    .eq("transaction_id", expenseTransactionId)
+    .eq("kind", "spend");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const rows = (data ?? []) as SpendMovementRow[];
+  if (rows.length === 0) {
+    return;
+  }
+
+  for (const row of rows) {
+    await restoreCustodyAllocation(
+      supabase,
+      user.id,
+      row.custody_id,
+      row.wallet_id,
+      Number(row.amount),
+    );
+  }
+
+  const { error: deleteError } = await supabase
+    .from("custody_movements")
+    .delete()
+    .in(
+      "id",
+      rows.map((row) => row.id),
+    );
+
+  if (deleteError) {
+    throw new Error(deleteError.message);
+  }
+
+  for (const custodyId of new Set(rows.map((row) => row.custody_id))) {
+    await syncCustodyStatus(supabase, custodyId);
+  }
+}
+
 /**
  * Reduce custody claims after a normal expense removed the cash from the wallet.
  * Does NOT insert another cash transaction — the expense already did that.
  * Prefers atomic RPC from migration 058 when available.
+ *
+ * Multi-line: if a later line fails, earlier decrements in this call are restored.
  */
 export async function spendCustodyTowardExpense(
   supabase: SupabaseClient,
@@ -144,35 +221,69 @@ export async function spendCustodyTowardExpense(
   const user = await requireAuthenticatedUser(supabase);
   const date = input.movementDate || custodyCommandTodayKey();
 
+  if (input.replaceExisting) {
+    await clearCustodyFundingForExpense(supabase, input.expenseTransactionId);
+  }
+
   if (!input.lines.length) {
     return;
   }
 
-  for (const line of input.lines) {
-    const amount = roundMoney(line.amount);
-    if (!(amount > 0)) {
-      throw new Error("custody.errFundingPositive");
+  const applied: Array<{ custodyId: string; walletId: string; amount: number }> = [];
+
+  try {
+    for (const line of input.lines) {
+      const amount = roundMoney(line.amount);
+      if (!(amount > 0)) {
+        throw new Error("custody.errFundingPositive");
+      }
+
+      await decrementCustodyAllocation(
+        supabase,
+        user.id,
+        line.custodyId,
+        input.walletId,
+        amount,
+      );
+      applied.push({ custodyId: line.custodyId, walletId: input.walletId, amount });
+
+      await insertCustodyMovement(supabase, {
+        userId: user.id,
+        custodyId: line.custodyId,
+        walletId: input.walletId,
+        amount,
+        kind: "spend",
+        transactionId: input.expenseTransactionId,
+        movementDate: date,
+        note: input.note?.trim() || noteT("custody.noteFundExpense"),
+      });
+
+      await syncCustodyStatus(supabase, line.custodyId);
+    }
+  } catch (spendError) {
+    for (const row of [...applied].reverse()) {
+      try {
+        await restoreCustodyAllocation(
+          supabase,
+          user.id,
+          row.custodyId,
+          row.walletId,
+          row.amount,
+        );
+        await syncCustodyStatus(supabase, row.custodyId);
+      } catch {
+        // Best-effort restore; surface the original failure.
+      }
     }
 
-    await decrementCustodyAllocation(
-      supabase,
-      user.id,
-      line.custodyId,
-      input.walletId,
-      amount,
-    );
+    if (applied.length > 0) {
+      await supabase
+        .from("custody_movements")
+        .delete()
+        .eq("transaction_id", input.expenseTransactionId)
+        .eq("kind", "spend");
+    }
 
-    await insertCustodyMovement(supabase, {
-      userId: user.id,
-      custodyId: line.custodyId,
-      walletId: input.walletId,
-      amount,
-      kind: "spend",
-      transactionId: input.expenseTransactionId,
-      movementDate: date,
-      note: input.note?.trim() || noteT("custody.noteFundExpense"),
-    });
-
-    await syncCustodyStatus(supabase, line.custodyId);
+    throw spendError;
   }
 }

@@ -58,4 +58,20 @@ describe("credit repay helpers", () => {
       ),
     ).toBe("wallets.errCreditRepayToCredit");
   });
+
+  it("rejects repay above current credit owed", () => {
+    expect(
+      validateCreditRepayForm(
+        {
+          fromWalletId: "cash",
+          toWalletId: "credit",
+          amount: "2500",
+          note: "سداد كريديت",
+          transactionDate: "2026-12-06",
+        },
+        [cash, debit, credit],
+        [],
+      ),
+    ).toMatch(/^wallets\.errCreditRepayExceedsOwed\|/);
+  });
 });

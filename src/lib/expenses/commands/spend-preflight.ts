@@ -171,26 +171,39 @@ export function runBatchCashSpendPreflight(input: {
   return true;
 }
 
-/** Soft/hard personal-available checks for batch lines that already carry custody funding. */
+/**
+ * Soft/hard personal-available checks for batch expense lines.
+ * Unfunded lines use the full amount as personal share so reserved custody cash
+ * is not spent without a confirm/block.
+ */
 export async function runBatchCustodyFundingPreflight(input: {
   supabase: SupabaseClient;
   context: ExpenseTransactionCommandContext;
   lines: ReadyTransactionDraft[];
+  categoryById?: Map<string, Category>;
 }): Promise<boolean> {
   const allocations = await loadWalletAllocations(input.supabase);
+  const formatAmount = (value: number) => formatCurrency(value, input.context.data.currency);
 
   for (const line of input.lines) {
-    if (line.type !== "expense" || !line.custodyFunding?.length) {
+    if (line.type !== "expense") {
+      continue;
+    }
+
+    const category = line.categoryId
+      ? input.categoryById?.get(line.categoryId) ??
+        input.context.data.categories.find((row) => row.id === line.categoryId) ??
+        null
+      : null;
+    if (isCustodyLinkedCategory(category)) {
       continue;
     }
 
     const wallet =
       input.context.data.wallets.find((row) => row.id === (line.walletId || input.context.walletId)) ??
       null;
-    const personalAmount = personalShareFromFunding(
-      line.amount,
-      sumCustodyFunding(line.custodyFunding),
-    );
+    const funding = line.custodyFunding ?? [];
+    const personalAmount = personalShareFromFunding(line.amount, sumCustodyFunding(funding));
     const check = checkPersonalAvailableSpend({
       wallet,
       transactions: input.context.data.balanceTransactions as Transaction[],
@@ -198,16 +211,25 @@ export async function runBatchCustodyFundingPreflight(input: {
       amount: personalAmount,
     });
 
-    if (check.exceeds) {
-      const prompted = runPersonalAvailableSpendGuard({
-        check,
-        options: [],
-        formatAmount: (value) => formatCurrency(value, input.context.data.currency),
-        locale: "ar",
-      });
-      if (!prompted.proceed) {
-        return false;
-      }
+    if (!check.exceeds) {
+      continue;
+    }
+
+    if (funding.length === 0 && readCustodyHardBlock()) {
+      input.context.setError(
+        `expenses.errPersonalHardBlock|${formatCurrency(check.personalAvailable, input.context.data.currency)}`,
+      );
+      return false;
+    }
+
+    const prompted = runPersonalAvailableSpendGuard({
+      check,
+      options: [],
+      formatAmount,
+      locale: "ar",
+    });
+    if (!prompted.proceed) {
+      return false;
     }
   }
 

@@ -6,9 +6,13 @@ import {
 } from "@/lib/debts/loan-categories";
 
 describe("loan categories", () => {
-  it("detects by special_key or Arabic name", () => {
+  it("detects by special_key only", () => {
     expect(getLoanCategoryKind({ name: "سلفة", special_key: "loan" })).toBe("loan");
-    expect(getLoanCategoryKind({ name: "رد السلفة" })).toBe("loan_repay");
+    expect(getLoanCategoryKind({ name: "قرض شخصي", special_key: "loan_repay" })).toBe(
+      "loan_repay",
+    );
+    expect(getLoanCategoryKind({ name: "سلفة", special_key: null })).toBeNull();
+    expect(getLoanCategoryKind({ name: "رد السلفة" })).toBeNull();
     expect(getLoanCategoryKind({ name: "طعام" })).toBeNull();
   });
 

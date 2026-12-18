@@ -126,11 +126,17 @@ async function linkRepayment(
   }
 
   const remaining = debtRemaining(Number(existing.debt.principal), existing.paid);
-  const amount = Math.min(input.amount, remaining);
 
-  if (!(amount > 0)) {
+  if (!(remaining > 0)) {
     throw new Error("debts.errAlreadySettled");
   }
+
+  // Keep wallet cash and debt ledger in lockstep — never silently truncate.
+  if (input.amount - remaining > 0.001) {
+    throw new Error(`debts.errRepayExceedsRemaining|${remaining}`);
+  }
+
+  const amount = input.amount;
 
   const { data: linked, error: linkedError } = await supabase
     .from("debt_payments")

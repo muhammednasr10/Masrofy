@@ -58,12 +58,10 @@ function dateOnMonthOffset(anchor: string, monthOffset: number) {
   const [year, month, day] = anchor.split("-").map(Number);
   const monthStart = new Date(year, month - 1 + monthOffset, 1);
   const lastDay = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  // Clamp like expected-day prompts (day 31 → last day of short months).
+  const clampedDay = Math.min(day, lastDay);
 
-  if (day > lastDay) {
-    return null;
-  }
-
-  return formatDateKey(new Date(monthStart.getFullYear(), monthStart.getMonth(), day));
+  return formatDateKey(new Date(monthStart.getFullYear(), monthStart.getMonth(), clampedDay));
 }
 
 function countWeekly(anchor: string, planEnd: string, windowStart: string, windowEnd: string) {
@@ -99,12 +97,8 @@ function countCalendarStep(
   for (let index = 0; index < 600; index += 1) {
     const date = dateOnMonthOffset(anchor, step === "yearly" ? index * 12 : index);
 
-    if (date && date > last) {
+    if (date > last) {
       break;
-    }
-
-    if (!date) {
-      continue;
     }
 
     if (date >= windowStart && date <= last && date <= planEnd) {
@@ -227,7 +221,7 @@ export function sumHorizonExpenses(
 }
 
 export function defaultHorizonEndDate(start: string) {
-  const nextYear = dateOnMonthOffset(start, 12) ?? addDaysToDateKey(start, 365);
+  const nextYear = dateOnMonthOffset(start, 12);
   return addDaysToDateKey(nextYear, -1);
 }
 

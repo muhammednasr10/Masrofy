@@ -1153,7 +1153,16 @@
     "reconUnknownTxDesc": "يسجّل الفرق تلقائياً كإيراد غير معروف أو مصروف غير معروف.",
     "reconLogOnly": "تسجيل فقط",
     "reconLogOnlyDesc": "يسجّل الفرق في سجل الجرد بدون تعديل الأرصدة.",
-    "selectParentRole": "رئيسية"
+    "selectParentRole": "رئيسية",
+    "errTransferCashOverdraft": "الرصيد في المحفظة المصدر مش كافي للتحويل.",
+    "errTransferPersonalAvailable": "المبلغ أكبر من المتاح الشخصي بعد خصم الأمانات على المحفظة المصدر.",
+    "errTransferCreditLimit": "التحويل هيتجاوز حد الكريدت للمحفظة المصدر.",
+    "errTransferCreditRepayExceeds": "مبلغ السداد أكبر من المستحق على بطاقة الكريدت.",
+    "errCreditRepayExceedsOwed": "مبلغ السداد أكبر من المستحق ({owed}).",
+    "errInventoryKnownMismatch": "بعد تسجيل فرق معروف الرصيد لسه مش مطابق ({verified} بدل {desired}).",
+    "errInventoryCategoryRequired": "اختَر فئة للفرق المعروف.",
+    "errInventoryNoDifference": "لا يوجد فرق لتسجيله.",
+    "errInventoryGhostNote": "استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي."
   },
   "custody": {
     "sectionTitle": "الأمانات",
@@ -1546,7 +1555,10 @@
     "errHorizonExpectedDayMissing": "عمود اليوم المتوقع لسه مش موجود. نفّذ ملف 035_plan_expected_day.sql في محرر SQL ثم احفظ تاني.",
     "errHorizonWalletMissing": "عمود المحفظة لسه مش موجود. نفّذ ملف 037_horizon_item_wallet.sql في محرر SQL ثم احفظ تاني.",
     "errHorizonEndRequired": "النهاية لسه إجبارية في قاعدة البيانات. نفّذ ملف 036_horizon_open_end.sql في محرر SQL ثم احفظ تاني.",
-    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة."
+    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة.",
+    "errWalletRequired": "مفيش محفظة نسجل عليها المبلغ.",
+    "errNeedsOnline": "تسجيل ميعاد الخطة محتاج إنترنت عشان يتظبط الدين والرصيد صح.",
+    "dueNote": "من وضع الخطة"
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -2076,7 +2088,8 @@
     "errNoOpenForParty": "مفيش دين مفتوح لـ «{party}» عشان نسجّل عليه رد السلفة.",
     "errAlreadySettled": "الدين ده متسدد بالكامل.",
     "errPartyRequired": "اختَر أو اكتب الجهة.",
-    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر."
+    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر.",
+    "errRepayExceedsRemaining": "مبلغ رد السلفة أكبر من المتبقي على الدين ({remaining})."
   },
   "friends": {
     "loading": "جاري تحميل العلاقات...",

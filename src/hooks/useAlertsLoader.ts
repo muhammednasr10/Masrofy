@@ -47,7 +47,7 @@ export function useAlertsLoader() {
       setWalletNames(
         Object.fromEntries((walletRows ?? []).map((wallet) => [wallet.id, wallet.name])),
       );
-      await notifyDuePlanLines(duePlans, isArabic);
+      await notifyDuePlanLines(duePlans, isArabic, user?.id);
     } catch {
       // Ignore alert fetch failures in the shell.
     }

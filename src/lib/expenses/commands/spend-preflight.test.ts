@@ -48,6 +48,7 @@ vi.mock("@/lib/custody/funding", async () => {
 
 import {
   runBatchCashSpendPreflight,
+  runBatchCustodyFundingPreflight,
   runSingleExpenseSpendPreflight,
 } from "@/lib/expenses/commands/spend-preflight";
 
@@ -188,6 +189,84 @@ describe("runBatchCashSpendPreflight", () => {
 
     expect(ok).toBe(false);
     expect(runCashBalanceSpendGuard).toHaveBeenCalled();
+  });
+});
+
+describe("runBatchCustodyFundingPreflight", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readCustodyHardBlock.mockReturnValue(false);
+    checkPersonalAvailableSpend.mockReturnValue({
+      exceeds: false,
+      actual: 1000,
+      custody: 0,
+      personalAvailable: 1000,
+      amount: 50,
+      deficit: 0,
+    });
+    runPersonalAvailableSpendGuard.mockReturnValue({ proceed: true, funding: [] });
+  });
+
+  it("checks unfunded expense lines against personal available", async () => {
+    checkPersonalAvailableSpend.mockReturnValue({
+      exceeds: true,
+      actual: 1000,
+      custody: 800,
+      personalAvailable: 200,
+      amount: 500,
+      deficit: 300,
+    });
+    runPersonalAvailableSpendGuard.mockReturnValue({ proceed: false, funding: [] });
+
+    const supabase = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockResolvedValue({ data: [] }),
+      })),
+    };
+
+    const ok = await runBatchCustodyFundingPreflight({
+      supabase: supabase as never,
+      context: context([wallet("cash")]),
+      categoryById: new Map([["food", category("food")]]),
+      lines: [line({ amount: 500, custodyFunding: undefined })],
+    });
+
+    expect(ok).toBe(false);
+    expect(checkPersonalAvailableSpend).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 500 }),
+    );
+    expect(runPersonalAvailableSpendGuard).toHaveBeenCalled();
+  });
+
+  it("hard-blocks unfunded overspend without prompting for funding options", async () => {
+    readCustodyHardBlock.mockReturnValue(true);
+    checkPersonalAvailableSpend.mockReturnValue({
+      exceeds: true,
+      actual: 1000,
+      custody: 800,
+      personalAvailable: 200,
+      amount: 500,
+      deficit: 300,
+    });
+
+    const supabase = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockResolvedValue({ data: [] }),
+      })),
+    };
+    const ctx = context([wallet("cash")]);
+
+    const ok = await runBatchCustodyFundingPreflight({
+      supabase: supabase as never,
+      context: ctx,
+      categoryById: new Map([["food", category("food")]]),
+      lines: [line({ amount: 500 })],
+    });
+
+    expect(ok).toBe(false);
+    expect(ctx.setError).toHaveBeenCalledWith(
+      expect.stringMatching(/^expenses\.errPersonalHardBlock\|/),
+    );
   });
 });
 

@@ -1546,7 +1546,10 @@
     "errHorizonExpectedDayMissing": "عمود اليوم المتوقع لسه مش موجود. نفّذ ملف 035_plan_expected_day.sql في محرر SQL ثم احفظ تاني.",
     "errHorizonWalletMissing": "عمود المحفظة لسه مش موجود. نفّذ ملف 037_horizon_item_wallet.sql في محرر SQL ثم احفظ تاني.",
     "errHorizonEndRequired": "النهاية لسه إجبارية في قاعدة البيانات. نفّذ ملف 036_horizon_open_end.sql في محرر SQL ثم احفظ تاني.",
-    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة."
+    "errSaveHorizonPlan": "تعذر حفظ وضع الخطة.",
+    "errWalletRequired": "مفيش محفظة نسجل عليها المبلغ.",
+    "errNeedsOnline": "تسجيل ميعاد الخطة محتاج إنترنت عشان يتظبط الدين والرصيد صح.",
+    "dueNote": "من وضع الخطة"
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -2076,7 +2079,8 @@
     "errNoOpenForParty": "مفيش دين مفتوح لـ «{party}» عشان نسجّل عليه رد السلفة.",
     "errAlreadySettled": "الدين ده متسدد بالكامل.",
     "errPartyRequired": "اختَر أو اكتب الجهة.",
-    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر."
+    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر.",
+    "errRepayExceedsRemaining": "مبلغ رد السلفة أكبر من المتبقي على الدين ({remaining})."
   },
   "friends": {
     "loading": "جاري تحميل العلاقات...",

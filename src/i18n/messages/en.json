@@ -1546,7 +1546,10 @@
     "errHorizonExpectedDayMissing": "Expected-day column is missing. Run 035_plan_expected_day.sql in the SQL editor, then save again.",
     "errHorizonWalletMissing": "Wallet column is missing. Run 037_horizon_item_wallet.sql in the SQL editor, then save again.",
     "errHorizonEndRequired": "End date is still required in the database. Run 036_horizon_open_end.sql in the SQL editor, then save again.",
-    "errSaveHorizonPlan": "Couldn't save plan mode."
+    "errSaveHorizonPlan": "Couldn't save plan mode.",
+    "errWalletRequired": "No wallet available to record this amount.",
+    "errNeedsOnline": "Recording a plan due needs an internet connection so debt and balance stay correct.",
+    "dueNote": "From the plan"
   },
   "reports": {
     "loading": "Loading reports...",
@@ -2076,7 +2079,8 @@
     "errNoOpenForParty": "No open debt for “{party}” to record a loan repayment against.",
     "errAlreadySettled": "This debt is already fully paid.",
     "errPartyRequired": "Pick or type the party.",
-    "errAmountPositive": "Amount must be greater than zero."
+    "errAmountPositive": "Amount must be greater than zero.",
+    "errRepayExceedsRemaining": "Loan repayment is greater than the remaining debt ({remaining})."
   },
   "friends": {
     "loading": "Loading relationships...",

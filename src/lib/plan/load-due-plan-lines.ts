@@ -52,7 +52,7 @@ export async function loadDuePlanLines(): Promise<DuePlanLine[]> {
 
   const { data: existing } = await supabase
     .from("transactions")
-    .select("category_id, transaction_date, type")
+    .select("category_id, transaction_date, type, amount")
     .in(
       "category_id",
       due.map((line) => line.categoryId),
@@ -64,12 +64,14 @@ export async function loadDuePlanLines(): Promise<DuePlanLine[]> {
 
   const recorded = new Set(
     (existing ?? []).map(
-      (row) => `${row.type}:${row.category_id}:${String(row.transaction_date).slice(0, 10)}`,
+      (row) =>
+        `${row.type}:${row.category_id}:${String(row.transaction_date).slice(0, 10)}:${Number(row.amount)}`,
     ),
   );
 
   due = due.filter((line) => {
-    if (!recorded.has(`${line.flow}:${line.categoryId}:${line.dueDate}`)) {
+    const key = `${line.flow}:${line.categoryId}:${line.dueDate}:${Number(line.amount)}`;
+    if (!recorded.has(key)) {
       return true;
     }
 

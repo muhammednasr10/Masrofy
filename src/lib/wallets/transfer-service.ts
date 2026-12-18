@@ -64,6 +64,22 @@ export function getWalletTransferErrorMessage(error: unknown) {
     return "wallets.errTransferAmount";
   }
 
+  if (text.includes("transfer_cash_overdraft")) {
+    return "wallets.errTransferCashOverdraft";
+  }
+
+  if (text.includes("transfer_personal_available")) {
+    return "wallets.errTransferPersonalAvailable";
+  }
+
+  if (text.includes("transfer_credit_limit")) {
+    return "wallets.errTransferCreditLimit";
+  }
+
+  if (text.includes("transfer_credit_repay_exceeds")) {
+    return "wallets.errTransferCreditRepayExceeds";
+  }
+
   if (
     code === "22P02" ||
     text.includes("invalid input syntax for type uuid") ||

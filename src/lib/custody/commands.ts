@@ -1,5 +1,6 @@
 export {
   adjustCustodyClaim,
+  clearCustodyFundingForExpense,
   spendCustodyTowardExpense,
   type AdjustCustodyClaimInput,
   type SpendCustodyTowardExpenseInput,

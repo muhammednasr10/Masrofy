@@ -14,16 +14,9 @@ export function getLoanCategoryKind(
     return null;
   }
 
+  // Runtime detection is special_key-only so renamed Arabic labels don't false-positive.
   if (category.special_key === "loan" || category.special_key === "loan_repay") {
     return category.special_key;
-  }
-
-  const name = category.name.trim();
-  if (name === LOAN_CATEGORY_NAME) {
-    return "loan";
-  }
-  if (name === LOAN_REPAY_CATEGORY_NAME) {
-    return "loan_repay";
   }
 
   return null;

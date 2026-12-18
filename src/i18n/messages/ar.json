@@ -1197,7 +1197,16 @@
     "labelRecordedBalance": "الرصيد المسجّل",
     "labelActualInvestment": "قيمة الاستثمار الفعلية",
     "labelActualCredit": "المستحق الفعلي",
-    "labelActualBalance": "الرصيد الفعلي"
+    "labelActualBalance": "الرصيد الفعلي",
+    "errTransferCashOverdraft": "الرصيد في المحفظة المصدر مش كافي للتحويل.",
+    "errTransferPersonalAvailable": "المبلغ أكبر من المتاح الشخصي بعد خصم الأمانات على المحفظة المصدر.",
+    "errTransferCreditLimit": "التحويل هيتجاوز حد الكريدت للمحفظة المصدر.",
+    "errTransferCreditRepayExceeds": "مبلغ السداد أكبر من المستحق على بطاقة الكريدت.",
+    "errCreditRepayExceedsOwed": "مبلغ السداد أكبر من المستحق ({owed}).",
+    "errInventoryKnownMismatch": "بعد تسجيل فرق معروف الرصيد لسه مش مطابق ({verified} بدل {desired}).",
+    "errInventoryCategoryRequired": "اختَر فئة للفرق المعروف.",
+    "errInventoryNoDifference": "لا يوجد فرق لتسجيله.",
+    "errInventoryGhostNote": "استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي."
   },
   "custody": {
     "sectionTitle": "الأمانات",
@@ -1601,7 +1610,10 @@
     "directOnCategory": "على الفئة نفسها",
     "dueNotifyTitle": "مصروفي",
     "dueNotifySingle": "ميعاد {name} جه. افتح التنبيهات وقول آه عشان يتحسب في الشهر.",
-    "dueNotifyMulti": "ميعاد {count} بنود من الخطة جه. افتح التنبيهات وقول آه عشان تتحسب في الشهر."
+    "dueNotifyMulti": "ميعاد {count} بنود من الخطة جه. افتح التنبيهات وقول آه عشان تتحسب في الشهر.",
+    "errWalletRequired": "مفيش محفظة نسجل عليها المبلغ.",
+    "errNeedsOnline": "تسجيل ميعاد الخطة محتاج إنترنت عشان يتظبط الدين والرصيد صح.",
+    "dueNote": "من وضع الخطة"
   },
   "reports": {
     "loading": "جاري تحميل التقارير...",
@@ -2131,7 +2143,8 @@
     "errNoOpenForParty": "مفيش دين مفتوح لـ «{party}» عشان نسجّل عليه رد السلفة.",
     "errAlreadySettled": "الدين ده متسدد بالكامل.",
     "errPartyRequired": "اختَر أو اكتب الجهة.",
-    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر."
+    "errAmountPositive": "المبلغ لازم يكون أكبر من صفر.",
+    "errRepayExceedsRemaining": "مبلغ رد السلفة أكبر من المتبقي على الدين ({remaining})."
   },
   "friends": {
     "loading": "جاري تحميل العلاقات...",

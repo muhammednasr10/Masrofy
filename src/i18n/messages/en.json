@@ -1197,7 +1197,16 @@
     "labelRecordedBalance": "Recorded balance",
     "labelActualInvestment": "Actual investment value",
     "labelActualCredit": "Actual amount owed",
-    "labelActualBalance": "Actual balance"
+    "labelActualBalance": "Actual balance",
+    "errTransferCashOverdraft": "The source wallet doesn't have enough balance for this transfer.",
+    "errTransferPersonalAvailable": "Amount is greater than personal available after custody claims on the source wallet.",
+    "errTransferCreditLimit": "Transfer would exceed the source credit card limit.",
+    "errTransferCreditRepayExceeds": "Repayment is greater than the amount owed on the credit card.",
+    "errCreditRepayExceedsOwed": "Repayment is greater than the amount owed ({owed}).",
+    "errInventoryKnownMismatch": "After recording the known difference, balance is still {verified} instead of {desired}.",
+    "errInventoryCategoryRequired": "Pick a category for the known difference.",
+    "errInventoryNoDifference": "There is no difference to record.",
+    "errInventoryGhostNote": "Use a normal note, not an automatic balance-update note."
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",
@@ -1601,7 +1610,10 @@
     "directOnCategory": "On the category itself",
     "dueNotifyTitle": "Masrofy",
     "dueNotifySingle": "{name} is due. Open alerts and confirm to count it this month.",
-    "dueNotifyMulti": "{count} plan items are due. Open alerts and confirm to count them this month."
+    "dueNotifyMulti": "{count} plan items are due. Open alerts and confirm to count them this month.",
+    "errWalletRequired": "No wallet available to record this amount.",
+    "errNeedsOnline": "Recording a plan due needs an internet connection so debt and balance stay correct.",
+    "dueNote": "From the plan"
   },
   "reports": {
     "loading": "Loading reports...",
@@ -2131,7 +2143,8 @@
     "errNoOpenForParty": "No open debt for “{party}” to record a loan repayment against.",
     "errAlreadySettled": "This debt is already fully paid.",
     "errPartyRequired": "Pick or type the party.",
-    "errAmountPositive": "Amount must be greater than zero."
+    "errAmountPositive": "Amount must be greater than zero.",
+    "errRepayExceedsRemaining": "Loan repayment is greater than the remaining debt ({remaining})."
   },
   "friends": {
     "loading": "Loading relationships...",

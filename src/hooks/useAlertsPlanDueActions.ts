@@ -29,8 +29,12 @@ export function useAlertsPlanDueActions({
       setActionError(null);
 
       try {
-        await recordPlanDueTransaction(createClient(), line);
-        writePlanDueAnswer(line.answerId, "yes");
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        await recordPlanDueTransaction(supabase, line);
+        writePlanDueAnswer(line.answerId, "yes", user?.id);
         setDuePlanLines((current) => current.filter((item) => item.answerId !== line.answerId));
         router.refresh();
       } catch (caught) {
@@ -53,7 +57,11 @@ export function useAlertsPlanDueActions({
     async (line: DuePlanLine) => {
       setActingId(line.answerId);
       setActionError(null);
-      writePlanDueAnswer(line.answerId, "no");
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      writePlanDueAnswer(line.answerId, "no", user?.id);
       setDuePlanLines((current) => current.filter((item) => item.answerId !== line.answerId));
       setActingId(null);
     },

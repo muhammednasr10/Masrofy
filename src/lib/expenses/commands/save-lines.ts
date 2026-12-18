@@ -122,8 +122,15 @@ export async function saveExpenseLines(
       return;
     }
 
-    if (hasCustodyFunding) {
-      const ok = await runBatchCustodyFundingPreflight({ supabase, context, lines });
+    // Always check personal available (funded and unfunded) so reserved custody cash
+    // cannot be spent silently on plain expense lines.
+    {
+      const ok = await runBatchCustodyFundingPreflight({
+        supabase,
+        context,
+        lines,
+        categoryById,
+      });
       if (!ok) {
         context.setSubmitting(false);
         return;
@@ -234,15 +241,25 @@ export async function saveExpenseLines(
         isLoanLinkedCategory(category) &&
         (savedTransaction.type === "expense" || savedTransaction.type === "income")
       ) {
-        await applyLoanCategoryTransaction(supabase, {
-          category,
-          type: savedTransaction.type,
-          amount: Number(savedTransaction.amount),
-          partyName: savedTransaction.note ?? "",
-          walletId: savedTransaction.wallet_id ?? context.walletId,
-          transactionDate: savedTransaction.transaction_date,
-          transactionId: savedTransaction.id,
-        });
+        try {
+          await applyLoanCategoryTransaction(supabase, {
+            category,
+            type: savedTransaction.type,
+            amount: Number(savedTransaction.amount),
+            partyName: savedTransaction.note ?? "",
+            walletId: savedTransaction.wallet_id ?? context.walletId,
+            transactionDate: savedTransaction.transaction_date,
+            transactionId: savedTransaction.id,
+          });
+        } catch (loanError) {
+          await supabase.from("transactions").delete().eq("id", savedTransaction.id);
+          failedIndexes.push(index);
+          context.setError(
+            loanError instanceof Error ? loanError.message : "expenses.errSaveFailed",
+          );
+          savedTransactions.pop();
+          continue;
+        }
       }
 
       nextSnapshot = {

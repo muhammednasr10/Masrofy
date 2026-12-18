@@ -29,13 +29,24 @@ async function flushSyncQueueItem(
 ): Promise<"synced" | "failed"> {
   if (item.type === "insert_transaction") {
     const { error } = await supabase.from("transactions").insert({
+      // Reuse the offline local id so retries are idempotent (PK conflict = already synced).
+      id: item.clientTransactionId,
       user_id: userId,
       ...toInsertTransactionPayload(item.payload),
     });
 
     if (error) {
-      await markSyncItemFailed(item.id, error.message);
-      return "failed";
+      const code = (error as { code?: string }).code ?? "";
+      const message = (error.message ?? "").toLowerCase();
+      const duplicate =
+        code === "23505" ||
+        message.includes("duplicate key") ||
+        message.includes("unique constraint");
+
+      if (!duplicate) {
+        await markSyncItemFailed(item.id, error.message);
+        return "failed";
+      }
     }
 
     await syncMonthStartFromCategoryTransaction(

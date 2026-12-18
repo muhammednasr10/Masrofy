@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useFormat } from "@/hooks/useFormat";
 import type { DuePlanLine } from "@/lib/plan/expected-day";
 
@@ -25,9 +25,7 @@ export default function DuePlanAlertsList({
   hideHeader = false,
 }: DuePlanAlertsListProps) {
   const t = useTranslations();
-  const { locale } = useLocale();
   const { formatCurrency, formatDate } = useFormat();
-  const isArabic = locale !== "en";
 
   if (duePlanLines.length === 0) {
     return null;
@@ -76,7 +74,7 @@ export default function DuePlanAlertsList({
                   onClick={() => onConfirm(line)}
                   className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
                 >
-                  {isArabic ? "آه" : "Yes"}
+                  {t("alerts.confirmYes")}
                 </button>
                 <button
                   type="button"
@@ -84,7 +82,7 @@ export default function DuePlanAlertsList({
                   onClick={() => onDismiss(line)}
                   className="rounded-xl bg-white px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
                 >
-                  {isArabic ? "لأ" : "No"}
+                  {t("alerts.confirmNo")}
                 </button>
               </div>
             </li>

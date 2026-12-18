@@ -65,7 +65,7 @@ export default function RecurringTransactionsSection({
       </div>
 
       {recurrings.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">لا توجد عمليات متكررة بعد.</p>
+        <p className="mt-4 text-sm text-slate-500">{t("recurring.empty")}</p>
       ) : (
         <div className="mt-4 space-y-3">
           {recurrings.map((recurring) => (
@@ -82,7 +82,7 @@ export default function RecurringTransactionsSection({
                   <p className="font-medium text-slate-900">{recurring.title}</p>
                   <p className="mt-1 text-sm text-slate-600">
                     {recurring.type === "expense" ? t("expenses.typeExpense") : t("expenses.typeIncome")}{" "}
-                    • {getFrequencyLabel(recurring.frequency)} •{" "}
+                    • {t(getFrequencyLabel(recurring.frequency))} •{" "}
                     {formatCurrency(Number(recurring.amount), currency)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -92,8 +92,10 @@ export default function RecurringTransactionsSection({
                       : ""}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    الموعد القادم: {formatDate(recurring.next_due_date)}
-                    {recurring.end_date ? ` • ينتهي ${formatDate(recurring.end_date)}` : ""}
+                    {t("recurring.nextDue", { date: formatDate(recurring.next_due_date) })}
+                    {recurring.end_date
+                      ? t("recurring.endsOn", { date: formatDate(recurring.end_date) })
+                      : ""}
                   </p>
                 </div>
 

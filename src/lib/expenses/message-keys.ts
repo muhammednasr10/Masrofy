@@ -41,5 +41,13 @@ export function translateExpenseFeedback(message: string, t: Translate) {
     return t(key, { count: params[0] ?? "0", hint: hintText });
   }
 
+  if (key === "expenses.errVoiceFailed") {
+    return t(key, { code: params[0] ?? "unknown" });
+  }
+
+  if (key === "expenses.warnImageRawText") {
+    return t(key, { text: params.join("|") });
+  }
+
   return t(key);
 }

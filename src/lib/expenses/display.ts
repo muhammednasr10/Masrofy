@@ -78,9 +78,5 @@ export function getCreditTransactionHintKey(type: Transaction["type"]) {
 
 /** @deprecated Prefer getCreditTransactionHintKey + t() */
 export function getCreditTransactionHint(type: Transaction["type"]) {
-  if (type === "expense") {
-    return "المصروف على الكريديت يزيد المبلغ المستحق.";
-  }
-
-  return "الدخل على الكريديت يُعتبر سدادًا ويقلّل المستحق.";
+  return getCreditTransactionHintKey(type);
 }

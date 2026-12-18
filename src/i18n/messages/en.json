@@ -43,7 +43,8 @@
     "currencyAED": "UAE dirham (AED)",
     "currencyKWD": "Kuwaiti dinar (KWD)",
     "currencyUSD": "US dollar (USD)",
-    "currencyEUR": "Euro (EUR)"
+    "currencyEUR": "Euro (EUR)",
+    "uncategorized": "Category"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -324,7 +325,9 @@
     "packComparePackPrice": "Pack price",
     "packCompareSave": "Save {amount}",
     "trialEndingHint": "Your free trial for {name} ends within 24 hours. Unlock it to keep access.",
-    "trialEndingCta": "Keep access"
+    "trialEndingCta": "Keep access",
+    "checkingAccess": "Checking subscription...",
+    "redirecting": "Redirecting..."
   },
   "dashboard": {
     "showBalances": "Show balances",
@@ -595,7 +598,37 @@
     "balanceRequirePasswordOn": "On — the eye asks for your password first",
     "balanceRequirePasswordOff": "Off — the eye reveals amounts immediately",
     "errLoadFailed": "Couldn't load account data.",
-    "msgSaved": "Account settings saved."
+    "msgSaved": "Account settings saved.",
+    "securityTitle": "Security",
+    "emailConfirmTitle": "Email confirmation",
+    "emailVerified": "Your email is verified.",
+    "emailUnverified": "Your email is not verified yet. Some features may be limited until you confirm it.",
+    "resendVerification": "Resend confirmation email",
+    "resending": "Sending...",
+    "msgVerificationSent": "A new confirmation email was sent.",
+    "changePasswordTitle": "Change password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "updatePassword": "Update password",
+    "updatingPassword": "Updating...",
+    "msgPasswordUpdated": "Password updated.",
+    "errPasswordTooShort": "Password must be at least 6 characters.",
+    "errPasswordMismatch": "Passwords do not match.",
+    "dataTitle": "Data & account",
+    "exportTitle": "Export data",
+    "exportDesc": "Download a JSON copy of your wallets, transactions, plans, and goals.",
+    "exportJson": "Export JSON",
+    "exporting": "Exporting...",
+    "msgExportDone": "Your data export downloaded.",
+    "errExportFailed": "Could not export your data.",
+    "errLoginRequired": "Please sign in first.",
+    "deleteTitle": "Delete account",
+    "deleteDesc": "This action is permanent. Type your email to confirm:",
+    "deleteButton": "Delete my account permanently",
+    "deleting": "Deleting...",
+    "errDeleteConfirmEmail": "Type your exact email to confirm deletion.",
+    "deleteConfirmPrompt": "Are you sure? Your account and data will be permanently deleted and cannot be undone.",
+    "errDeleteFailed": "Could not delete the account."
   },
   "expenses": {
     "loading": "Loading transactions...",
@@ -867,7 +900,19 @@
     "errImageParse": "Couldn't analyze the image.",
     "errImageInvalid": "Invalid image file.",
     "errCashHardBlock": "Cash balance is insufficient and hard-block is on.",
-    "errPersonalHardBlockServer": "Personal share exceeds available and hard-block is on."
+    "errPersonalHardBlockServer": "Personal share exceeds available and hard-block is on.",
+    "errVoiceNetwork": "Speech recognition needs an internet connection (browser service).",
+    "errVoiceFailed": "Speech recognition failed ({code}).",
+    "errVoiceStartFailed": "Could not start speech recognition. Refresh and try again.",
+    "warnImageNoText": "No clear text in the image. Try a sharper photo or move closer.",
+    "warnImageRawText": "Text read: {text}",
+    "warnImageAi": "Analyzed with AI. Review amounts before saving.",
+    "warnImageLocal": "Used free on-device analysis (may need manual edits).",
+    "warnImageTotalMismatch": "Used the receipt total because line items didn’t clearly match. Edit the amount if needed.",
+    "warnImageTotalOnly": "Used the receipt total from the image. Review and edit if needed.",
+    "warnImageBestAmount": "Extracted the clearest amount from the image. Review it before saving.",
+    "warnImageNoAmounts": "Read text from the image but couldn’t clearly detect amounts.",
+    "warnImageNeedsReview": "Edit the amount or category below if needed before continuing."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -1528,7 +1573,9 @@
     "planDueDefaultWallet": "the default wallet",
     "planDueCreditWallet": "Added to {wallet}",
     "planDueDebitWallet": "Deducted from {wallet}",
-    "errRecordAmount": "Couldn't record the amount."
+    "errRecordAmount": "Couldn't record the amount.",
+    "confirmYes": "Yes",
+    "confirmNo": "No"
   },
   "alertItems": {
     "planOverBudgetTitle": "Over monthly spending plan",
@@ -2095,7 +2142,10 @@
     "msgUpdated": "Recurring transaction updated.",
     "msgRegistered": "Registered “{title}” successfully.",
     "msgSkipped": "Skipped “{title}” to the next due date.",
-    "msgDeleted": "Recurring transaction deleted."
+    "msgDeleted": "Recurring transaction deleted.",
+    "dueToday": "Due today",
+    "overdue": "Overdue",
+    "upcoming": "Upcoming"
   },
   "onboarding": {
     "welcome": "Welcome to Masrofy",
@@ -2110,10 +2160,43 @@
     "defaultWalletName": "My main wallet",
     "msgSetupDone": "Your account is set up.",
     "errSetupFailed": "Couldn't finish setup.",
-    "errSkipFailed": "Couldn't skip setup."
+    "errSkipFailed": "Couldn't skip setup.",
+    "walletStepTitle": "1. Your first wallet",
+    "walletStepSubtitle": "Where will you track your main money?",
+    "walletName": "Wallet name",
+    "walletType": "Type",
+    "walletBalance": "Current balance",
+    "categoryStepTitle": "2. Expense categories",
+    "categoryStepSubtitle": "Pick the categories you’ll use when logging expenses.",
+    "planStepTitle": "3. Month plan (optional)",
+    "planStepSubtitle": "Set expected monthly income — we’ll suggest basic budgets for common categories.",
+    "plannedIncome": "Expected income",
+    "plannedIncomePlaceholder": "e.g. 15000",
+    "planNotes": "Notes",
+    "planNotesPlaceholder": "Optional"
   },
   "notifications": {
     "dailySpendBody": "What did you spend today?",
     "dailyMissedBody": "You didn't record any expenses yesterday"
+  },
+  "landing": {
+    "brand": "Masrofy",
+    "title": "Track spending, simply",
+    "subtitle": "A web app to log expenses and income, organize them by category, and follow a clear monthly summary.",
+    "ctaStart": "Start free",
+    "ctaLogin": "Sign in",
+    "featureQuickTitle": "Quick entry",
+    "featureQuickDesc": "Add an expense or income in seconds.",
+    "featureCategoriesTitle": "Ready categories",
+    "featureCategoriesDesc": "Default categories from day one.",
+    "featureSummaryTitle": "Monthly summary",
+    "featureSummaryDesc": "See how your spending breaks down."
+  },
+  "legal": {
+    "backHome": "← Back to home",
+    "lastUpdated": "Last updated: {date}",
+    "privacyTitle": "Privacy policy",
+    "termsTitle": "Terms of use",
+    "footerCopy": "© {year} Masrofy"
   }
 }

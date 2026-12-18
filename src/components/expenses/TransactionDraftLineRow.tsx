@@ -104,7 +104,7 @@ export default function TransactionDraftLineRow({
     >
       {line.amountNeedsReview ? (
         <p className="text-xs font-medium text-amber-800 sm:ms-[4.25rem]">
-          {amountNeedsReviewLabel ?? "المبلغ محتاج مراجعة"}
+          {amountNeedsReviewLabel ?? ""}
         </p>
       ) : null}
       <div className="flex items-start gap-1.5 sm:items-center sm:gap-2">

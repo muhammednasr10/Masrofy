@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { ONBOARDING_WALLET_TYPES } from "@/lib/onboarding/presets";
 import type { OnboardingWalletStep } from "@/lib/onboarding/types";
 import type { WalletType } from "@/lib/types/database";
@@ -10,13 +11,15 @@ type WalletStepProps = {
 };
 
 export default function OnboardingWalletStep({ walletStep, onChange }: WalletStepProps) {
+  const t = useTranslations();
+
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-900">1. محفظتك الأولى</h2>
-      <p className="text-sm text-slate-500">من أين تتابع أموالك الأساسية؟</p>
+      <h2 className="text-lg font-semibold text-slate-900">{t("onboarding.walletStepTitle")}</h2>
+      <p className="text-sm text-slate-500">{t("onboarding.walletStepSubtitle")}</p>
 
       <label className="block space-y-2">
-        <span className="text-sm text-slate-600">اسم المحفظة</span>
+        <span className="text-sm text-slate-600">{t("onboarding.walletName")}</span>
         <input
           type="text"
           value={walletStep.name}
@@ -26,7 +29,7 @@ export default function OnboardingWalletStep({ walletStep, onChange }: WalletSte
       </label>
 
       <label className="block space-y-2">
-        <span className="text-sm text-slate-600">النوع</span>
+        <span className="text-sm text-slate-600">{t("onboarding.walletType")}</span>
         <select
           value={walletStep.walletType}
           onChange={(event) => {
@@ -42,14 +45,14 @@ export default function OnboardingWalletStep({ walletStep, onChange }: WalletSte
         >
           {ONBOARDING_WALLET_TYPES.map((item) => (
             <option key={item.value} value={item.value}>
-              {item.icon} {item.label}
+              {item.icon} {t(item.labelKey)}
             </option>
           ))}
         </select>
       </label>
 
       <label className="block space-y-2">
-        <span className="text-sm text-slate-600">الرصيد الحالي</span>
+        <span className="text-sm text-slate-600">{t("onboarding.walletBalance")}</span>
         <input
           type="number"
           min="0"

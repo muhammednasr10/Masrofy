@@ -125,9 +125,9 @@ export function selectTransactionsFromHits(
     } else {
       transactions = [totalRow(bestTotal, hints)];
       if (labeledRows.length > 0) {
-        warnings.push("استخدمنا إجمالي الفاتورة لأن البنود مش متطابقة بوضوح. عدّل المبلغ لو محتاج.");
+        warnings.push("expenses.warnImageTotalMismatch");
       } else {
-        warnings.push("استخدمنا إجمالي الفاتورة من الصورة. راجعه وعدّله لو محتاج.");
+        warnings.push("expenses.warnImageTotalOnly");
       }
     }
   } else if (labeledRows.length > 0) {
@@ -135,15 +135,15 @@ export function selectTransactionsFromHits(
   } else if (workingHits.length > 0) {
     const best = pickBestReceiptHit(workingHits);
     transactions = [buildRow(best.amount, best.label || best.line, hints, true)];
-    warnings.push("استخرجنا أوضح مبلغ ظاهر في الصورة. راجعه قبل الحفظ.");
+    warnings.push("expenses.warnImageBestAmount");
   }
 
   transactions = applyReceiptCategoryFallback(transactions, hints, receiptText);
 
   if (transactions.length === 0) {
-    warnings.push("قرأنا نص من الصورة لكن مقدرناش نحدد مبالغ بوضوح.");
+    warnings.push("expenses.warnImageNoAmounts");
   } else if (transactions.some((row) => row.amountNeedsReview || !row.categoryId)) {
-    warnings.push("عدّل المبلغ أو الفئة تحت لو محتاج قبل ما تكمل.");
+    warnings.push("expenses.warnImageNeedsReview");
   }
 
   return { transactions, warnings };

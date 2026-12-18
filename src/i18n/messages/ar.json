@@ -43,7 +43,8 @@
     "currencyAED": "درهم إماراتي (AED)",
     "currencyKWD": "دينار كويتي (KWD)",
     "currencyUSD": "دولار أمريكي (USD)",
-    "currencyEUR": "يورو (EUR)"
+    "currencyEUR": "يورو (EUR)",
+    "uncategorized": "فئة"
   },
   "nav": {
     "dashboard": "الرئيسية",
@@ -324,7 +325,9 @@
     "packComparePackPrice": "سعر الباقة",
     "packCompareSave": "توفير {amount}",
     "trialEndingHint": "تجربتك المجانية لـ {name} هتنتهي خلال 24 ساعة. افتحها عشان تفضل متاحة.",
-    "trialEndingCta": "حافظ على الوصول"
+    "trialEndingCta": "حافظ على الوصول",
+    "checkingAccess": "جاري التحقق من الاشتراك...",
+    "redirecting": "جاري التحويل..."
   },
   "dashboard": {
     "showBalances": "إظهار الأرصدة",
@@ -595,7 +598,37 @@
     "balanceRequirePasswordOn": "مفعّل — العين هتطلب كلمة المرور قبل الكشف",
     "balanceRequirePasswordOff": "متوقف — العين بتكشف الأرقام مباشرة",
     "errLoadFailed": "تعذر تحميل بيانات الحساب.",
-    "msgSaved": "تم حفظ بيانات الحساب."
+    "msgSaved": "تم حفظ بيانات الحساب.",
+    "securityTitle": "الأمان",
+    "emailConfirmTitle": "تأكيد البريد الإلكتروني",
+    "emailVerified": "بريدك مؤكّد.",
+    "emailUnverified": "بريدك غير مؤكّد بعد. بعض الميزات قد تتأثر حتى التأكيد.",
+    "resendVerification": "إعادة إرسال رسالة التأكيد",
+    "resending": "جاري الإرسال...",
+    "msgVerificationSent": "تم إرسال رسالة تأكيد جديدة إلى بريدك.",
+    "changePasswordTitle": "تغيير كلمة المرور",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "updatePassword": "تحديث كلمة المرور",
+    "updatingPassword": "جاري التحديث...",
+    "msgPasswordUpdated": "تم تحديث كلمة المرور.",
+    "errPasswordTooShort": "كلمة المرور يجب أن تكون 6 أحرف على الأقل.",
+    "errPasswordMismatch": "كلمتا المرور غير متطابقتين.",
+    "dataTitle": "البيانات والحساب",
+    "exportTitle": "تصدير البيانات",
+    "exportDesc": "نزّل نسخة JSON من محافظك، معاملاتك، خططك، وأهدافك.",
+    "exportJson": "تصدير JSON",
+    "exporting": "جاري التصدير...",
+    "msgExportDone": "تم تنزيل نسخة من بياناتك.",
+    "errExportFailed": "تعذر تصدير البيانات.",
+    "errLoginRequired": "يجب تسجيل الدخول أولاً.",
+    "deleteTitle": "حذف الحساب",
+    "deleteDesc": "هذا الإجراء نهائي. اكتب بريدك الإلكتروني للتأكيد:",
+    "deleteButton": "حذف حسابي نهائياً",
+    "deleting": "جاري الحذف...",
+    "errDeleteConfirmEmail": "اكتب بريدك الإلكتروني بالضبط لتأكيد الحذف.",
+    "deleteConfirmPrompt": "هل أنت متأكد؟ سيتم حذف حسابك وبياناتك نهائياً ولا يمكن التراجع.",
+    "errDeleteFailed": "تعذر حذف الحساب."
   },
   "expenses": {
     "loading": "جاري تحميل المعاملات...",
@@ -867,7 +900,19 @@
     "errImageParse": "تعذر تحليل الصورة.",
     "errImageInvalid": "ملف الصورة غير صالح.",
     "errCashHardBlock": "الرصيد النقدي غير كافٍ والمنع الصارم مفعّل.",
-    "errPersonalHardBlockServer": "المبلغ الشخصي أكبر من المتاح الشخصي والمنع الصارم مفعّل."
+    "errPersonalHardBlockServer": "المبلغ الشخصي أكبر من المتاح الشخصي والمنع الصارم مفعّل.",
+    "errVoiceNetwork": "التعرف على الصوت محتاج إنترنت (خدمة المتصفح).",
+    "errVoiceFailed": "فشل التعرف على الصوت ({code}).",
+    "errVoiceStartFailed": "تعذر بدء التعرف على الصوت. حدّث الصفحة وحاول تاني.",
+    "warnImageNoText": "مفيش نص واضح في الصورة. جرّب صورة أوضح أو أقرب للكاميرا.",
+    "warnImageRawText": "النص المقروء: {text}",
+    "warnImageAi": "التحليل تم بالذكاء الاصطناعي. راجع المبالغ قبل الحفظ.",
+    "warnImageLocal": "استخدمنا التحليل المحلي المجاني (ممكن يحتاج تعديل يدوي).",
+    "warnImageTotalMismatch": "استخدمنا إجمالي الفاتورة لأن البنود مش متطابقة بوضوح. عدّل المبلغ لو محتاج.",
+    "warnImageTotalOnly": "استخدمنا إجمالي الفاتورة من الصورة. راجعه وعدّله لو محتاج.",
+    "warnImageBestAmount": "استخرجنا أوضح مبلغ ظاهر في الصورة. راجعه قبل الحفظ.",
+    "warnImageNoAmounts": "قرأنا نص من الصورة لكن مقدرناش نحدد مبالغ بوضوح.",
+    "warnImageNeedsReview": "عدّل المبلغ أو الفئة تحت لو محتاج قبل ما تكمل."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -1528,7 +1573,9 @@
     "planDueDefaultWallet": "المحفظة الافتراضية",
     "planDueCreditWallet": "يتزاد على {wallet}",
     "planDueDebitWallet": "يتخصم من {wallet}",
-    "errRecordAmount": "تعذر تسجيل المبلغ."
+    "errRecordAmount": "تعذر تسجيل المبلغ.",
+    "confirmYes": "آه",
+    "confirmNo": "لأ"
   },
   "alertItems": {
     "planOverBudgetTitle": "تجاوزت خطة المصروفات",
@@ -2095,7 +2142,10 @@
     "msgUpdated": "تم حفظ تعديلات العملية المتكررة.",
     "msgRegistered": "تم تسجيل «{title}» بنجاح.",
     "msgSkipped": "تم تأجيل «{title}» للموعد التالي.",
-    "msgDeleted": "تم حذف العملية المتكررة."
+    "msgDeleted": "تم حذف العملية المتكررة.",
+    "dueToday": "مستحق اليوم",
+    "overdue": "متأخر",
+    "upcoming": "قادم"
   },
   "onboarding": {
     "welcome": "مرحباً بك في مصروفي",
@@ -2110,10 +2160,43 @@
     "defaultWalletName": "محفظتي الرئيسية",
     "msgSetupDone": "تم إعداد حسابك بنجاح.",
     "errSetupFailed": "تعذر إكمال الإعداد.",
-    "errSkipFailed": "تعذر تخطي الإعداد."
+    "errSkipFailed": "تعذر تخطي الإعداد.",
+    "walletStepTitle": "1. محفظتك الأولى",
+    "walletStepSubtitle": "من أين تتابع أموالك الأساسية؟",
+    "walletName": "اسم المحفظة",
+    "walletType": "النوع",
+    "walletBalance": "الرصيد الحالي",
+    "categoryStepTitle": "2. فئات المصروفات",
+    "categoryStepSubtitle": "اختار الفئات اللي هتستخدمها في تسجيل المصروفات.",
+    "planStepTitle": "3. خطة الشهر (اختياري)",
+    "planStepSubtitle": "حدّد دخل الشهر المتوقع — هنقترح ميزانيات أساسية للفئات الشائعة.",
+    "plannedIncome": "الدخل المتوقع",
+    "plannedIncomePlaceholder": "مثال: 15000",
+    "planNotes": "ملاحظات",
+    "planNotesPlaceholder": "اختياري"
   },
   "notifications": {
     "dailySpendBody": "انت صرفت إيه النهاردة؟",
     "dailyMissedBody": "انت مسجلتش أى مصاريف أمس"
+  },
+  "landing": {
+    "brand": "Masrofy",
+    "title": "نظّم مصروفاتك ببساطة",
+    "subtitle": "تطبيق ويب عربي لتسجيل المصروفات والدخل، تصنيفهم حسب الفئات، ومتابعة ملخص شهري واضح.",
+    "ctaStart": "ابدأ مجانًا",
+    "ctaLogin": "تسجيل الدخول",
+    "featureQuickTitle": "تسجيل سريع",
+    "featureQuickDesc": "أضف مصروف أو دخل في ثوانٍ.",
+    "featureCategoriesTitle": "فئات جاهزة",
+    "featureCategoriesDesc": "فئات عربية افتراضية من أول حساب.",
+    "featureSummaryTitle": "ملخص شهري",
+    "featureSummaryDesc": "شوف توزيع مصروفاتك بشكل واضح."
+  },
+  "legal": {
+    "backHome": "← العودة للرئيسية",
+    "lastUpdated": "آخر تحديث: {date}",
+    "privacyTitle": "سياسة الخصوصية",
+    "termsTitle": "شروط الاستخدام",
+    "footerCopy": "© {year} Masrofy (مصروفي)"
   }
 }

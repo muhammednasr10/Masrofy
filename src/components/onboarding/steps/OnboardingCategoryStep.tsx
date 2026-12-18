@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 import { fallbackDefaultCategories, rootCatalogCategories } from "@/lib/categories/catalog";
 
@@ -13,6 +14,7 @@ export default function OnboardingCategoryStep({
   selectedCategories,
   onToggle,
 }: CategoryStepProps) {
+  const t = useTranslations();
   const [options, setOptions] = useState(rootCatalogCategories(fallbackDefaultCategories()));
 
   useEffect(() => {
@@ -31,8 +33,8 @@ export default function OnboardingCategoryStep({
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-900">2. فئات المصروفات</h2>
-      <p className="text-sm text-slate-500">اختار الفئات اللي هتستخدمها في تسجيل المصروفات.</p>
+      <h2 className="text-lg font-semibold text-slate-900">{t("onboarding.categoryStepTitle")}</h2>
+      <p className="text-sm text-slate-500">{t("onboarding.categoryStepSubtitle")}</p>
 
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((category) => {

@@ -43,7 +43,7 @@ export default function AccountSecuritySection({
     if (error) {
       onFeedback(error.message, null);
     } else {
-      onFeedback(null, "تم إرسال رسالة تأكيد جديدة إلى بريدك.");
+      onFeedback(null, t("account.msgVerificationSent"));
     }
 
     setResending(false);
@@ -54,12 +54,12 @@ export default function AccountSecuritySection({
     onFeedback(null, null);
 
     if (newPassword.length < 6) {
-      onFeedback("كلمة المرور يجب أن تكون 6 أحرف على الأقل.", null);
+      onFeedback(t("account.errPasswordTooShort"), null);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      onFeedback("كلمتا المرور غير متطابقتين.", null);
+      onFeedback(t("account.errPasswordMismatch"), null);
       return;
     }
 
@@ -72,7 +72,7 @@ export default function AccountSecuritySection({
     } else {
       setNewPassword("");
       setConfirmPassword("");
-      onFeedback(null, "تم تحديث كلمة المرور.");
+      onFeedback(null, t("account.msgPasswordUpdated"));
     }
 
     setSavingPassword(false);
@@ -86,7 +86,7 @@ export default function AccountSecuritySection({
 
   return (
     <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-slate-900">الأمان</h3>
+      <h3 className="text-lg font-semibold text-slate-900">{t("account.securityTitle")}</h3>
 
       <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4">
         <p className="text-sm font-medium text-slate-900">
@@ -116,11 +116,9 @@ export default function AccountSecuritySection({
       </div>
 
       <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4">
-        <p className="text-sm font-medium text-slate-900">تأكيد البريد الإلكتروني</p>
+        <p className="text-sm font-medium text-slate-900">{t("account.emailConfirmTitle")}</p>
         <p className="mt-1 text-sm text-slate-500">
-          {emailVerified
-            ? "بريدك مؤكّد."
-            : "بريدك غير مؤكّد بعد. بعض الميزات قد تتأثر حتى التأكيد."}
+          {emailVerified ? t("account.emailVerified") : t("account.emailUnverified")}
         </p>
         {!emailVerified ? (
           <button
@@ -129,16 +127,16 @@ export default function AccountSecuritySection({
             disabled={resending}
             className="mt-3 rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
-            {resending ? "جاري الإرسال..." : "إعادة إرسال رسالة التأكيد"}
+            {resending ? t("account.resending") : t("account.resendVerification")}
           </button>
         ) : null}
       </div>
 
       <form onSubmit={handlePasswordSubmit} className="mt-6 space-y-4">
-        <p className="text-sm font-medium text-slate-900">تغيير كلمة المرور</p>
+        <p className="text-sm font-medium text-slate-900">{t("account.changePasswordTitle")}</p>
 
         <label className="block space-y-2">
-          <span className="text-sm text-slate-700">كلمة المرور الجديدة</span>
+          <span className="text-sm text-slate-700">{t("account.newPassword")}</span>
           <input
             type="password"
             minLength={6}
@@ -149,7 +147,7 @@ export default function AccountSecuritySection({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm text-slate-700">تأكيد كلمة المرور</span>
+          <span className="text-sm text-slate-700">{t("account.confirmPassword")}</span>
           <input
             type="password"
             minLength={6}
@@ -164,7 +162,7 @@ export default function AccountSecuritySection({
           disabled={savingPassword || !newPassword}
           className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
         >
-          {savingPassword ? "جاري التحديث..." : "تحديث كلمة المرور"}
+          {savingPassword ? t("account.updatingPassword") : t("account.updatePassword")}
         </button>
       </form>
     </section>

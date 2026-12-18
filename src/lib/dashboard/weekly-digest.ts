@@ -29,7 +29,9 @@ export function buildWeeklyDigest(
     categories?: { name?: string | null } | null;
   }>,
   referenceDate = new Date(),
+  options?: { uncategorizedLabel?: string },
 ): WeeklyDigest {
+  const uncategorizedLabel = options?.uncategorizedLabel ?? "Category";
   const { weekStart, weekEnd } = getCurrentWeekRange(referenceDate);
   let expenseTotal = 0;
   let incomeTotal = 0;
@@ -51,7 +53,7 @@ export function buildWeeklyDigest(
       expenseTotal += amount;
       const key = row.category_id ?? "unknown";
       const current = byCategory.get(key) ?? {
-        name: row.categories?.name?.trim() || "فئة",
+        name: row.categories?.name?.trim() || uncategorizedLabel,
         amount: 0,
       };
       current.amount += amount;

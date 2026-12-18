@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+
 type PlanStepProps = {
   plannedIncome: string;
   planNotes: string;
@@ -13,33 +15,33 @@ export default function OnboardingPlanStep({
   onPlannedIncomeChange,
   onPlanNotesChange,
 }: PlanStepProps) {
+  const t = useTranslations();
+
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-900">3. خطة الشهر (اختياري)</h2>
-      <p className="text-sm text-slate-500">
-        حدّد دخل الشهر المتوقع — هنقترح ميزانيات أساسية للفئات الشائعة.
-      </p>
+      <h2 className="text-lg font-semibold text-slate-900">{t("onboarding.planStepTitle")}</h2>
+      <p className="text-sm text-slate-500">{t("onboarding.planStepSubtitle")}</p>
 
       <label className="block space-y-2">
-        <span className="text-sm text-slate-600">الدخل المتوقع</span>
+        <span className="text-sm text-slate-600">{t("onboarding.plannedIncome")}</span>
         <input
           type="number"
           min="0"
           step="0.01"
           value={plannedIncome}
           onChange={(event) => onPlannedIncomeChange(event.target.value)}
-          placeholder="مثال: 15000"
+          placeholder={t("onboarding.plannedIncomePlaceholder")}
           className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
         />
       </label>
 
       <label className="block space-y-2">
-        <span className="text-sm text-slate-600">ملاحظات</span>
+        <span className="text-sm text-slate-600">{t("onboarding.planNotes")}</span>
         <input
           type="text"
           value={planNotes}
           onChange={(event) => onPlanNotesChange(event.target.value)}
-          placeholder="اختياري"
+          placeholder={t("onboarding.planNotesPlaceholder")}
           className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
         />
       </label>

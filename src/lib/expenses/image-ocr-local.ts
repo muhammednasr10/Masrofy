@@ -23,14 +23,14 @@ export async function parseExpenseImageLocally(input: {
     return {
       transcript: "",
       transactions: [],
-      warnings: ["مفيش نص واضح في الصورة. جرّب صورة أوضح أو أقرب للكاميرا."],
+      warnings: ["expenses.warnImageNoText"],
     };
   }
 
   const parsed = parseReceiptOcrText(rawText, input.categories);
 
   if (parsed.transactions.length === 0) {
-    parsed.warnings.push(`النص المقروء: ${rawText.slice(0, 280)}`);
+    parsed.warnings.push(`expenses.warnImageRawText|${rawText.slice(0, 280)}`);
   }
 
   return {

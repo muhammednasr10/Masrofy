@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "@/lib/router/navigation";
 import { buildAccountExport, downloadAccountExport } from "@/lib/account/export-data";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +12,7 @@ type AccountDataSectionProps = {
 };
 
 export default function AccountDataSection({ email, onFeedback }: AccountDataSectionProps) {
+  const t = useTranslations();
   const router = useRouter();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -27,15 +29,15 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
       } = await supabase.auth.getUser();
 
       if (!user) {
-        throw new Error("يجب تسجيل الدخول أولاً.");
+        throw new Error(t("account.errLoginRequired"));
       }
 
       const payload = await buildAccountExport(supabase, user.id, user.email ?? null);
       downloadAccountExport(payload);
-      onFeedback(null, "تم تنزيل نسخة من بياناتك.");
+      onFeedback(null, t("account.msgExportDone"));
     } catch (exportError) {
       onFeedback(
-        exportError instanceof Error ? exportError.message : "تعذر تصدير البيانات.",
+        exportError instanceof Error ? exportError.message : t("account.errExportFailed"),
         null,
       );
     } finally {
@@ -45,13 +47,11 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
 
   async function handleDeleteAccount() {
     if (deleteConfirmation.trim() !== email.trim()) {
-      onFeedback("اكتب بريدك الإلكتروني بالضبط لتأكيد الحذف.", null);
+      onFeedback(t("account.errDeleteConfirmEmail"), null);
       return;
     }
 
-    const confirmed = window.confirm(
-      "هل أنت متأكد؟ سيتم حذف حسابك وبياناتك نهائياً ولا يمكن التراجع.",
-    );
+    const confirmed = window.confirm(t("account.deleteConfirmPrompt"));
 
     if (!confirmed) {
       return;
@@ -67,7 +67,7 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
       } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
-        throw new Error("يجب تسجيل الدخول أولاً.");
+        throw new Error(t("account.errLoginRequired"));
       }
 
       const response = await fetch("/api/account/delete", {
@@ -77,7 +77,7 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
       const payload = (await response.json()) as { error?: string; success?: boolean };
 
       if (!response.ok || !payload.success) {
-        throw new Error(payload.error ?? "تعذر حذف الحساب.");
+        throw new Error(payload.error ?? t("account.errDeleteFailed"));
       }
 
       await supabase.auth.signOut();
@@ -85,7 +85,7 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
       router.refresh();
     } catch (deleteError) {
       onFeedback(
-        deleteError instanceof Error ? deleteError.message : "تعذر حذف الحساب.",
+        deleteError instanceof Error ? deleteError.message : t("account.errDeleteFailed"),
         null,
       );
       setDeleting(false);
@@ -94,28 +94,26 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
 
   return (
     <section className="rounded-3xl border border-white bg-white p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-slate-900">البيانات والحساب</h3>
+      <h3 className="text-lg font-semibold text-slate-900">{t("account.dataTitle")}</h3>
 
       <div className="mt-4 space-y-4">
         <div className="rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4">
-          <p className="text-sm font-medium text-slate-900">تصدير البيانات</p>
-          <p className="mt-1 text-sm text-slate-500">
-            نزّل نسخة JSON من محافظك، معاملاتك، خططك، وأهدافك.
-          </p>
+          <p className="text-sm font-medium text-slate-900">{t("account.exportTitle")}</p>
+          <p className="mt-1 text-sm text-slate-500">{t("account.exportDesc")}</p>
           <button
             type="button"
             onClick={handleExport}
             disabled={exporting}
             className="mt-3 rounded-2xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
           >
-            {exporting ? "جاري التصدير..." : "تصدير JSON"}
+            {exporting ? t("account.exporting") : t("account.exportJson")}
           </button>
         </div>
 
         <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-4">
-          <p className="text-sm font-medium text-red-800">حذف الحساب</p>
+          <p className="text-sm font-medium text-red-800">{t("account.deleteTitle")}</p>
           <p className="mt-1 text-sm text-red-700">
-            هذا الإجراء نهائي. اكتب بريدك الإلكتروني للتأكيد:{" "}
+            {t("account.deleteDesc")}{" "}
             <span className="font-medium">{email}</span>
           </p>
           <input
@@ -131,7 +129,7 @@ export default function AccountDataSection({ email, onFeedback }: AccountDataSec
             disabled={deleting}
             className="mt-3 rounded-2xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-60"
           >
-            {deleting ? "جاري الحذف..." : "حذف حسابي نهائياً"}
+            {deleting ? t("account.deleting") : t("account.deleteButton")}
           </button>
         </div>
       </div>

@@ -1,26 +1,33 @@
+"use client";
+
 import Link from "@/components/router/Link";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { LegalSection } from "@/lib/legal/content";
 
 type LegalDocumentLayoutProps = {
-  title: string;
+  titleKey: "legal.privacyTitle" | "legal.termsTitle";
   lastUpdated: string;
   sections: LegalSection[];
 };
 
 export default function LegalDocumentLayout({
-  title,
+  titleKey,
   lastUpdated,
   sections,
 }: LegalDocumentLayoutProps) {
+  const t = useTranslations();
+
   return (
     <div className="min-h-full bg-gradient-to-b from-emerald-50 to-slate-50">
       <main className="mx-auto max-w-3xl px-4 py-10 pb-16">
         <div className="mb-8">
           <Link href="/" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">
-            ← العودة للرئيسية
+            {t("legal.backHome")}
           </Link>
-          <h1 className="mt-4 text-3xl font-semibold text-slate-900">{title}</h1>
-          <p className="mt-2 text-sm text-slate-500">آخر تحديث: {lastUpdated}</p>
+          <h1 className="mt-4 text-3xl font-semibold text-slate-900">{t(titleKey)}</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            {t("legal.lastUpdated", { date: lastUpdated })}
+          </p>
         </div>
 
         <article className="space-y-8 rounded-3xl border border-white bg-white p-6 shadow-sm sm:p-8">
@@ -45,10 +52,10 @@ export default function LegalDocumentLayout({
 
         <div className="mt-8 flex flex-wrap gap-4 text-sm">
           <Link href="/privacy" className="font-medium text-emerald-700 hover:text-emerald-800">
-            سياسة الخصوصية
+            {t("legal.privacyTitle")}
           </Link>
           <Link href="/terms" className="font-medium text-emerald-700 hover:text-emerald-800">
-            شروط الاستخدام
+            {t("legal.termsTitle")}
           </Link>
         </div>
       </main>

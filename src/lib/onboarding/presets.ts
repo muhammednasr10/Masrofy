@@ -18,9 +18,9 @@ export const ONBOARDING_CATEGORY_PRESETS = [
 ];
 
 export const ONBOARDING_WALLET_TYPES = [
-  { value: "bank", label: "بنك", icon: "🏦" },
-  { value: "cash", label: "كاش", icon: "💵" },
-  { value: "wallet", label: "محفظة إلكترونية", icon: "📱" },
+  { value: "bank", labelKey: "wallets.typeBank", icon: "🏦" },
+  { value: "cash", labelKey: "wallets.typeCash", icon: "💵" },
+  { value: "wallet", labelKey: "wallets.typeEwallet", icon: "📱" },
 ] as const;
 
 export const ONBOARDING_PLAN_CATEGORY_RATIOS: Record<string, number> = {

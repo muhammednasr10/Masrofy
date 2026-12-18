@@ -104,7 +104,11 @@ export default function SelectedWalletPanel({
             </p>
           ) : null}
           {snapshot.typeLabel ? (
-            <p className="text-xs text-slate-500">{snapshot.typeLabel}</p>
+            <p className="text-xs text-slate-500">
+              {snapshot.typeLabel.startsWith("wallets.")
+                ? t(snapshot.typeLabel)
+                : snapshot.typeLabel}
+            </p>
           ) : null}
           {snapshot.isCredit ? (
             <>

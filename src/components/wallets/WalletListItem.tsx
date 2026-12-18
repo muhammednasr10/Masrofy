@@ -34,9 +34,10 @@ function getWalletRowData(
   investments: Investment[],
   expandedParents: Set<string>,
   custodyAllocations: CustodyAllocation[] = [],
+  t?: (key: string, params?: Record<string, string>) => string,
 ) {
   const { wallet, depth, hasChildren } = row;
-  const typeLabel = resolveWalletDisplayLabel(wallet);
+  const typeLabel = resolveWalletDisplayLabel(wallet, t);
   const aggregatedSummary = hasChildren
     ? getAggregatedSubWalletSummary(
         wallet.id,
@@ -78,6 +79,7 @@ const WalletListItem = memo(function WalletListItem({
     investments,
     expandedParents,
     custodyAllocations,
+    t,
   );
   const { wallet, depth, hasChildren, typeLabel, aggregatedSummary, isExpanded } = data;
   const isChild = depth > 0;

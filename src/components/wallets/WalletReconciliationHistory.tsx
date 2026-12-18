@@ -85,7 +85,7 @@ export default function WalletReconciliationHistory({
                 />
               </td>
               <td className="px-3 py-4 text-slate-600">
-                {getReconciliationResolutionLabel(reconciliation.resolution)}
+                {getReconciliationResolutionLabel(reconciliation.resolution, t)}
               </td>
             </tr>
           ))}

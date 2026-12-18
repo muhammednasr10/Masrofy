@@ -113,7 +113,7 @@ export default function WalletFormFields({
           >
             {cardKindOptions.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -138,7 +138,7 @@ export default function WalletFormFields({
           >
             {walletTypeOptions.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>

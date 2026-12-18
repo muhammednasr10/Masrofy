@@ -1,8 +1,8 @@
 export const currencyOptions = [
-  { code: "EGP", label: "جنيه مصري (EGP)" },
-  { code: "SAR", label: "ريال سعودي (SAR)" },
-  { code: "AED", label: "درهم إماراتي (AED)" },
-  { code: "KWD", label: "دينار كويتي (KWD)" },
-  { code: "USD", label: "دولار أمريكي (USD)" },
-  { code: "EUR", label: "يورو (EUR)" },
+  { code: "EGP", labelKey: "common.currencyEGP" },
+  { code: "SAR", labelKey: "common.currencySAR" },
+  { code: "AED", labelKey: "common.currencyAED" },
+  { code: "KWD", labelKey: "common.currencyKWD" },
+  { code: "USD", labelKey: "common.currencyUSD" },
+  { code: "EUR", labelKey: "common.currencyEUR" },
 ];

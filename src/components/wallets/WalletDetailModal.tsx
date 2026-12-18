@@ -66,7 +66,7 @@ export default function WalletDetailModal({
   const [showMonthTransactions, setShowMonthTransactions] = useState(false);
 
   const isInvestment = isInvestmentWallet(wallet);
-  const typeLabel = resolveWalletDisplayLabel(wallet);
+  const typeLabel = resolveWalletDisplayLabel(wallet, t);
   const aggregatedSummary = hasChildren
     ? getAggregatedSubWalletSummary(wallet.id, wallets, transactions, investments)
     : null;

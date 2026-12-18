@@ -2,16 +2,16 @@ import type { CardKind, WalletType } from "@/lib/types/database";
 
 export type { WalletType };
 
-export const walletTypeOptions: Array<{ value: WalletType; label: string }> = [
-  { value: "bank", label: "بنك" },
-  { value: "cash", label: "كاش" },
-  { value: "wallet", label: "محفظة إلكترونية" },
-  { value: "card", label: "بطاقة" },
+export const walletTypeOptions: Array<{ value: WalletType; labelKey: string }> = [
+  { value: "bank", labelKey: "wallets.typeBank" },
+  { value: "cash", labelKey: "wallets.typeCash" },
+  { value: "wallet", labelKey: "wallets.typeEwallet" },
+  { value: "card", labelKey: "wallets.typeCard" },
 ];
 
-export const cardKindOptions: Array<{ value: CardKind; label: string }> = [
-  { value: "debit", label: "بطاقة خصم (Debit)" },
-  { value: "credit", label: "بطاقة ائتمان (Credit)" },
+export const cardKindOptions: Array<{ value: CardKind; labelKey: string }> = [
+  { value: "debit", labelKey: "wallets.cardDebit" },
+  { value: "credit", labelKey: "wallets.cardCredit" },
 ];
 
 export const walletIconOptions = [

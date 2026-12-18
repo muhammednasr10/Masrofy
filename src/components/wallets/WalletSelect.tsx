@@ -46,17 +46,17 @@ export default function WalletSelect({
         children.length > 0 ? (
           <optgroup key={parent.id} label={getWalletSelectGroupLabel(parent)}>
             <option value={parent.id}>
-              {getWalletSelectOptionLabel(parent, "parent")}
+              {getWalletSelectOptionLabel(parent, "parent", t)}
             </option>
             {children.map((child) => (
               <option key={child.id} value={child.id}>
-                {getWalletSelectOptionLabel(child, "child")}
+                {getWalletSelectOptionLabel(child, "child", t)}
               </option>
             ))}
           </optgroup>
         ) : (
           <option key={parent.id} value={parent.id}>
-            {getWalletSelectOptionLabel(parent, "standalone")}
+            {getWalletSelectOptionLabel(parent, "standalone", t)}
           </option>
         ),
       )}

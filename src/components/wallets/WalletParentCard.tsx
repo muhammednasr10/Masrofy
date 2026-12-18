@@ -37,7 +37,7 @@ export default function WalletParentCard({
   const t = useTranslations();
   const children = getDirectChildWallets(wallet.id, wallets);
   const hasChildren = children.length > 0;
-  const typeLabel = resolveWalletDisplayLabel(wallet);
+  const typeLabel = resolveWalletDisplayLabel(wallet, t);
   const aggregatedSummary = hasChildren
     ? getAggregatedSubWalletSummary(
         wallet.id,
@@ -116,7 +116,7 @@ export default function WalletParentCard({
                           {child.name}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {resolveWalletDisplayLabel(child)}
+                          {resolveWalletDisplayLabel(child, t)}
                         </p>
                       </div>
                     </div>

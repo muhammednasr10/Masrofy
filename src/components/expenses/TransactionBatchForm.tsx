@@ -23,6 +23,7 @@ import {
   type ReadyTransactionDraft,
   type TransactionDraftLine,
 } from "@/lib/expenses/batch-draft";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import { createSaveGuard, endSave, tryBeginSave } from "@/lib/expenses/save-guard";
 import type { getSelectedWalletSnapshot } from "@/lib/expenses/display";
 import type { Category, Transaction, Wallet } from "@/lib/types/database";
@@ -243,7 +244,7 @@ export default function TransactionBatchForm({
 
     if (parsed.error) {
       endSave(saveGuardRef.current);
-      setFormError(parsed.error);
+      setFormError(translateExpenseFeedback(parsed.error, t));
       highlightInvalidLine(parsed.errorLineId, parsed.errorField);
       return;
     }

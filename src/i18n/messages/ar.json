@@ -660,7 +660,8 @@
     "deleting": "جاري الحذف...",
     "errDeleteConfirmEmail": "اكتب بريدك الإلكتروني بالضبط لتأكيد الحذف.",
     "deleteConfirmPrompt": "هل أنت متأكد؟ سيتم حذف حسابك وبياناتك نهائياً ولا يمكن التراجع.",
-    "errDeleteFailed": "تعذر حذف الحساب."
+    "errDeleteFailed": "تعذر حذف الحساب.",
+    "errMonthStartCategoryRequired": "اختَر فئة لربط بداية الشهر بيها."
   },
   "expenses": {
     "loading": "جاري تحميل المعاملات...",
@@ -967,7 +968,18 @@
     "errImageInvalidJson": "رد التحليل مش JSON صالح.",
     "errTranscriptInvalid": "النص غير صالح للتحليل.",
     "errReceiptType": "نوع المرفق غير مسموح. استخدم صورة أو PDF.",
-    "errReceiptTooLarge": "حجم المرفق أكبر من 5 ميجابايت."
+    "errReceiptTooLarge": "حجم المرفق أكبر من 5 ميجابايت.",
+    "errVoiceRecordUnsupported": "المتصفح مش بيدعم تسجيل الصوت.",
+    "errVoiceRecordUnavailable": "تسجيل الصوت غير متاح في المتصفح ده.",
+    "errVoiceRecordAlreadyStopped": "التسجيل خلص بالفعل.",
+    "errVoiceRecordFailed": "فشل تسجيل الصوت.",
+    "errBatchAmountReview": "في مبالغ محتاجة مراجعة قبل الحفظ.",
+    "errBatchAmountPositive": "اكتب مبلغ أكبر من صفر في كل سطر.",
+    "errBatchCategoryRequired": "اختَر فئة لكل مصروف.",
+    "errBatchLoanParty": "اختَر أو اكتب الجهة لفئة السلفة.",
+    "errBatchCustodyParty": "اختَر أو اكتب صاحب الأمانة لفئة الأمانة.",
+    "errBatchFundingExceeds": "مجموع التمويل من الأمانات أكبر من مبلغ المعاملة.",
+    "errBatchEmpty": "أضف معاملة واحدة على الأقل."
   },
   "wallets": {
     "loading": "جاري تحميل المحافظ...",
@@ -1179,7 +1191,13 @@
     "errInventoryNoDiff": "لا يوجد فرق لتسجيله.",
     "errInventoryAdjustmentNote": "استخدم ملاحظة عادية، مش ملاحظة تحديث رصيد تلقائي.",
     "errReceiptType": "نوع المرفق غير مسموح. استخدم صورة أو PDF.",
-    "errReceiptTooLarge": "حجم المرفق أكبر من 5 ميجابايت."
+    "errReceiptTooLarge": "حجم المرفق أكبر من 5 ميجابايت.",
+    "labelRecordedInvestment": "قيمة الاستثمار المسجّلة",
+    "labelRecordedCredit": "المستحق المسجّل",
+    "labelRecordedBalance": "الرصيد المسجّل",
+    "labelActualInvestment": "قيمة الاستثمار الفعلية",
+    "labelActualCredit": "المستحق الفعلي",
+    "labelActualBalance": "الرصيد الفعلي"
   },
   "custody": {
     "sectionTitle": "الأمانات",

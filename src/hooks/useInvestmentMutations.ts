@@ -14,10 +14,11 @@ import {
   deleteInvestmentFlow,
   deleteInvestmentProfitFlow,
   editInvestmentFlow,
-  replaceInvestmentInList,
   updateInvestmentValueFlow,
 } from "@/lib/investments/mutation-flows";
 import {
+  applyInvestmentProfitLocalState,
+  applyInvestmentValueLocalState,
   closeInvestmentModalsForDeletedId,
   dropInvestmentLocalState,
 } from "@/lib/investments/mutation-side-effects";
@@ -184,13 +185,13 @@ export function useInvestmentMutations({
       return;
     }
 
-    setProfitEntriesByInvestment((current) => ({
-      ...current,
-      [profitInvestmentId]: result.entries,
-    }));
-    setInvestments((current) =>
-      replaceInvestmentInList(current, profitInvestmentId, result.investment),
-    );
+    applyInvestmentProfitLocalState({
+      investmentId: profitInvestmentId,
+      investment: result.investment,
+      entries: result.entries,
+      setProfitEntriesByInvestment,
+      setInvestments,
+    });
     resetProfitForm();
     reportMessage("investments.msgProfitLogged");
     setSavingProfit(false);
@@ -214,13 +215,13 @@ export function useInvestmentMutations({
       return;
     }
 
-    setProfitEntriesByInvestment((current) => ({
-      ...current,
-      [profitInvestmentId]: result.entries,
-    }));
-    setInvestments((current) =>
-      replaceInvestmentInList(current, profitInvestmentId, result.investment),
-    );
+    applyInvestmentProfitLocalState({
+      investmentId: profitInvestmentId,
+      investment: result.investment,
+      entries: result.entries,
+      setProfitEntriesByInvestment,
+      setInvestments,
+    });
     reportMessage("investments.msgEntryDeleted");
   }
 
@@ -245,16 +246,13 @@ export function useInvestmentMutations({
       return;
     }
 
-    if (result.updateRow) {
-      setValueUpdatesByInvestment((current) => ({
-        ...current,
-        [valueInvestmentId]: [result.updateRow!, ...(current[valueInvestmentId] ?? [])],
-      }));
-    }
-
-    setInvestments((current) =>
-      replaceInvestmentInList(current, valueInvestmentId, result.investment),
-    );
+    applyInvestmentValueLocalState({
+      investmentId: valueInvestmentId,
+      investment: result.investment,
+      updateRow: result.updateRow,
+      setValueUpdatesByInvestment,
+      setInvestments,
+    });
     reportMessage("investments.msgValueUpdated");
     closeValueModal();
     setSavingValue(false);

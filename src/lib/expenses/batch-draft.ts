@@ -121,26 +121,26 @@ export function parseTransactionDrafts(
     }
 
     if (line.amountNeedsReview) {
-      return parseFail("في مبالغ محتاجة مراجعة قبل الحفظ.", line.id, "amount");
+      return parseFail("expenses.errBatchAmountReview", line.id, "amount");
     }
 
     const amount = Number(line.amount);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      return parseFail("اكتب مبلغ أكبر من صفر في كل سطر.", line.id, "amount");
+      return parseFail("expenses.errBatchAmountPositive", line.id, "amount");
     }
 
     if (line.type === "expense" && !line.categoryId) {
-      return parseFail("اختَر فئة لكل مصروف.", line.id, "category");
+      return parseFail("expenses.errBatchCategoryRequired", line.id, "category");
     }
 
     const category = line.categoryId ? byId.get(line.categoryId) : null;
     if (isLoanLinkedCategory(category) && !line.note.trim()) {
-      return parseFail("اختَر أو اكتب الجهة لفئة السلفة.", line.id, "note");
+      return parseFail("expenses.errBatchLoanParty", line.id, "note");
     }
 
     if (isCustodyLinkedCategory(category) && !line.note.trim()) {
-      return parseFail("اختَر أو اكتب صاحب الأمانة لفئة الأمانة.", line.id, "note");
+      return parseFail("expenses.errBatchCustodyParty", line.id, "note");
     }
 
     const funding =
@@ -155,11 +155,7 @@ export function parseTransactionDrafts(
     if (funding.lines.length > 0) {
       const custodyTotal = funding.lines.reduce((sum, row) => sum + row.amount, 0);
       if (custodyTotal > amount + 0.001) {
-        return parseFail(
-          "مجموع التمويل من الأمانات أكبر من مبلغ المعاملة.",
-          line.id,
-          "funding",
-        );
+        return parseFail("expenses.errBatchFundingExceeds", line.id, "funding");
       }
     }
 
@@ -175,7 +171,12 @@ export function parseTransactionDrafts(
   }
 
   if (ready.length === 0) {
-    return { error: "أضف معاملة واحدة على الأقل.", errorLineId: null, errorField: null, lines: [] };
+    return {
+      error: "expenses.errBatchEmpty",
+      errorLineId: null,
+      errorField: null,
+      lines: [],
+    };
   }
 
   return { error: null, errorLineId: null, errorField: null, lines: ready };

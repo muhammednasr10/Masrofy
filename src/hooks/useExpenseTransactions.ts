@@ -20,14 +20,14 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "@/lib/router/navigation";
 import { appendTransactionToSnapshot, getSelectedWalletSnapshot } from "@/lib/expenses";
 import type { ReadyTransactionDraft } from "@/lib/expenses/batch-draft";
-import type { ParsedImportRow } from "@/lib/expenses/import-csv";
-import { translateMaybeCustodyMessage } from "@/lib/custody/message-keys";
-import { translateMaybeDebtMessage } from "@/lib/debts/message-keys";
-import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
 import {
-  parseCustodyFundingDraft,
-  type CustodyFundingDraftLine,
-} from "@/lib/custody/funding";
+  buildExpenseCommandContext,
+  parseExpenseCustodyFunding,
+} from "@/lib/expenses/command-context";
+import { translateExpenseCommandError } from "@/lib/expenses/command-feedback";
+import type { ParsedImportRow } from "@/lib/expenses/import-csv";
+import { translateExpenseFeedback } from "@/lib/expenses/message-keys";
+import type { CustodyFundingDraftLine } from "@/lib/custody/funding";
 import {
   emptyExpenseTransactionForm,
   expenseTransactionToForm,
@@ -95,17 +95,7 @@ export function useExpenseTransactions({
   const router = useRouter();
   const reportError = useCallback(
     (message: string | null) => {
-      if (!message) {
-        setError(null);
-        return;
-      }
-      setError(
-        message.startsWith("custody.")
-          ? translateMaybeCustodyMessage(message, t)
-          : message.startsWith("debts.")
-            ? translateMaybeDebtMessage(message, t)
-            : translateExpenseFeedback(message, t),
-      );
+      setError(message ? translateExpenseCommandError(message, t) : null);
     },
     [setError, t],
   );
@@ -222,8 +212,7 @@ export function useExpenseTransactions({
   }
 
   function commandContext(): ExpenseTransactionCommandContext {
-    const parsedFunding = parseCustodyFundingDraft(custodyFunding);
-    return {
+    return buildExpenseCommandContext({
       data,
       walletId,
       categoryId,
@@ -233,7 +222,7 @@ export function useExpenseTransactions({
       transactionDate,
       receiptFile,
       editingTransactionId,
-      custodyFunding: parsedFunding.error ? [] : parsedFunding.lines,
+      custodyFunding,
       categories,
       setSubmitting,
       clearFeedback,
@@ -247,13 +236,13 @@ export function useExpenseTransactions({
       resetTransactionForm,
       ingestTransaction,
       router,
-    };
+    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const parsedFunding = parseCustodyFundingDraft(custodyFunding);
-    if (parsedFunding.error) {
-      reportError(parsedFunding.error);
+    const funding = parseExpenseCustodyFunding(custodyFunding);
+    if (funding.error) {
+      reportError(funding.error);
       return;
     }
     await submitExpenseTransaction(event, commandContext());

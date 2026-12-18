@@ -1,6 +1,13 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { Investment, InvestmentProfitEntry } from "@/lib/types/database";
-import { removeInvestmentFromList } from "@/lib/investments/mutation-flows";
+import type {
+  Investment,
+  InvestmentProfitEntry,
+  InvestmentUpdate,
+} from "@/lib/types/database";
+import {
+  removeInvestmentFromList,
+  replaceInvestmentInList,
+} from "@/lib/investments/mutation-flows";
 
 export function closeInvestmentModalsForDeletedId(input: {
   id: string;
@@ -38,4 +45,39 @@ export function dropInvestmentLocalState(
     return next;
   });
   return remaining;
+}
+
+export function applyInvestmentProfitLocalState(input: {
+  investmentId: string;
+  investment: Investment;
+  entries: InvestmentProfitEntry[];
+  setProfitEntriesByInvestment: Dispatch<SetStateAction<Record<string, InvestmentProfitEntry[]>>>;
+  setInvestments: Dispatch<SetStateAction<Investment[]>>;
+}) {
+  input.setProfitEntriesByInvestment((current) => ({
+    ...current,
+    [input.investmentId]: input.entries,
+  }));
+  input.setInvestments((current) =>
+    replaceInvestmentInList(current, input.investmentId, input.investment),
+  );
+}
+
+export function applyInvestmentValueLocalState(input: {
+  investmentId: string;
+  investment: Investment;
+  updateRow: InvestmentUpdate | null;
+  setValueUpdatesByInvestment: Dispatch<SetStateAction<Record<string, InvestmentUpdate[]>>>;
+  setInvestments: Dispatch<SetStateAction<Investment[]>>;
+}) {
+  if (input.updateRow) {
+    input.setValueUpdatesByInvestment((current) => ({
+      ...current,
+      [input.investmentId]: [input.updateRow!, ...(current[input.investmentId] ?? [])],
+    }));
+  }
+
+  input.setInvestments((current) =>
+    replaceInvestmentInList(current, input.investmentId, input.investment),
+  );
 }

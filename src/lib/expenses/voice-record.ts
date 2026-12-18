@@ -32,11 +32,11 @@ export type VoiceRecorderSession = {
 
 export async function startVoiceRecording(): Promise<VoiceRecorderSession> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    throw new Error("المتصفح مش بيدعم تسجيل الصوت.");
+    throw new Error("expenses.errVoiceRecordUnsupported");
   }
 
   if (typeof MediaRecorder === "undefined") {
-    throw new Error("تسجيل الصوت غير متاح في المتصفح ده.");
+    throw new Error("expenses.errVoiceRecordUnavailable");
   }
 
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -65,7 +65,7 @@ export async function startVoiceRecording(): Promise<VoiceRecorderSession> {
   function stop() {
     return new Promise<Blob>((resolve, reject) => {
       if (settled) {
-        reject(new Error("التسجيل خلص بالفعل."));
+        reject(new Error("expenses.errVoiceRecordAlreadyStopped"));
         return;
       }
 
@@ -79,7 +79,7 @@ export async function startVoiceRecording(): Promise<VoiceRecorderSession> {
 
       recorder.onerror = () => {
         cleanup();
-        reject(new Error("فشل تسجيل الصوت."));
+        reject(new Error("expenses.errVoiceRecordFailed"));
       };
 
       if (recorder.state === "inactive") {

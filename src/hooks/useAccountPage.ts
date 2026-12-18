@@ -6,7 +6,11 @@ import { useLocale, useTranslations } from "@/components/i18n/LocaleProvider";
 import { useSelectedMonth } from "@/components/month/SelectedMonthProvider";
 import { isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/client";
-import { loadAccountPageData, saveAccountProfile } from "@/lib/account";
+import {
+  loadAccountPageData,
+  saveAccountProfile,
+  translateMaybeAccountMessage,
+} from "@/lib/account";
 import { usePageFeedback } from "@/hooks/usePageFeedback";
 import type { MonthStartMode } from "@/lib/calendar";
 import type { Wallet } from "@/lib/types/database";
@@ -144,13 +148,13 @@ export function useAccountPage() {
     });
 
     if (result.error) {
-      setError(result.error);
+      setError(translateMaybeAccountMessage(result.error, t));
       setSaving(false);
       return;
     }
 
     formDirtyRef.current = false;
-    setMessage(result.message ?? t("account.msgSaved"));
+    setMessage(translateMaybeAccountMessage(result.message ?? "account.msgSaved", t));
     setSharedMonthStartDay(monthStartDay);
     setSaving(false);
     router.refresh();

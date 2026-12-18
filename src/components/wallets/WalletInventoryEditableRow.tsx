@@ -9,8 +9,8 @@ import { inventoryBelowCustodyClaim } from "@/lib/custody/deficit";
 import type { CustodyAllocation } from "@/lib/custody/balance";
 import type { Category, Wallet } from "@/lib/types/database";
 import {
-  getActualBalanceLabel,
-  getRecordedBalanceLabel,
+  getActualBalanceLabelKey,
+  getRecordedBalanceLabelKey,
   isCreditWallet,
 } from "@/lib/wallets";
 import { getBalanceDifferenceKind } from "@/lib/wallets/reconciliation-labels";
@@ -52,7 +52,7 @@ export default function WalletInventoryEditableRow({
 }: WalletInventoryEditableRowProps) {
   const t = useTranslations();
   const { formatCurrency } = useFormat();
-  const actualBalanceLabel = getActualBalanceLabel(wallet);
+  const actualBalanceLabel = t(getActualBalanceLabelKey(wallet));
   const isCredit = isCreditWallet(wallet);
   const differenceKind = getBalanceDifferenceKind(preview.difference, isCredit);
   const custodyOnWallet = getWalletCustodyTotal(wallet.id, custodyAllocations);
@@ -77,7 +77,7 @@ export default function WalletInventoryEditableRow({
               {t("wallets.inventoryUnderParent", { name: parentName })}
             </p>
           ) : null}
-          <p className="mt-0.5 text-xs text-slate-500">{getRecordedBalanceLabel(wallet)}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{t(getRecordedBalanceLabelKey(wallet))}</p>
         </div>
       </div>
 

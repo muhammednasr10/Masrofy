@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { makeInvestment, makeWallet } from "@/test/factories";
 import {
   buildInventoryDisplayRows,
+  getActualBalanceLabelKey,
   getInventoryNetAdjustment,
   getReconcilableWallets,
+  getRecordedBalanceLabelKey,
   summarizePortfolioWealth,
 } from "@/lib/wallets/reconciliation";
 
@@ -82,6 +84,15 @@ describe("reconcilable wallet display", () => {
 
     expect(rows.map((row) => row.wallet.id).sort()).toEqual(["cash", "credit", "debit"]);
     expect(rows.every((row) => row.editable)).toBe(true);
+  });
+
+  it("maps inventory balance labels to message keys", () => {
+    expect(getRecordedBalanceLabelKey(cash)).toBe("wallets.labelRecordedBalance");
+    expect(getActualBalanceLabelKey(cash)).toBe("wallets.labelActualBalance");
+    expect(getRecordedBalanceLabelKey(credit)).toBe("wallets.labelRecordedCredit");
+    expect(getActualBalanceLabelKey(credit)).toBe("wallets.labelActualCredit");
+    expect(getRecordedBalanceLabelKey(investment)).toBe("wallets.labelRecordedInvestment");
+    expect(getActualBalanceLabelKey(investment)).toBe("wallets.labelActualInvestment");
   });
 
   it("ignores investment wallets in portfolio wealth maths", () => {

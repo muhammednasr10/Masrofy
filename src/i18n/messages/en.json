@@ -660,7 +660,8 @@
     "deleting": "Deleting...",
     "errDeleteConfirmEmail": "Type your exact email to confirm deletion.",
     "deleteConfirmPrompt": "Are you sure? Your account and data will be permanently deleted and cannot be undone.",
-    "errDeleteFailed": "Could not delete the account."
+    "errDeleteFailed": "Could not delete the account.",
+    "errMonthStartCategoryRequired": "Pick a category to tie month start to."
   },
   "expenses": {
     "loading": "Loading transactions...",
@@ -967,7 +968,18 @@
     "errImageInvalidJson": "Analysis response was not valid JSON.",
     "errTranscriptInvalid": "Transcript is not valid for analysis.",
     "errReceiptType": "Attachment type not allowed. Use an image or PDF.",
-    "errReceiptTooLarge": "Attachment is larger than 5 MB."
+    "errReceiptTooLarge": "Attachment is larger than 5 MB.",
+    "errVoiceRecordUnsupported": "This browser doesn't support audio recording.",
+    "errVoiceRecordUnavailable": "Audio recording isn't available in this browser.",
+    "errVoiceRecordAlreadyStopped": "Recording already finished.",
+    "errVoiceRecordFailed": "Audio recording failed.",
+    "errBatchAmountReview": "Some amounts need review before saving.",
+    "errBatchAmountPositive": "Enter an amount greater than zero on every row.",
+    "errBatchCategoryRequired": "Pick a category for every expense.",
+    "errBatchLoanParty": "Pick or type the party for the loan category.",
+    "errBatchCustodyParty": "Pick or type the custody owner for the custody category.",
+    "errBatchFundingExceeds": "Custody funding total is greater than the transaction amount.",
+    "errBatchEmpty": "Add at least one transaction."
   },
   "wallets": {
     "loading": "Loading wallets...",
@@ -1179,7 +1191,13 @@
     "errInventoryNoDiff": "There is no difference to record.",
     "errInventoryAdjustmentNote": "Use a normal note, not an auto balance-update note.",
     "errReceiptType": "Attachment type not allowed. Use an image or PDF.",
-    "errReceiptTooLarge": "Attachment is larger than 5 MB."
+    "errReceiptTooLarge": "Attachment is larger than 5 MB.",
+    "labelRecordedInvestment": "Recorded investment value",
+    "labelRecordedCredit": "Recorded amount owed",
+    "labelRecordedBalance": "Recorded balance",
+    "labelActualInvestment": "Actual investment value",
+    "labelActualCredit": "Actual amount owed",
+    "labelActualBalance": "Actual balance"
   },
   "custody": {
     "sectionTitle": "Custody (amanaat)",

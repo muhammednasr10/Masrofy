@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import AccountsCashflowRow from "@/components/plan/overview/AccountsCashflowRow";
 import PlanOverviewControls from "@/components/plan/overview/PlanOverviewControls";
 import { PlanOverviewEmptyState } from "@/components/plan/overview/PlanOverviewPeriodTable";
@@ -35,6 +36,7 @@ export default function PlanHorizonSandbox({
   currentMonthPlannedIncome?: number;
   currentMonthPlannedExpense?: number;
 }) {
+  const t = useTranslations();
   const {
     view,
     setView,
@@ -245,11 +247,11 @@ export default function PlanHorizonSandbox({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h2 className="text-xl font-semibold text-slate-900">حسابات</h2>
+          <h2 className="text-xl font-semibold text-slate-900">{t("plan.tabs.accounts")}</h2>
           <p className="text-sm text-slate-500">
             {sandboxMode
-              ? "وضع تجربة افتراضية: عدّل الدخل والمصروف براحتك. أول ما تخرج، الأرقام بترجع زي ما جت من وضع الخطة."
-              : "كل شهر فيه مقارنة بين الخطة والواقع لنفس القيم. أرقام الخطة ثابتة من وضع الخطة."}
+              ? t("plan.sandboxDescActive")
+              : t("plan.sandboxDescIdle")}
           </p>
         </div>
         {sandboxMode ? (
@@ -258,7 +260,7 @@ export default function PlanHorizonSandbox({
             onClick={exitSandbox}
             className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100"
           >
-            خروج من التجربة
+            {t("plan.sandboxExit")}
           </button>
         ) : (
           <button
@@ -266,26 +268,26 @@ export default function PlanHorizonSandbox({
             onClick={enterSandbox}
             className="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
           >
-            تجربة افتراضية
+            {t("plan.sandboxEnter")}
           </button>
         )}
       </div>
 
       {sandboxMode ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          أنت في تجربة افتراضية — التغييرات مش بتتحفظ ومش بتأثر على وضع الخطة.
+          {t("plan.sandboxBanner")}
         </div>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          رصيد بداية المدى
+          {t("plan.rangeOpeningBalance")}
           <span className="mt-1 block text-lg font-semibold text-slate-900">
             {formatCurrency(openingForRange, currency)}
           </span>
         </div>
         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          المبلغ المتوقع نهاية المدى (خطة / واقع)
+          {t("plan.rangeExpectedClosing")}
           <span className="mt-1 block space-y-0.5 text-lg font-semibold">
             <span
               className={`block ${(finalClosing ?? 0) >= 0 ? "text-emerald-800" : "text-red-700"}`}
@@ -321,22 +323,22 @@ export default function PlanHorizonSandbox({
       />
 
       {!rangeReady ? (
-        <PlanOverviewEmptyState message="راجع تاريخ البداية والنهاية." />
+        <PlanOverviewEmptyState message={t("plan.horizonBadRange")} />
       ) : rows.length === 0 ? (
-        <PlanOverviewEmptyState message="مفيش شهور في المدى ده." />
+        <PlanOverviewEmptyState message={t("plan.horizonEmptyMonths")} />
       ) : (
         <div className="rounded-2xl border border-slate-100 md:x-scroll md:overflow-x-auto">
           <table className="stack-table w-full text-sm md:min-w-[64rem]">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50 text-slate-500">
-                <th className="px-4 py-3 text-center font-medium">الشهر</th>
+                <th className="px-4 py-3 text-center font-medium">{t("plan.colMonth")}</th>
                 <th className="w-14 px-2 py-3 text-center font-medium"> </th>
-                <th className="px-4 py-3 text-center font-medium">أول الشهر</th>
-                <th className="px-4 py-3 text-center font-medium">الدخل</th>
-                <th className="px-4 py-3 text-center font-medium">المصروف</th>
-                <th className="px-4 py-3 text-center font-medium">صافي الشهر</th>
+                <th className="px-4 py-3 text-center font-medium">{t("plan.colMonthStart")}</th>
+                <th className="px-4 py-3 text-center font-medium">{t("common.income")}</th>
+                <th className="px-4 py-3 text-center font-medium">{t("plan.colExpense")}</th>
+                <th className="px-4 py-3 text-center font-medium">{t("plan.colMonthNet")}</th>
                 <th className="px-4 py-3 text-center font-medium">
-                  المبلغ المتوقع نهاية الشهر
+                  {t("plan.colExpectedMonthEnd")}
                 </th>
               </tr>
             </thead>

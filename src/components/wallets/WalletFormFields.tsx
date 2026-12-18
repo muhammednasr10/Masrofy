@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   cardKindOptions,
   walletColorOptions,
@@ -32,6 +33,7 @@ export default function WalletFormFields({
   allowParentSelection = false,
   editingWalletId,
 }: WalletFormFieldsProps) {
+  const t = useTranslations();
   const isSubWallet = Boolean(form.parentWalletId);
   const isInvestmentType = !isSubWallet && form.walletType === "investment";
   const parentWallet = parentWallets.find((wallet) => wallet.id === form.parentWalletId);
@@ -45,7 +47,7 @@ export default function WalletFormFields({
     <>
       {allowParentSelection ? (
         <label className="block space-y-2 lg:col-span-2">
-          <span className="text-sm font-medium text-slate-700">المحفظة الرئيسية (اختياري)</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.parentWalletLabel")}</span>
           <select
             id={`${idPrefix}-parent`}
             value={form.parentWalletId ?? ""}
@@ -64,7 +66,7 @@ export default function WalletFormFields({
             }}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           >
-            <option value="">محفظة رئيسية مستقلة</option>
+            <option value="">{t("wallets.parentWalletIndependent")}</option>
             {selectableParents.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>
                 {wallet.icon} {wallet.name}
@@ -76,26 +78,26 @@ export default function WalletFormFields({
 
       {parentWallet ? (
         <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600 lg:col-span-2">
-          تحت: {parentWallet.icon} {parentWallet.name}
+          {t("wallets.underParent", { icon: parentWallet.icon, name: parentWallet.name })}
         </p>
       ) : null}
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-slate-700">اسم المحفظة</span>
+        <span className="text-sm font-medium text-slate-700">{t("wallets.nameLabel")}</span>
         <input
           id={`${idPrefix}-name`}
           type="text"
           required
           value={form.name}
           onChange={(event) => onChange({ ...form, name: event.target.value })}
-          placeholder={isSubWallet ? "مثال: كارت Credit" : isInvestmentType ? "مثال: محفظة استثمار" : "مثال: بنك QNB"}
+          placeholder={isSubWallet ? t("wallets.namePlaceholderCard") : isInvestmentType ? t("wallets.namePlaceholderInvestment") : t("wallets.namePlaceholderBank")}
           className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
         />
       </label>
 
       {isSubWallet ? (
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">نوع البطاقة</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.cardKindLabel")}</span>
           <select
             id={`${idPrefix}-card-kind`}
             required
@@ -118,7 +120,7 @@ export default function WalletFormFields({
         </label>
       ) : (
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">النوع</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.typeLabel")}</span>
           <select
             id={`${idPrefix}-type`}
             value={form.walletType}
@@ -145,7 +147,7 @@ export default function WalletFormFields({
 
       {isInvestmentType ? (
         <label className="block space-y-2 lg:col-span-2">
-          <span className="text-sm font-medium text-slate-700">ربط باستثمار (اختياري)</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.linkInvestmentOptional")}</span>
           <select
             id={`${idPrefix}-investment`}
             value={form.investmentId ?? ""}
@@ -157,7 +159,7 @@ export default function WalletFormFields({
             }
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           >
-            <option value="">كل الاستثمارات (إجمالي المحفظة)</option>
+            <option value="">{t("wallets.allInvestmentsTotal")}</option>
             {investments.map((investment) => (
               <option key={investment.id} value={investment.id}>
                 {investment.icon} {investment.name}
@@ -165,14 +167,14 @@ export default function WalletFormFields({
             ))}
           </select>
           <span className="block text-xs text-slate-500">
-            القيمة تُحدَّث تلقائيًا من صفحة الاستثمار.
+            {t("wallets.investmentAutoUpdateHint")}
           </span>
         </label>
       ) : null}
 
       {form.cardKind === "credit" ? (
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">الحد الائتماني</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.creditLimitLabel")}</span>
           <input
             id={`${idPrefix}-credit-limit`}
             type="number"
@@ -180,7 +182,7 @@ export default function WalletFormFields({
             step="0.01"
             value={form.creditLimit}
             onChange={(event) => onChange({ ...form, creditLimit: event.target.value })}
-            placeholder="مثال: 50000"
+            placeholder={t("wallets.creditLimitPlaceholder")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
@@ -188,22 +190,26 @@ export default function WalletFormFields({
 
       {isInvestmentType ? (
         <div className="space-y-2 lg:col-span-2">
-          <span className="text-sm font-medium text-slate-700">القيمة الحالية</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.currentValueLabel")}</span>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
             <p className="font-semibold text-slate-900">
               {formatCurrency(investmentBalance, currency)}
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {selectedInvestment
-                ? `مرتبطة بـ ${selectedInvestment.icon} ${selectedInvestment.name} — ${formatCurrency(getInvestmentDisplayValue(selectedInvestment), currency)}`
-                : "تعكس إجمالي قيمة الاستثمارات الحالية."}
+                ? t("wallets.linkedInvestmentHint", {
+                    icon: selectedInvestment.icon,
+                    name: selectedInvestment.name,
+                    amount: formatCurrency(getInvestmentDisplayValue(selectedInvestment), currency),
+                  })
+                : t("wallets.allInvestmentsValueHint")}
             </p>
           </div>
         </div>
       ) : (
         <label className="block space-y-2 lg:col-span-2">
           <span className="text-sm font-medium text-slate-700">
-            {form.cardKind === "credit" ? "المبلغ المستحق حاليًا" : "الرصيد الحالي"}
+            {form.cardKind === "credit" ? t("wallets.creditOwedNow") : t("wallets.currentBalance")}
           </span>
           <input
             id={`${idPrefix}-balance`}
@@ -215,14 +221,14 @@ export default function WalletFormFields({
           />
           {form.cardKind === "credit" ? (
             <span className="block text-xs text-slate-500">
-              المصروفات تزيد المستحق، وعمليات الدفع (دخل) تقلله.
+              {t("wallets.creditOwedHint")}
             </span>
           ) : null}
         </label>
       )}
 
       <div className="space-y-2 lg:col-span-2">
-        <span className="text-sm font-medium text-slate-700">الأيقونة</span>
+        <span className="text-sm font-medium text-slate-700">{t("wallets.iconLabel")}</span>
         <div className="grid grid-cols-8 gap-2 sm:grid-cols-12">
           {walletIconOptions.map((option) => (
             <button
@@ -240,7 +246,7 @@ export default function WalletFormFields({
       </div>
 
       <div className="space-y-2 lg:col-span-2">
-        <span className="text-sm font-medium text-slate-700">اللون</span>
+        <span className="text-sm font-medium text-slate-700">{t("wallets.colorLabel")}</span>
         <div className="flex flex-wrap gap-2">
           {walletColorOptions.map((option) => (
             <button

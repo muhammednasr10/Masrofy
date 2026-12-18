@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { Wallet } from "@/lib/types/database";
 import {
   buildWalletSelectGroups,
@@ -26,8 +27,10 @@ export default function WalletSelect({
   required,
   disabled,
   allowEmpty = false,
-  emptyLabel = "كل المحافظ",
+  emptyLabel,
 }: WalletSelectProps) {
+  const t = useTranslations();
+  const resolvedEmptyLabel = emptyLabel ?? t("wallets.allWallets");
   const groups = buildWalletSelectGroups(wallets);
 
   return (
@@ -38,7 +41,7 @@ export default function WalletSelect({
       disabled={disabled}
       className={className}
     >
-      {allowEmpty ? <option value="">{emptyLabel}</option> : null}
+      {allowEmpty ? <option value="">{resolvedEmptyLabel}</option> : null}
       {groups.map(({ parent, children }) =>
         children.length > 0 ? (
           <optgroup key={parent.id} label={getWalletSelectGroupLabel(parent)}>

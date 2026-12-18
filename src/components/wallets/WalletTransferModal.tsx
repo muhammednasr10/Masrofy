@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import ModalShell from "@/components/ui/ModalShell";
 import WalletSelect from "@/components/wallets/WalletSelect";
 import type { Wallet } from "@/lib/types/database";
@@ -25,21 +26,21 @@ export default function WalletTransferModal({
   onSubmit,
   onClose,
 }: WalletTransferModalProps) {
+  const t = useTranslations();
+
   return (
     <ModalShell onClose={onClose} maxWidthClassName="sm:max-w-lg">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">تحويل بين المحافظ</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            انقل مبلغاً من محفظة لأخرى بدون ما يظهر كمصروف أو دخل.
-          </p>
+          <h2 className="text-xl font-semibold text-slate-900">{t("wallets.transferModalTitle")}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t("wallets.transferModalDesc")}</p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="rounded-full px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100"
         >
-          إغلاق
+          {t("common.close")}
         </button>
       </div>
 
@@ -49,33 +50,33 @@ export default function WalletTransferModal({
         ) : null}
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">من محفظة</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.transferFrom")}</span>
           <WalletSelect
             wallets={wallets}
             value={form.fromWalletId}
             onChange={(fromWalletId) => onChange({ ...form, fromWalletId })}
             required
             allowEmpty={!form.fromWalletId}
-            emptyLabel="اختر محفظة"
+            emptyLabel={t("wallets.transferPickWallet")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">إلى محفظة</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.transferTo")}</span>
           <WalletSelect
             wallets={wallets}
             value={form.toWalletId}
             onChange={(toWalletId) => onChange({ ...form, toWalletId })}
             required
             allowEmpty={!form.toWalletId}
-            emptyLabel="اختر محفظة"
+            emptyLabel={t("wallets.transferPickWallet")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">المبلغ</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.transferAmount")}</span>
           <input
             type="number"
             min="0.01"
@@ -88,7 +89,7 @@ export default function WalletTransferModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">التاريخ</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.transferDate")}</span>
           <input
             type="date"
             required
@@ -99,12 +100,12 @@ export default function WalletTransferModal({
         </label>
 
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-slate-700">ملاحظة</span>
+          <span className="text-sm font-medium text-slate-700">{t("wallets.transferNote")}</span>
           <input
             type="text"
             value={form.note}
             onChange={(event) => onChange({ ...form, note: event.target.value })}
-            placeholder="اختياري"
+            placeholder={t("common.optional")}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           />
         </label>
@@ -115,14 +116,14 @@ export default function WalletTransferModal({
             disabled={submitting}
             className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
-            {submitting ? "جاري التحويل..." : "تنفيذ التحويل"}
+            {submitting ? t("wallets.transferSubmitting") : t("wallets.transferSubmit")}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
           >
-            إلغاء
+            {t("common.cancel")}
           </button>
         </div>
       </form>
